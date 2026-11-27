@@ -103,6 +103,10 @@ On changes, update relevant docs:
 - For order-independent topics: link or repeat context as needed.
 - Prefer tables/charts/figures over prose where possible.
 - Prefer bullets over 2-column tables.
+- Write for the reader's question; leave out what the reader does not need to act.
+- State each rule or detail once, in its home document; elsewhere, link to it.
+- Overviews, charters, and summaries hold no edge cases, exceptions, or definitions repeated from elsewhere.
+- Before finishing, delete every sentence the reader would not miss.
 
 #### Headings
 
@@ -136,6 +140,11 @@ On changes, update relevant docs:
 
 - Mermaid only.
 - Layout: outside = left, inside (described component) = right.
+
+## Languages
+
+- Committed files hold only Rust and Bash (GEDT-AR-00032, GEDT-AR-00033 in `gui_editor/docs/REQUIREMENTS.md`).
+- Propose tools, scripts, hooks, and tests in Rust or Bash only; never Python, JavaScript, or another language.
 
 ## Coding standards
 

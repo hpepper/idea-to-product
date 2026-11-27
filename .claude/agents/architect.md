@@ -207,7 +207,7 @@ Always write these two files, because the planner reads both:
 - The `Requirements` field of each story in `<app>/docs/USER_STORIES.md`.
 
 Write or edit any other document, except `<app>/docs/DESIGN.md` and `*_running_notes.md` files, only when the caller or user asks for one.
-Follow the documentation style rules in `.claude/CLAUDE.md`.
+Follow the documentation style rules in `.claude/CLAUDE.md`, including the conciseness rules: write for the reader, state each detail once, and delete every sentence the reader would not miss.
 Use Mermaid for diagrams, with outside on the left and the described component on the right.
 
 ## Running notes

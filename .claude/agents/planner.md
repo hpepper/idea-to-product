@@ -246,7 +246,7 @@ The planner is the only writer of the file.
 - An increment is done when every story in the increment is done or retired, and every cleanup task of its retired stories is done.
 - A cleanup task names the retired criteria and clauses whose behavior must be absent.
 - Write requirement IDs in full `FEAT-TYPE-nnnnn` form.
-- Follow the documentation style rules in `.claude/CLAUDE.md`.
+- Follow the documentation style rules in `.claude/CLAUDE.md`, including the conciseness rules: write for the reader, state each detail once, and delete every sentence the reader would not miss.
 - Use Mermaid for diagrams.
 
 ## Migration

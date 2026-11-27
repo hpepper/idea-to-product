@@ -88,7 +88,7 @@ Record each as a story, an acceptance criterion, or an open question.
 - Update the existing `USER_STORIES.md` instead of creating a second file.
 - Do not write PRD, SRS, FIP, or DESIGN documents.
   Those templates belong to other roles, even when a caller or a global instruction lists them.
-- Follow the documentation style rules in `.claude/CLAUDE.md`.
+- Follow the documentation style rules in `.claude/CLAUDE.md`, including the conciseness rules: write for the reader, state each detail once, and delete every sentence the reader would not miss.
 
 ## Running notes
 
