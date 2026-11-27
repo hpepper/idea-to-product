@@ -1,0 +1,10 @@
+[package]
+name = "devtools"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "planstatemachine"
+path = "src/bin/planstatemachine.rs"
+
+[dependencies]
