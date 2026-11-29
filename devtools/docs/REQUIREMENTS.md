@@ -25,9 +25,15 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 - Accepted command: A command the tool applies or answers.
 - Agent workflow: The chain of agents routed by the orchestrator agent, described in the [state machine draft](proposed_statemachine_draft.md).
 - Application: A sub-application of the repository with its own `docs` directory.
+- Approval marker: A flag that the caller sends with a product owner answer to record that the answer approves the plan.
+- Bring back: Move a story from the deferred list into an increment of the plan.
+- Counted task: A task that covers a requirement, is not retired, and belongs to a story that is not retired; only counted tasks count toward requirement coverage.
 - Gate line: An output line, `Story done` or `Increment done`, that the orchestrator turns into a product owner gate.
-- Item key: The stable identifier of the item a product owner answer settles, for example a task ID, a story ID, or a requirement ID.
+- Increment: A label that stories and tasks name; the tool stores no increment item, so an increment exists while a story names it.
+- Item key: The stable identifier of the item a product owner answer settles, for example a task ID, a story ID, or a requirement ID; WFST-FR-00075 keeps these IDs unique across the three kinds, so an item key names one item.
 - Next-step signal: One of the signals the planner emits in the agent workflow, for example `Hand off to developer`.
+- Plan order: The order of increments, stories, and tasks that WFST-FR-00114 to WFST-FR-00116 define.
+- Question ID: The identifier of a pending question, which the answer that settles the question names.
 - Refused command: A command the tool does not apply, because the state machine does not allow it or its input is invalid.
 - Request ID: An identifier that the caller sends with a state-changing command, so that a repeated command is recognized.
 - SRS: Software Requirements Specification.
@@ -55,9 +61,9 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00032, WFST-FR-00010 to WFST-FR-00042 |
+| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00037, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129 |
 | O2 Scenarios proven by automated tests | WFST-AR-00020 |
-| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00015, WFST-FR-00043, WFST-FR-00044, WFST-FR-00050 to WFST-FR-00053, WFST-FR-00060, WFST-FR-00061 |
+| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00015, WFST-AR-00038, WFST-FR-00043 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
 | O4 Agent runs spent only on recording a task state change | WFST-AR-00001 to WFST-AR-00005 |
 | O5 Defects in workflow state handling found by an audit | WFST-AR-00020, WFST-FR-00001, WFST-FR-00002 |
 
@@ -115,6 +121,7 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00013 | When the tool refuses a command, the state file shall stay unchanged. | O3 | Critical | Test |
 | WFST-AR-00014 | After every accepted command that changes the state, the tool shall regenerate the status report in the `docs` directory of the application. | O3 | Critical | Test |
 | WFST-AR-00015 | The status report shall state that the tool generates it and that it is not edited by hand. | O3 | Value adding | Inspection |
+| WFST-AR-00038 | The status report shall show each product owner answer on one line, with each line feed and each backslash of the answer text escaped as the state file escapes them, so that line-based tools process the report. | O3 | Value adding | Test |
 
 ### Restart safety
 
@@ -127,7 +134,7 @@ Every requirement traces to a charter objective; none traces to a user story, so
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | O1 | Critical | Test |
+| WFST-FR-00009 | The tool shall store for each task its ID, story, kind, increment, dependencies, covered requirements, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | O1; replaces WFST-FR-00010 | Critical | Test |
 | WFST-FR-00011 | The tool shall accept the task kinds story, rework, defect, and cleanup, and refuse any other kind. | O1 | Critical | Test |
 | WFST-FR-00012 | The tool shall accept the task states planned, in progress, verified, waiting, done, and retired, and refuse any other state. | O1 | Critical | Test |
 | WFST-FR-00013 | The tool shall accept a task state change only from planned to in progress, from in progress to verified, from verified to done, from verified to in progress, from planned, in progress, or verified to waiting, from waiting to planned, from in progress or verified to planned, and from any state other than done or retired to retired. | O1 | Critical | Test |
@@ -139,6 +146,9 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00019 | The tool shall refuse a new task for a story in the deferred list. | O1 | Value adding | Test |
 | WFST-FR-00020 | When a story moves to the deferred list, the tool shall retire every task of the story that is not done. | O1 | Value adding | Test |
 | WFST-FR-00021 | The tool shall refer to story acceptance criteria and requirement clauses by stable identifiers, never by their text. | O1 | Critical | Test |
+| WFST-FR-00022 | The tool shall refuse a new task dependency on a task whose state is retired. | O1 | Critical | Test |
+| WFST-FR-00023 | The tool shall refuse a wait reason in a task state change whose target state is not waiting. | O1 | Critical | Test |
+| WFST-FR-00024 | The tool shall refuse a new task for a story whose state is retired. | O1 | Value adding | Test |
 
 ### Story and increment state
 
@@ -149,35 +159,83 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00027 | The tool shall treat a story without tasks as having every task done when it derives the story state. | O1 | Critical | Test |
 | WFST-FR-00028 | When a story acceptance passes, the tool shall set the failed acceptance passes of the story to zero and clear its re-check requirement IDs. | O1 | Critical | Test |
 | WFST-FR-00029 | When a story acceptance fails, the tool shall add one to the failed acceptance passes of the story. | O1 | Critical | Test |
-| WFST-FR-00030 | The tool shall derive an increment as done when every story in it is done or retired and every cleanup task of its retired stories is done. | O1 | Critical | Test |
+| WFST-FR-00031 | The tool shall refuse to move a story to the deferred list when the story state is deferred or retired. | O1 | Value adding | Test |
+| WFST-FR-00032 | The tool shall derive an increment as done when every story in it is done or retired. | O1; replaces WFST-FR-00030 | Critical | Test |
+| WFST-FR-00033 | When a story in any state other than retired is retired, the tool shall record the story as retired. | O1 | Critical | Test |
+| WFST-FR-00034 | When a story is retired, the tool shall retire every task of the story that is not done. | O1 | Critical | Test |
+| WFST-FR-00080 | The tool shall refuse to retire a story whose state is retired. | O1 | Critical | Test |
+| WFST-FR-00081 | When a task is added to a story, the tool shall set the story acceptance of the story to pending. | O1 | Critical | Test |
+| WFST-FR-00082 | The planner has the ability to set the story acceptance of a story back to pending. | O1 | Critical | Test |
+| WFST-FR-00083 | When the planner sets the story acceptance of a story back to pending, the tool shall replace the stored re-check requirement IDs of the story with the IDs that the planner names. | O1 | Critical | Test |
+| WFST-FR-00084 | The tool shall refuse a story acceptance result, passed or failed, for a story whose state is not ready for acceptance. | O1 | Critical | Test |
+| WFST-FR-00085 | When a story moves to the deferred list, the tool shall clear the increment of the story. | O1 | Value adding | Test |
+| WFST-FR-00086 | The tool shall refuse to bring back a story when the command names no increment. | O1 | Value adding | Test |
+| WFST-FR-00087 | When a story is brought back, the tool shall set the increment of the story to the increment that the command names. | O1 | Value adding | Test |
+| WFST-FR-00088 | When a story is brought back, the tool shall set the story acceptance of the story to pending. | O1 | Value adding | Test |
+| WFST-FR-00089 | The tool shall refuse a re-check requirement ID that is not a requirement of the same application. | O1 | Critical | Test |
+| WFST-FR-00090 | The tool shall refuse to set the story acceptance of a story back to pending when the story state is deferred or retired. | O1 | Critical | Test |
+| WFST-FR-00091 | The tool shall refuse to bring back a story that is not deferred. | O1 | Value adding | Test |
+| WFST-FR-00092 | When a story acceptance result is recorded, the tool shall add to the acceptance test files of the story each test file of the pass that the story does not list yet. | O1 | Value adding | Test |
+| WFST-FR-00093 | When a story acceptance fails, the tool shall keep the story acceptance of the story pending. | O1 | Critical | Test |
+| WFST-FR-00094 | When a story acceptance passes, the tool shall set the story acceptance of the story to passed. | O1 | Critical | Test |
+| WFST-FR-00095 | When a story is retired, the tool shall remove the story from the story dependencies of every other story. | O1 | Critical | Test |
+| WFST-FR-00096 | The tool shall treat a story dependency on a deferred story as a story dependency that is not done. | O1 | Critical | Test |
+| WFST-FR-00097 | When the tool records a product owner answer whose item key is a story ID, the tool shall set the failed acceptance passes of that story to zero. | O1 | Critical | Test |
 
 ### Next work
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-FR-00035 | The tool shall answer the next work as the first match in this order: `Ask product owner` when a question is pending, `Ask product owner` with a plan approval question when no plan approval is recorded, `Story acceptance` for the first story in plan order that is ready for acceptance whose story dependencies are done, `Hand off to developer` for the first task in plan order that is planned, in progress, or verified and whose dependencies are done, `Plan waiting` when tasks remain that cannot start, otherwise `Plan complete`. | O1 | Critical | Test |
-| WFST-FR-00036 | The `Plan waiting` answer shall name each task that cannot start, with its wait reason or the dependency that blocks it. | O1 | Critical | Test |
-| WFST-FR-00037 | When an accepted command makes a story done, the tool shall write the gate line `Story done` with the story ID before the next-step signal. | O1 | Critical | Test |
-| WFST-FR-00038 | When an accepted command makes an increment done, the tool shall write the gate line `Increment done` with the increment ID after every `Story done` line. | O1 | Critical | Test |
+| WFST-FR-00100 | The tool shall answer the next work as the first match in this order: `Ask product owner` when a question is pending, `Ask product owner` with the plan approval question when no plan approval is recorded, `Ask product owner` for the first story in plan order that is not retired or deferred and has three or more failed acceptance passes, `Story acceptance` for the first story in plan order that is ready for acceptance and whose story dependencies are done, `Hand off to developer` or `Hand off to tester` for the first task in plan order that is planned, in progress, or verified and whose dependencies are done, `Plan waiting` when a story that is not done, retired, or deferred remains, otherwise `Plan complete`. | O1; replaces WFST-FR-00035 | Critical | Test |
+| WFST-FR-00101 | The next work answer for a task whose state is planned or in progress shall be `Hand off to developer`. | O1; replaces WFST-FR-00035 | Critical | Test |
+| WFST-FR-00102 | The next work answer for a task whose state is verified shall be `Hand off to tester`. | O1; replaces WFST-FR-00035 | Critical | Test |
+| WFST-FR-00103 | The `Ask product owner` answer for pending questions shall list every pending question in the order the questions were added, each with its question ID, item key, question text, options, and default. | O1 | Critical | Test |
+| WFST-FR-00104 | The `Ask product owner` answer for the plan approval shall carry the item key `plan`, a question text that is the same for every plan, the options approve and reject, and the default approve. | O1 | Critical | Test |
+| WFST-FR-00105 | The `Ask product owner` answer for failed acceptance passes shall carry the story ID as item key, the number of failed acceptance passes, the options continue, wait, and stop, and the default continue. | O1 | Critical | Test |
+| WFST-FR-00106 | The `Story acceptance` answer shall carry the story ID and the re-check requirement IDs of the story. | O1 | Critical | Test |
+| WFST-FR-00107 | The `Hand off to developer` answer and the `Hand off to tester` answer shall carry the task ID. | O1 | Critical | Test |
+| WFST-FR-00108 | The `Plan waiting` answer shall name each task that is not done or retired, with its wait reason or the dependency that blocks it. | O1; replaces WFST-FR-00036 | Critical | Test |
+| WFST-FR-00109 | The `Plan waiting` answer shall name each story that is ready for acceptance and has a story dependency that is not done, with each such story dependency and its story state. | O1; replaces WFST-FR-00036 | Critical | Test |
+| WFST-FR-00110 | The `Plan complete` answer shall carry no data other than the signal. | O1 | Value adding | Test |
+| WFST-FR-00111 | After an accepted command, the tool shall write the gate line `Story done` with the story ID for each story, in plan order, whose state is done after the command and was not done before the command. | O1; replaces WFST-FR-00037 | Critical | Test |
+| WFST-FR-00112 | After an accepted command, the tool shall write the gate line `Increment done` with the increment ID, after every `Story done` line, for each increment, in plan order, that at least one story that is not retired names, that is done after the command, and that was not done before the command. | O1; replaces WFST-FR-00038 | Critical | Test |
+| WFST-FR-00114 | The tool shall order increments by the first time any story named each increment. | O1 | Critical | Test |
+| WFST-FR-00115 | The tool shall order stories by the order of their increments, then by the order in which the stories were added, with stories that name no increment last in the order in which they were added. | O1 | Critical | Test |
+| WFST-FR-00116 | The tool shall order tasks by the order of their increments, then by the order in which the tasks were added. | O1 | Critical | Test |
+| WFST-FR-00117 | The tool shall refuse a new task whose increment no story names. | O1 | Critical | Test |
 
 ### Decisions, questions, and findings
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-FR-00040 | The tool shall record each product owner answer verbatim, with its date, the asking agent, the question, and the item key it settles. | O1 | Critical | Test |
 | WFST-FR-00041 | The tool shall answer, for an item key, every recorded product owner answer that settles it. | O1 | Critical | Test |
-| WFST-FR-00042 | The tool shall store pending questions with their options and default, and remove a question when its answer is recorded. | O1 | Critical | Test |
 | WFST-FR-00043 | The tool shall store security findings recorded for later, with the reporting agent, the task, and the date. | O3 | Value adding | Test |
 | WFST-FR-00044 | The tool shall answer, for a finding text and location, whether the same finding is already recorded. | O3 | Value adding | Test |
+| WFST-FR-00120 | The tool shall store each pending question with its question ID, item key, question text, options, and default. | O1; replaces WFST-FR-00042 | Critical | Test |
+| WFST-FR-00121 | The tool shall refuse a new question whose question ID equals the question ID of a pending question or of a recorded answer. | O1 | Critical | Test |
+| WFST-FR-00122 | When the tool records an answer that names a question ID, the tool shall remove the pending question with that question ID. | O1; replaces WFST-FR-00042 | Critical | Test |
+| WFST-FR-00123 | The tool shall refuse an answer that names a question ID that is not the question ID of a pending question. | O1 | Critical | Test |
+| WFST-FR-00124 | The tool shall refuse an answer whose item key differs from the item key of the pending question that the answer names. | O1 | Critical | Test |
+| WFST-FR-00125 | The tool shall record each product owner answer verbatim, with its date, the asking agent, the question, the item key it settles, and the question ID when the answer names one. | O1; replaces WFST-FR-00040 | Critical | Test |
+| WFST-FR-00126 | When the tool records an answer with the item key `plan` and the approval marker, the tool shall record the plan approval. | O1 | Critical | Test |
+| WFST-FR-00127 | The tool shall refuse an answer with the approval marker whose item key is not `plan`. | O1 | Critical | Test |
+| WFST-FR-00128 | The tool shall refuse a story ID, task ID, or requirement ID that equals `plan`. | O1 | Critical | Test |
+| WFST-FR-00129 | The tool shall keep a recorded plan approval through every later command. | O1 | Critical | Test |
 
 ### Requirement coverage
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
+| WFST-FR-00045 | The tool shall derive the stories that map to a requirement as the stories of the counted tasks of the requirement. | O3; replaces WFST-FR-00053 | Value adding | Test |
+| WFST-FR-00046 | The tool shall derive an approved requirement as implemented when the requirement has at least one counted task and every counted task of the requirement is done. | O3; replaces WFST-FR-00053 | Value adding | Test |
+| WFST-FR-00047 | The tool shall derive an approved requirement as verified when at least one story maps to the requirement and every story that maps to the requirement passed story acceptance. | O3; replaces WFST-FR-00053 | Value adding | Test |
 | WFST-FR-00050 | The tool shall store for each requirement ID its status: draft, approved, superseded, or retired. | O3 | Critical | Test |
 | WFST-FR-00051 | The tool shall refuse a new task that covers a requirement whose status is not approved. | O3 | Critical | Test |
 | WFST-FR-00052 | When a requirement becomes superseded, the tool shall store the ID of the requirement that replaces it. | O3 | Critical | Test |
-| WFST-FR-00053 | The tool shall derive, for each approved requirement, implemented when every task that covers it is done, and verified when every story that maps to it passed story acceptance. | O3 | Value adding | Test |
+| WFST-FR-00054 | The tool shall refuse a new task that covers an ID that is not a requirement of the same application. | O3 | Critical | Test |
+| WFST-FR-00055 | When a requirement becomes superseded, the tool shall refuse a replacement ID that equals the ID of the superseded requirement. | O3 | Critical | Test |
+| WFST-FR-00056 | When a requirement becomes superseded, the tool shall refuse a replacement ID that is not an approved requirement of the same application. | O3 | Critical | Test |
+| WFST-FR-00057 | The tool shall refuse a replacement ID in a requirement status change whose target status is not superseded. | O3 | Critical | Test |
 
 ### Migration
 
@@ -186,6 +244,21 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00060 | The tool shall create the state of an existing plan from structured input that lists its stories, tasks, dependencies, states, wait reasons, and recorded answers. | O3 | Critical | Test |
 | WFST-FR-00061 | The tool shall refuse migration input that holds a dependency on an ID that is not in the input. | O3 | Critical | Test |
 
+### Duplicate identifiers
+
+| ID | Requirement | Traces to | Priority | Verification |
+| --- | --- | --- | --- | --- |
+| WFST-FR-00070 | The tool shall refuse task dependencies that hold the same task ID more than once. | O1 | Value adding | Test |
+| WFST-FR-00071 | The tool shall refuse covered requirements of a task that hold the same requirement ID more than once. | O1 | Value adding | Test |
+| WFST-FR-00072 | The tool shall refuse a definition of done that holds the same criterion ID more than once. | O1 | Value adding | Test |
+| WFST-FR-00073 | The tool shall refuse story dependencies that hold the same story ID more than once. | O1 | Value adding | Test |
+| WFST-FR-00074 | The tool shall refuse re-check requirement IDs of a story that hold the same requirement ID more than once. | O1 | Value adding | Test |
+| WFST-FR-00075 | The tool shall refuse a new story, task, or requirement whose ID is already the ID of an item of another kind, so that an item key names one item, as WFST-FR-00041, WFST-FR-00097, and WFST-FR-00124 require. | O1 | Critical | Test |
+| WFST-FR-00076 | When the tool refuses an ID under WFST-FR-00075, the refusal message shall name the kind and the ID of the item that already uses the ID. | O1 | Value adding | Test |
+| WFST-FR-00077 | The tool shall refuse a new story whose ID is already the ID of a story. | O1 | Critical | Test |
+| WFST-FR-00078 | The tool shall refuse a new task whose ID is already the ID of a task. | O1 | Critical | Test |
+| WFST-FR-00079 | When a requirement status change names the ID of an existing requirement, the tool shall update the status of that requirement. | O1 | Critical | Test |
+
 ### Security
 
 | ID | Requirement | Traces to | Priority | Verification |
@@ -193,6 +266,11 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00030 | The tool shall read and write files only inside the application directory given in the command. | O1 | Critical | Test |
 | WFST-AR-00031 | The tool shall treat every command argument as data and pass no argument to a shell or an interpreter. | O1 | Critical | Inspection, test |
 | WFST-AR-00032 | The tool shall open no network connection. | O1 | Critical | Inspection |
+| WFST-AR-00033 | The tool shall refuse an identifier argument that is not 1 to 64 characters long, endpoints included, from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`, with a letter or digit as its first character. | O1 | Critical | Test |
+| WFST-AR-00034 | The tool shall refuse a text argument that is not 1 to 2000 characters long, endpoints included, that holds only whitespace, or that holds a character of the Unicode categories Cc, Cf, Zl, or Zp other than the line feeds that WFST-AR-00037 allows. | O1 | Critical | Test |
+| WFST-AR-00035 | When a refusal message repeats a refused value, the tool shall escape the value. | O1 | Critical | Test |
+| WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | O1 | Critical | Test |
+| WFST-AR-00037 | The tool shall accept line feed characters, U+000A, in the answer text of a product owner answer, so that the tool records the answer verbatim as WFST-FR-00125 requires. | O1 | Critical | Test |
 
 ### Build and quality
 
@@ -201,6 +279,22 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00020 | Each scenario in the scenario table of the state machine draft shall have an automated test that passes. | O2 | Critical | Test run |
 
 The repository-wide requirements GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053 apply to the tool.
+
+### Superseded requirements
+
+Superseded IDs are never reused.
+
+| ID | Previous text | Replaced by | Date | Source |
+| --- | --- | --- | --- | --- |
+| WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | WFST-FR-00009 | 2026-11-29 | Product owner decision 3 of 2026-11-29: add covered requirements |
+| WFST-FR-00030 | The tool shall derive an increment as done when every story in it is done or retired and every cleanup task of its retired stories is done. | WFST-FR-00032 | 2026-11-29 | Product owner decision 1 of 2026-11-29: cleanup tasks belong to an active story |
+| WFST-FR-00035 | The tool shall answer the next work as the first match in this order: `Ask product owner` when a question is pending, `Ask product owner` with a plan approval question when no plan approval is recorded, `Story acceptance` for the first story in plan order that is ready for acceptance whose story dependencies are done, `Hand off to developer` for the first task in plan order that is planned, in progress, or verified and whose dependencies are done, `Plan waiting` when tasks remain that cannot start, otherwise `Plan complete`. | WFST-FR-00100, WFST-FR-00101, WFST-FR-00102 | 2026-11-29 | Product owner decisions of 2026-11-29, items 4, 5, and 10: tester for verified tasks, blocked acceptance, third failed pass |
+| WFST-FR-00036 | The `Plan waiting` answer shall name each task that cannot start, with its wait reason or the dependency that blocks it. | WFST-FR-00108, WFST-FR-00109 | 2026-11-29 | Product owner decisions of 2026-11-29, items 5 and 7: blocked stories named |
+| WFST-FR-00037 | When an accepted command makes a story done, the tool shall write the gate line `Story done` with the story ID before the next-step signal. | WFST-FR-00111 | 2026-11-29 | Product owner decision of 2026-11-29, item 8: state before and after the command |
+| WFST-FR-00038 | When an accepted command makes an increment done, the tool shall write the gate line `Increment done` with the increment ID after every `Story done` line. | WFST-FR-00112 | 2026-11-29 | Product owner decision of 2026-11-29, item 8: any command, no gate for an all-retired increment |
+| WFST-FR-00040 | The tool shall record each product owner answer verbatim, with its date, the asking agent, the question, and the item key it settles. | WFST-FR-00125 | 2026-11-29 | Product owner decision of 2026-11-29, item 1: question ID |
+| WFST-FR-00042 | The tool shall store pending questions with their options and default, and remove a question when its answer is recorded. | WFST-FR-00120, WFST-FR-00122 | 2026-11-29 | Product owner decision of 2026-11-29, item 1: question ID |
+| WFST-FR-00053 | The tool shall derive, for each approved requirement, implemented when every task that covers it is done, and verified when every story that maps to it passed story acceptance. | WFST-FR-00045, WFST-FR-00046, WFST-FR-00047 | 2026-11-29 | Product owner decision 3 of 2026-11-29: coverage ignores retired tasks |
 
 ## Interfaces
 

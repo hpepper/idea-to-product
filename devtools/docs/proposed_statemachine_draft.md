@@ -137,21 +137,25 @@ High-level work, in order, to reach a working tool used by the agents:
 
 ### Open questions
 
-- Q1 State file format and dependencies: write the format with the Rust standard library only, or allow a pinned serialization crate checked by the dependency gate?
-- Q2 Status report: a new file next to `PLAN.md`, or a generated section inside `PLAN.md` with the planner content kept outside it?
-- Q3 Request IDs: does the orchestrator build them from agent, task, and round, or does the tool hand out an ID that the caller repeats on a restart?
-- Q4 Orchestrator shell access: give the orchestrator a Bash tool guarded to `planstatemachine`, or keep every state change in planner runs?
 - Q5 Performance target: the longest acceptable time for one command on a plan of a given size.
+
+Answered on 2026-11-27, recorded as decisions in [DESIGN.md](DESIGN.md):
+
+- Q1 State file format: Rust standard library only, see DD-001.
+- Q2 Status report: a separate file next to `PLAN.md`, see DD-002.
+- Q3 Request IDs: the caller builds them, see DD-003.
+- Q4 Orchestrator shell access: Bash guarded to `planstatemachine`, see DD-004.
 
 ## Design principles
 
 - The product owner's opportunity assessment and charter are the source of every story; each story quotes its voice entry in the `VoC` field.
 - The orchestrator automates the main path only.
   Every other event stops the chain and asks the product owner.
-- Two states are stored: the task state in `PLAN.md` and the requirement status in `REQUIREMENTS.md`.
+- The workflow state tool stores the task state and the requirement status in the state file of the application.
   Story, increment, and requirement coverage states are derived from them.
 - The planner plans only from approved requirements.
-- The planner is the only writer of `<app>/docs/PLAN.md`, and every state change goes through the planner.
+- Only the workflow state tool writes the state file and the status report, and every state change goes through the tool.
+- The planner is the only writer of the plan content in `<app>/docs/PLAN.md`.
 - Every agent starts with no memory, so everything an agent needs is in the handoff or in a file it reads.
 - A second run of any agent with the same input changes nothing that the first run already changed.
 - A product owner answer is binding for the item it answers.
@@ -166,7 +170,9 @@ High-level work, in order, to reach a working tool used by the agents:
 | `<app>/docs/02_opportunity_*.md` | product owner | business-analyst, architect |
 | `<app>/docs/DESIGN.md` architecture decisions | architect | all agents |
 | `<app>/docs/DESIGN.md` own decision entries | developer, planner, tester | all agents |
-| `<app>/docs/PLAN.md` | planner | architect, developer, orchestrator |
+| `<app>/docs/PLAN.md` plan content | planner | architect, developer, orchestrator |
+| `<app>/docs/PLAN_STATE.txt` state file | workflow state tool | workflow state tool |
+| `<app>/docs/PLAN_STATUS.md` status report | workflow state tool | all agents, product owner |
 | Production code | developer | reviewer, tester |
 | `<app>/docs/REQUIREMENTS.md`, including status and change history | architect | developer, planner, reviewer, tester |
 | Test code | developer, tester | reviewer |
@@ -276,8 +282,9 @@ flowchart LR
 - `Ask product owner` from any agent other than the planner relays the question and restarts the same agent; the diagram leaves out these self-loops.
 - Stop, as an option at every product owner decision, halts the chain; the diagram leaves out these edges.
 - The orchestrator routes every output through its event table and never edits files.
-- The planner answers every task state update with the next step: the next task, an acceptance pass, a waiting report, or plan complete.
-- Story done and increment done are gates; the planner writes them as gate lines before its next step.
+- The workflow state tool answers every accepted state change and every `next` command with the next step: a product owner question, an acceptance pass, the next task, a waiting report, or plan complete.
+  - The diagram draws these next-step signals from the planner box; the orchestrator reads them from the tool output.
+- Story done and increment done are gates; the tool writes them as gate lines before its next step.
 - Every requirement change passes requirement review before the planner sees it; see [Requirement changes](#requirement-changes).
 
 ## Signals
@@ -285,36 +292,36 @@ flowchart LR
 | Signal | Sender | Meaning |
 | --- | --- | --- |
 | Approve, approve with nits, request changes | reviewer | Verdict on a task, an acceptance pass, or a requirement review, with findings split by area. |
-| `Ask product owner` | any agent | Questions for the product owner; the planner also stores them in `PLAN.md`. |
+| `Ask product owner` | any agent, workflow state tool | Questions for the product owner; the tool stores pending questions with their question ID, item key, options, and default. |
 | `Blocked` | developer, reviewer, tester | Work cannot continue for a reason no agent can fix. |
 | `Done` | business-analyst | Question answered or request out of scope; no handoff. |
 | `Hand off to architect` | developer, planner, reviewer, tester | Requirement change request; always a stop. |
 | `Hand off to architect` | business-analyst | New, changed, and retired stories for story mode. |
 | `Hand off to business-analyst` | architect | Story gaps the architect cannot resolve. |
-| `Hand off to developer` | planner, tester | Next task, or task defects. |
+| `Hand off to developer` | tester, workflow state tool | Next planned or in progress task, or task defects. |
 | `Hand off to planner` | architect | Requirements for a first plan. |
 | `Hand off to planner for defect` | business-analyst | Bug against an existing story. |
 | `Hand off to planner for re-plan` | architect | Requirement changes for an existing plan. |
 | `Hand off to reviewer` | tester | Task verified. |
 | `Hand off to reviewer for requirement review` | architect | Proposed: new and changed requirement IDs, each classed editorial or substantive. |
-| `Hand off to tester` | developer | Task implemented. |
-| `Increment done` | planner | Gate line: every story of the increment is done or retired. |
+| `Hand off to tester` | developer, workflow state tool | Task implemented, or a verified task that needs a fresh test report. |
+| `Increment done` | workflow state tool | Gate line: every story of the increment is done or retired, and at least one story is not retired. |
 | `No requirement change` | architect | Approved change request needs no substantive requirement change; an editorial clarification may come with it. |
-| `Plan complete` | planner | Every task is done or retired and no story is ready for acceptance. |
-| `Plan waiting` | planner | Proposed: tasks remain, but each one is waiting or depends on a waiting task. |
+| `Plan complete` | workflow state tool | Every story is done, retired, or deferred. |
+| `Plan waiting` | workflow state tool | Work remains, but no task can start and no story can start acceptance; names each blocked task and story. |
 | `Refused` | planner | Proposed: a state update broke a transition rule; always a stop. |
 | `Requirements updated` | architect, approval mode | Proposed: editorial changes recorded, or a direct request handled, with no effect on the plan. |
 | `Security finding` | developer, reviewer, tester | Proposed: security issue outside the task scope; always a stop after the current event. |
 | `State updated` | planner | State change recorded; take the pending next action. |
-| `Story acceptance` | planner | Start the acceptance pass of the named story. |
+| `Story acceptance` | workflow state tool | Start the acceptance pass of the named story, with its re-check requirement IDs. |
 | `Story acceptance failed` | tester | Acceptance pass found defects. |
 | `Story accepted` | tester | Acceptance pass found no defects. |
-| `Story done` | planner | Gate line: the story passed acceptance. |
+| `Story done` | workflow state tool | Gate line: the story passed acceptance. |
 
 ## Requirement states
 
 The architect stores the status of each requirement in `REQUIREMENTS.md`: draft, approved, superseded, or retired.
-The planner derives implemented and verified for each approved requirement from the task and story states, and records them in a requirement coverage table in `PLAN.md`.
+The workflow state tool derives implemented and verified for each approved requirement from the task and story states, and shows them in the status report.
 
 ```mermaid
 stateDiagram-v2
@@ -357,7 +364,9 @@ stateDiagram-v2
 - A substantive change to a committed requirement never edits it in place.
   The architect writes a draft with a new ID that records the ID it replaces; the old requirement stays approved until the replacement is approved, then becomes superseded.
 - Implemented and verified are never written by the architect; they follow from the work.
-- A requirement stays not implemented while any task that covers one of its clauses is not done.
+- Coverage ignores retired tasks and every task of a retired story, done or not.
+- A requirement stays not implemented while any other task that covers one of its clauses is not done.
+- A requirement that no other task covers is neither implemented nor verified, so a requirement covered only by done tasks of a retired story is not implemented.
 
 ## Requirement changes
 
@@ -440,8 +449,8 @@ flowchart LR
 
 ## Task states
 
-Task state is stored in `PLAN.md`.
-The planner applies every change, and refuses any change the table below does not allow.
+Task state is stored in the state file of the workflow state tool.
+The tool applies every change, and refuses any change the table below does not allow.
 
 ```mermaid
 stateDiagram-v2
@@ -509,7 +518,8 @@ stateDiagram-v2
 
     [*] --> Planned
     [*] --> Deferred
-    Deferred --> Planned: re-plan moves story into an increment
+    Deferred --> Planned: brought back with a named increment, acceptance pending
+    Deferred --> Retired
     Planned --> InProgress: first task starts
     InProgress --> Waiting: every task not done is waiting
     Waiting --> InProgress: a wait is cleared
@@ -527,14 +537,25 @@ stateDiagram-v2
 ```
 
 - retired: the story is retired.
-- deferred: the story is in the deferred list; it has no tasks.
+- deferred: the story is in the deferred list; the story has no increment, and each of its tasks is done or retired.
 - waiting: every task that is not done is waiting.
 - done: every task is done, or the story has no tasks, and the story acceptance passed.
 - ready for acceptance: every task is done, or the story has no tasks, and the story acceptance is pending.
 - planned: every task is planned.
 - in progress: any other combination.
 
-An increment is done when every story in it is done or retired, and every cleanup task of its retired stories is done.
+Story changes, see [REQUIREMENTS.md](REQUIREMENTS.md#story-and-increment-state):
+
+- Retire: the story becomes retired, and every task of the story that is not done is retired; a story that is already retired cannot be retired again.
+- Defer: the story loses its increment, and every task of the story that is not done is retired.
+- Bring back from the deferred list: only with a named increment; the story becomes active with acceptance pending.
+- Add a task: the story acceptance becomes pending.
+- Re-plan: can set the story acceptance back to pending with re-check requirement IDs.
+- Acceptance result, passed or failed: refused unless the story is ready for acceptance.
+
+An increment is done when every story in it is done or retired.
+A deferred story has no increment, so increment done never considers it.
+A cleanup task for a retired story belongs to an active story.
 
 ## Stops
 
@@ -602,17 +623,21 @@ flowchart LR
 
 ## Persisted data
 
-`<app>/docs/PLAN.md` holds everything a later run or session needs.
+The state file of the workflow state tool, `<app>/docs/PLAN_STATE.txt`, holds the workflow state a later run or session needs; the tool regenerates the status report `<app>/docs/PLAN_STATUS.md` from it.
+`<app>/docs/PLAN.md` keeps only the plan content that the planner writes, for example MVP scope, increments, task descriptions, sizes, and risks.
 
-| Part | Content | Status |
+| Part | Content | Requirements |
 | --- | --- | --- |
-| Applied inputs | Mode, source, and date of each applied input | Proposed |
-| Decision log | Every product owner answer, verbatim, with date, including gate preferences | Current; gate preferences proposed |
-| Pending questions | Questions waiting for an answer, with options and default | Current |
-| Recorded security findings | Findings recorded for later, with source and date | Proposed |
-| Requirement coverage | Approved requirement ID, covering tasks, implemented, verified | Proposed |
-| Story state table | Story ID, increment, task IDs, acceptance, failed passes, re-check requirement IDs, state | Current; re-check IDs proposed |
-| Task list | ID, task, story, kind, increment, depends on, size, definition of done, state, wait reason, changed files with summaries, open findings | Current; wait reason, summaries, open findings proposed |
+| Answers | Every product owner answer, verbatim, with date, asking agent, question, item key, and question ID | WFST-FR-00125 |
+| Pending questions | Question ID, item key, question text, options, and default | WFST-FR-00120 |
+| Plan approval | Recorded from an answer with the item key `plan` and the approval marker | WFST-FR-00126 |
+| Recorded security findings | Findings recorded for later, with reporting agent, task, and date | WFST-FR-00043 |
+| Request log | Each applied request ID with the output of its first run | WFST-FR-00001 |
+| Requirements | Requirement ID, status, and replacement ID | WFST-FR-00050, WFST-FR-00052 |
+| Stories | Story fields in plan order | WFST-FR-00025 |
+| Tasks | Task fields in plan order | WFST-FR-00009 |
+
+Story, increment, and requirement coverage states are derived, never stored.
 
 `<app>/docs/REQUIREMENTS.md` holds, for each requirement, the status (draft, approved, superseded, retired), the replaced ID when it replaces one, and a change history with each change, its class, and the previous text.
 The previous text lets a rejected change be restored.
@@ -639,7 +664,7 @@ Status values:
 | d | Developer change request, product owner applies, re-plan affects the task in progress | Stop, architect change request mode, re-plan sets the task to planned with a new definition of done, Next work rule restarts it. | Passed |
 | e | Developer change request, product owner rejects | Stop, developer restarted with the binding answer, does not raise the request again. | Fixed by proposal: answer was not binding |
 | f | Requirement change reaches a done story only through a shared interface | Re-plan sets the story acceptance to pending and records the re-check IDs; the acceptance pass tests the changed interface. | Fixed by proposal: pass was not told about the change |
-| g | Business-analyst retires a story whose task has changed files | Re-plan retires the tasks, fixes dependent tasks, asks about a cleanup task; cleanup is tested for absent behavior. | Fixed by proposal: dependent tasks stuck, absence not testable |
+| g | Business-analyst retires a story whose task has changed files | Re-plan retires the tasks, fixes dependent tasks, asks about a cleanup task and the active story that owns it; cleanup is tested for absent behavior. | Fixed by proposal: dependent tasks stuck, absence not testable |
 | h | Story acceptance fails three times, product owner continues | Defect tasks after each failure, counter reaches three, question, decision mode resets the counter. | Passed |
 | i1 | Session ends with a task in progress | Resume mode, Next work rule names the task, developer restarts on the current tree with the open findings. | Fixed by proposal: open findings lost |
 | i2 | Session ends with a task verified | Resume mode, tester restarts, reviewer attributes hunks from the recorded change summaries. | Fixed by proposal: code went unreviewed |

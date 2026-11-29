@@ -9,7 +9,7 @@ use std::process::ExitCode;
 const EXIT_REFUSED: u8 = 2;
 
 fn main() -> ExitCode {
-    let command = std::env::args().nth(1);
+    let command = std::env::args_os().nth(1);
     match command {
         None => {
             eprintln!(
@@ -18,7 +18,10 @@ fn main() -> ExitCode {
             ExitCode::from(EXIT_REFUSED)
         }
         Some(name) => {
-            eprintln!("planstatemachine: command '{name}' is not implemented yet");
+            eprintln!(
+                "planstatemachine: command '{}' is not implemented yet",
+                devtools::refusal::shown(&name.to_string_lossy())
+            );
             ExitCode::from(EXIT_REFUSED)
         }
     }
