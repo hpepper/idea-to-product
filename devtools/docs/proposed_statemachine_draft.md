@@ -75,7 +75,7 @@ The [charter](01_initial_charter.md) states the objectives, and [REQUIREMENTS.md
 | --- | --- | --- |
 | Acceptance | `acceptance record` | Record a story acceptance pass as passed or failed, with its test files. |
 | Answers | `answer record`, `answer find` | Record a product owner answer with its item key; find the answers that settle an item. |
-| Findings | Later work item | Record a security finding for later; check whether a finding is already recorded. |
+| Findings | `finding record`, `finding find`, `finding close`, `finding reopen`, `finding list` | Record a security finding for later; check whether a finding is already recorded; close or reopen a finding with a reason; list every finding. |
 | Migration | Later work item | Create the state of an existing plan from structured input the planner prepares. |
 | Next work | `next` | Answer the next work. |
 | Plan items | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update` | Create and change stories and tasks, with dependencies and definitions of done. |
@@ -134,6 +134,7 @@ High-level work, in order, to reach a working tool used by the agents:
 - Add the tool to the build: tool image, format, lint, dependency checks, and version rule.
 - Add the guard hooks for the orchestrator and the planner, and extend the architect hook.
 - Rewrite the agent definitions to use the tool, and remove the prose rules the tool now enforces.
+  - The agent prompts give a security finding location as a file plus a function or section name, never a line number, so that a finding stays the same finding after an edit moves its line.
 - Move the `gui_editor` plan into the tool through the planner, and review the result with the product owner.
 - Run the workflow on one real story end to end, then run an independent audit of the agents and the tool.
 
@@ -682,7 +683,7 @@ A scenario with none (agent integration) is tested in the agent integration work
 | o | Change request during an acceptance pass | Stop; on apply, re-plan either adds tasks or keeps the story ready for acceptance for a new pass. | `answer record`, `task add`, `next` | Open |
 | p | Loop limit on a task | Stop with re-plan task, accept findings, or stop; none of them repeats the failed round. | `answer record`, `task update`, `task state` | Fixed by proposal: continue repeated the failure |
 | q | Planner refuses a state update | `Refused`, stop. | `task state`, refused | Fixed by proposal: no refusal signal |
-| r | Security finding outside the task scope | `Security finding` stop after the current event; record for later lets the task continue. | later work item: findings | Fixed by proposal: finding looped the task |
+| r | Security finding outside the task scope | `Security finding` stop after the current event; record for later lets the task continue. | `answer record`, `finding find`, `finding record` | Fixed by proposal: finding looped the task |
 | s | Every remaining task waits or depends on a waiting task | Next work rule writes `Plan waiting`; the orchestrator reports the waits; no question in state update mode. | `task state`, `next` | Fixed by proposal: question in a mode that forbids questions |
 | t | Planner restarted after a stop in re-plan, defect, or record mode | Applied inputs list skips the input; no duplicate tasks or counts. | `task add` and `acceptance record`, each repeated with its request ID | Fixed by proposal: duplicates |
 | u | Business-analyst restarted after a question | Questions asked before writing; second run finds no new edits to make. | none (agent integration) | Fixed by proposal: stories marked changed or duplicated |

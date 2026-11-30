@@ -8,8 +8,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::id::{
-    AnswerText, CriterionId, IncrementId, ItemKey, QuestionId, RequestId, RequirementId, StoryId,
-    TaskId, Text,
+    AnswerText, CriterionId, FindingId, IncrementId, ItemKey, QuestionId, RequestId, RequirementId,
+    StoryId, TaskId, Text,
 };
 use crate::refusal::Refusal;
 
@@ -308,6 +308,22 @@ pub struct RequestRecord {
     pub command: Vec<String>,
     /// The standard output of the first run.
     pub output: String,
+}
+
+/// A security finding recorded for later, WFST-FR-00160.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    pub id: FindingId,
+    pub date: Text,
+    pub agent: Text,
+    /// The task or story the reporting agent worked on.
+    pub item_key: ItemKey,
+    pub location: Text,
+    pub text: Text,
+    /// The reason it was closed, or None while it is open.
+    pub closed: Option<Text>,
+    /// The reason of the latest reopen, or None when it was never reopened.
+    pub reopened: Option<Text>,
 }
 
 #[cfg(test)]

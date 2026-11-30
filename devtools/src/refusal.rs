@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::id::{IncrementId, ItemKey, QuestionId, RequirementId, StoryId, TaskId};
+use crate::id::{FindingId, IncrementId, ItemKey, QuestionId, RequirementId, StoryId, TaskId};
 use crate::model::{RequirementStatus, StoryPlacement, StoryState, TaskState};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,6 +65,10 @@ pub enum Refusal {
     },
     ApprovalMarkerNotPlan(ItemKey),
     QuestionWithoutOptions(QuestionId),
+    UnknownItem(ItemKey),
+    UnknownFinding(FindingId),
+    FindingAlreadyClosed(FindingId),
+    FindingAlreadyOpen(FindingId),
     TaskNotUpdatable {
         task: TaskId,
         state: TaskState,
@@ -201,6 +205,10 @@ impl fmt::Display for Refusal {
                 f,
                 "task {task} cannot depend on {dependency}, which already depends on {task}"
             ),
+            Self::UnknownItem(key) => write!(f, "{key} is not a task or story of this application"),
+            Self::UnknownFinding(id) => write!(f, "finding {id} does not exist"),
+            Self::FindingAlreadyClosed(id) => write!(f, "finding {id} is already closed"),
+            Self::FindingAlreadyOpen(id) => write!(f, "finding {id} is open"),
             Self::QuestionWithoutOptions(id) => {
                 write!(f, "question {id} needs at least one option")
             }

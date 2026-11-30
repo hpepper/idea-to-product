@@ -133,6 +133,15 @@ fn task_line(task: &Task) -> String {
     {
         let _ = write!(line, ", waits: {}", escape_free_text(reason.as_str()));
     }
+    // A task's own findings carry the label "open review finding",
+    // so they are not taken for security findings, WFST-FR-00178.
+    for finding in &task.open_findings {
+        let _ = write!(
+            line,
+            ", open review finding: {}",
+            escape_free_text(finding.as_str())
+        );
+    }
     line
 }
 
@@ -259,6 +268,28 @@ pub fn write(plan: &Plan) -> String {
             },
             escape_free_text(answer.question.as_str()),
             escape_free_text(answer.answer.as_str())
+        );
+    }
+
+    let _ = writeln!(report, "\n## Security Findings\n");
+    if plan.findings().is_empty() {
+        let _ = writeln!(report, "- none");
+    }
+    for finding in plan.findings() {
+        let status = match (&finding.closed, &finding.reopened) {
+            (Some(reason), _) => format!("closed: {}", escape_free_text(reason.as_str())),
+            (None, Some(reason)) => format!("reopened: {}", escape_free_text(reason.as_str())),
+            (None, None) => "open".to_owned(),
+        };
+        let _ = writeln!(
+            report,
+            "- {}, {status}, {}, {}, about {} at {}: {}",
+            finding.id,
+            escape_free_text(finding.date.as_str()),
+            escape_free_text(finding.agent.as_str()),
+            finding.item_key,
+            escape_free_text(finding.location.as_str()),
+            escape_free_text(finding.text.as_str())
         );
     }
     report

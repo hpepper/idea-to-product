@@ -130,10 +130,13 @@ The parser is small and fully covered by unit tests.
 - Each further line is one record: a record type, then fields as `key=value`, separated by tab characters.
 - A value escapes backslash as `\\`, tab as `\t`, newline as `\n`, and comma as `\,`.
 - A list value separates its items with unescaped commas, so a text item may hold a comma.
-- Record types follow a fixed order: increments, requirements, stories, tasks, questions, answers, requests.
+- Record types follow a fixed order: increments, requirements, stories, tasks, questions, answers, findings, requests.
   - Requirements come before stories and tasks, because tasks name the requirements they cover.
   - Questions come before answers, because answers close questions.
+  - Findings come after answers, because a finding names a task or story but no plan item names a finding.
   - Request records come last, because they describe commands, not plan items.
+- A finding record holds the finding ID, reporting agent, item, location, finding text, date, status, and at most one reason: the close reason of a closed finding, or the reopen reason of a reopened finding, WFST-FR-00160 and WFST-AR-00088.
+  - The record keeps only the latest reason, not a history; the git history of the state file shows earlier closes and reopens.
 - A request record holds the request ID, the normalized command as a list value, and the standard output of the first run as a text value, WFST-AR-00049.
   - The output keeps its line feeds escaped as `\n`, so the record stays on one line.
 - Within each record type, records follow the order the items were added, and increments the order they were first named.
@@ -534,6 +537,11 @@ A flag marked with `*` is a list and may repeat.
 | `acceptance record` | `--story`, `--result passed` or `--result failed` | `--test-file`* |
 | `answer find` | `--item` | None |
 | `answer record` | `--item`, `--agent`, `--question`, `--answer` | `--question-id`, `--approves-plan` |
+| `finding close` | `--id`, `--reason` | None |
+| `finding find` | `--location`, `--text` | None |
+| `finding list` | None | None |
+| `finding record` | `--agent`, `--item`, `--location`, `--text` | None |
+| `finding reopen` | `--id`, `--reason` | None |
 | `help` | None, and no `--app` | Command words, for example `help task add` |
 | `next` | None | None |
 | `question add` | `--id`, `--item`, `--text`, `--option`* at least once, WFST-FR-00139, `--default` | None |
@@ -566,6 +574,11 @@ One flag name per field keeps the command readable in a request log and in an ag
 - `task update` records task work, changed files with summaries and open findings, with the rules of `task state`, so a task that stays in progress can record tester defects, WFST-FR-00152.
 - `help` and `version` take no flag; `--help`, `-h`, and `--version` given alone stand for the command, WFST-AR-00075 to WFST-AR-00079.
 - `version` writes `Version: <crate version>`; `help` writes plain text for people, WFST-AR-00062.
+- `finding record` is not refused for a finding already recorded: it records nothing new and writes the existing finding ID and status, so a second report is not an error and the agent learns the finding is known, WFST-FR-00165.
+- `finding find` writes the matching finding ID and status, or `Finding: none`; `finding list` writes one tab-separated line per finding, WFST-FR-00162 and WFST-FR-00173.
+- Closing or reopening an unknown finding is `404 Not Found`; closing a closed finding or reopening an open finding is `409 Conflict`, DD-010.
+- `finding reopen` sets the status to open, drops the close reason, and stores the reopen reason; a later `finding close` drops the reopen reason, WFST-FR-00168 and WFST-FR-00174.
+- `task show` and the status report label the open findings of a task `open review findings`; the flags `--finding` and `--clear-findings` keep their names, WFST-FR-00178.
 - `help <command words>` writes only the usage line of that command, without the general usage line, WFST-AR-00077.
 - The help text is generated from `command_flags`, the table the parser uses, so the help cannot drift from the commands, WFST-AR-00080.
 - `--changed-file`, `--summary`, and `--finding` are accepted on every target state of `task state`, so one rule covers every transition.

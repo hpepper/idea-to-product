@@ -4,12 +4,12 @@
 //! A refused operation therefore leaves the plan unchanged, as WFST-AR-00013 requires.
 
 use crate::id::{
-    CriterionId, IncrementId, ItemKey, PLAN_KEY, QuestionId, RequestId, RequirementId, StoryId,
-    TaskId, Text,
+    CriterionId, FindingId, IncrementId, ItemKey, PLAN_KEY, QuestionId, RequestId, RequirementId,
+    StoryId, TaskId, Text,
 };
 use crate::model::{
-    Acceptance, AcceptanceResult, Answer, ChangedFile, Question, RequestRecord, Requirement,
-    RequirementStatus, Story, StoryPlacement, StoryState, Task, TaskKind, TaskState,
+    Acceptance, AcceptanceResult, Answer, ChangedFile, Finding, Question, RequestRecord,
+    Requirement, RequirementStatus, Story, StoryPlacement, StoryState, Task, TaskKind, TaskState,
 };
 use crate::refusal::Refusal;
 
@@ -42,6 +42,15 @@ pub struct TaskUpdate {
     pub covers: Option<Vec<RequirementId>>,
 }
 
+/// Input of `Plan::record_finding`.
+#[derive(Clone, Debug)]
+pub struct NewFinding {
+    pub agent: Text,
+    pub item_key: ItemKey,
+    pub location: Text,
+    pub text: Text,
+}
+
 /// Input of `Plan::add_question`.
 #[derive(Clone, Debug)]
 pub struct NewQuestion {
@@ -66,6 +75,7 @@ pub struct Plan {
     questions: Vec<Question>,
     answers: Vec<Answer>,
     requests: Vec<RequestRecord>,
+    findings: Vec<Finding>,
 }
 
 /// Every stored part of a plan, each list in the order its items were added.
@@ -79,6 +89,7 @@ pub struct PlanParts {
     pub questions: Vec<Question>,
     pub answers: Vec<Answer>,
     pub requests: Vec<RequestRecord>,
+    pub findings: Vec<Finding>,
 }
 
 impl Plan {
@@ -92,6 +103,7 @@ impl Plan {
             questions: self.questions.clone(),
             answers: self.answers.clone(),
             requests: self.requests.clone(),
+            findings: self.findings.clone(),
         }
     }
 
@@ -111,7 +123,90 @@ impl Plan {
             questions: parts.questions,
             answers: parts.answers,
             requests: parts.requests,
+            findings: parts.findings,
         }
+    }
+
+    /// Security findings in the order they were recorded.
+    pub fn findings(&self) -> &[Finding] {
+        &self.findings
+    }
+
+    /// The recorded finding with exactly this location and text, open or closed,
+    /// WFST-FR-00161 and WFST-FR-00162.
+    pub fn find_finding(&self, location: &Text, text: &Text) -> Option<&Finding> {
+        self.findings
+            .iter()
+            .find(|finding| &finding.location == location && &finding.text == text)
+    }
+
+    /// Records a security finding for later and returns its ID, WFST-FR-00160.
+    /// The item is checked first, WFST-FR-00166,
+    /// so a report naming an unknown item is refused,
+    /// even when the same finding is already recorded.
+    /// A finding with the same location and text is not recorded twice, WFST-FR-00165:
+    /// the ID of the existing one comes back, with `false` for "not new".
+    /// The tool numbers new findings in the order they are recorded, WFST-FR-00163.
+    pub fn record_finding(
+        &mut self,
+        new: NewFinding,
+        date: Text,
+    ) -> Result<(FindingId, bool), Refusal> {
+        let key = new.item_key.as_str();
+        let exists = self.tasks.iter().any(|task| task.id.as_str() == key)
+            || self.stories.iter().any(|story| story.id.as_str() == key);
+        if !exists {
+            return Err(Refusal::UnknownItem(new.item_key));
+        }
+        if let Some(existing) = self.find_finding(&new.location, &new.text) {
+            return Ok((existing.id.clone(), false));
+        }
+        let id: FindingId = format!("Finding-{}", self.findings.len() + 1)
+            .parse()
+            .expect("a generated finding ID is a valid identifier");
+        self.findings.push(Finding {
+            id: id.clone(),
+            date,
+            agent: new.agent,
+            item_key: new.item_key,
+            location: new.location,
+            text: new.text,
+            closed: None,
+            reopened: None,
+        });
+        Ok((id, true))
+    }
+
+    /// Closes an open finding with a reason, dropping any reopen reason;
+    /// the finding stays recorded.
+    pub fn close_finding(&mut self, id: &FindingId, reason: Text) -> Result<(), Refusal> {
+        let finding = self
+            .findings
+            .iter_mut()
+            .find(|finding| &finding.id == id)
+            .ok_or_else(|| Refusal::UnknownFinding(id.clone()))?;
+        if finding.closed.is_some() {
+            return Err(Refusal::FindingAlreadyClosed(id.clone()));
+        }
+        finding.closed = Some(reason);
+        finding.reopened = None;
+        Ok(())
+    }
+
+    /// Reopens a closed finding, for example after a regression;
+    /// the close reason is dropped and the reopen reason is kept.
+    pub fn reopen_finding(&mut self, id: &FindingId, reason: Text) -> Result<(), Refusal> {
+        let finding = self
+            .findings
+            .iter_mut()
+            .find(|finding| &finding.id == id)
+            .ok_or_else(|| Refusal::UnknownFinding(id.clone()))?;
+        if finding.closed.is_none() {
+            return Err(Refusal::FindingAlreadyOpen(id.clone()));
+        }
+        finding.closed = None;
+        finding.reopened = Some(reason);
+        Ok(())
     }
 
     /// The applied request with this ID, if any.

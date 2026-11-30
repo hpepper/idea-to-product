@@ -17,14 +17,14 @@ use std::str::FromStr;
 use crate::files::{StoreError, Workspace};
 use crate::id::{ItemKey, PLAN_KEY, RequestId, Text};
 use crate::model::{
-    AcceptanceResult, Answer, ChangedFile, Question, RequestRecord, RequirementStatus, TaskKind,
-    TaskState,
+    AcceptanceResult, Answer, ChangedFile, Finding, Question, RequestRecord, RequirementStatus,
+    TaskKind, TaskState,
 };
 use crate::next::{
     Blocker, FAILED_ACCEPTANCE_DEFAULT, FAILED_ACCEPTANCE_OPTIONS, GateLine, NextWork,
     PLAN_APPROVAL_DEFAULT, PLAN_APPROVAL_OPTIONS, PLAN_APPROVAL_QUESTION, gate_lines,
 };
-use crate::plan::{NewQuestion, NewStory, NewTask, Plan, TaskUpdate};
+use crate::plan::{NewFinding, NewQuestion, NewStory, NewTask, Plan, TaskUpdate};
 use crate::refusal::{Refusal, shown};
 use crate::report;
 use crate::store::escape_line;
@@ -108,12 +108,16 @@ fn refusal_status(refusal: &Refusal) -> u16 {
         | Refusal::UnknownStoryDependency { .. }
         | Refusal::UnknownTaskDependency { .. }
         | Refusal::UnknownQuestion(_)
+        | Refusal::UnknownItem(_)
+        | Refusal::UnknownFinding(_)
         | Refusal::UnnamedIncrement { .. } => 404,
         Refusal::DuplicateStory(_)
         | Refusal::DuplicateTask(_)
         | Refusal::RetiredDependency { .. }
         | Refusal::TaskNotUpdatable { .. }
         | Refusal::DependencyCycle { .. }
+        | Refusal::FindingAlreadyClosed(_)
+        | Refusal::FindingAlreadyOpen(_)
         | Refusal::SelfReplacement { .. }
         | Refusal::IdUsedByOtherKind { .. }
         | Refusal::DuplicateQuestion(_)
@@ -304,13 +308,15 @@ const APP: (&str, Arity) = ("app", Arity::One);
 const REQUEST: (&str, Arity) = ("request", Arity::One);
 
 /// Every command, in the order `help` lists them.
-const COMMANDS: [&[&str]; 18] = [
+const COMMANDS: [&[&str]; 23] = [
     &["next"],
     &["report"],
     &["task", "show"],
     &["story", "show"],
     &["answer", "find"],
     &["question", "list"],
+    &["finding", "find"],
+    &["finding", "list"],
     &["story", "add"],
     &["story", "defer"],
     &["story", "retire"],
@@ -323,6 +329,9 @@ const COMMANDS: [&[&str]; 18] = [
     &["question", "add"],
     &["answer", "record"],
     &["req", "status"],
+    &["finding", "record"],
+    &["finding", "close"],
+    &["finding", "reopen"],
 ];
 
 /// What a flag expects, for the help text: the allowed values where they are fixed.
@@ -336,7 +345,7 @@ fn placeholder(name: &str) -> String {
         "status" => names(&RequirementStatus::ALL.map(RequirementStatus::name)),
         "result" => "passed|failed".to_owned(),
         "reason" | "text" | "question" | "answer" | "agent" | "summary" | "finding" | "option"
-        | "default" | "changed-file" | "test-file" => "<text>".to_owned(),
+        | "location" | "default" | "changed-file" | "test-file" => "<text>".to_owned(),
         _ => "<ID>".to_owned(),
     }
 }
@@ -428,7 +437,18 @@ fn done(stdout: String) -> Outcome {
 fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
     use Arity::{Many, One, Optional, Switch};
     let (changes, flags): (bool, &[(&'static str, Arity)]) = match words {
-        ["next"] | ["report"] | ["question", "list"] => (false, &[]),
+        ["next"] | ["report"] | ["question", "list"] | ["finding", "list"] => (false, &[]),
+        ["finding", "find"] => (false, &[("location", One), ("text", One)]),
+        ["finding", "record"] => (
+            true,
+            &[
+                ("agent", One),
+                ("item", One),
+                ("location", One),
+                ("text", One),
+            ],
+        ),
+        ["finding", "close"] | ["finding", "reopen"] => (true, &[("id", One), ("reason", One)]),
         ["task", "show"] | ["story", "show"] => (false, &[("id", One)]),
         ["answer", "find"] => (false, &[("item", One)]),
         ["story", "add"] => (true, &[("id", One), ("increment", One), ("depends", Many)]),
@@ -683,7 +703,7 @@ fn task_show(plan: &Plan, parsed: &Parsed) -> Result<String, Failure> {
     lines.extend(
         task.open_findings
             .iter()
-            .map(|finding| item("Open finding", text(finding.as_str()))),
+            .map(|finding| item("Open review finding", text(finding.as_str()))),
     );
     Ok(finish(lines))
 }
@@ -771,6 +791,51 @@ fn answer_find(plan: &Plan, parsed: &Parsed) -> Result<String, Failure> {
     Ok(finish(lines))
 }
 
+/// One line for a finding: its ID, then tab-separated fields.
+/// `recorded` tells a `finding record` caller whether the finding is new.
+fn finding_line(finding: &Finding, recorded: Option<&str>) -> String {
+    let mut fields = vec![
+        item("Finding", &finding.id),
+        item(
+            "status",
+            if finding.closed.is_some() {
+                "closed"
+            } else {
+                "open"
+            },
+        ),
+    ];
+    if let Some(recorded) = recorded {
+        fields.push(item("recorded", recorded));
+    }
+    fields.extend([
+        item("item", &finding.item_key),
+        item("location", text(finding.location.as_str())),
+        item("agent", text(finding.agent.as_str())),
+        item("date", text(finding.date.as_str())),
+        item("text", text(finding.text.as_str())),
+    ]);
+    if let Some(reason) = &finding.closed {
+        fields.push(item("reason", text(reason.as_str())));
+    }
+    if let Some(reason) = &finding.reopened {
+        fields.push(item("reopened", text(reason.as_str())));
+    }
+    fields.join("\t")
+}
+
+fn finding_list(plan: &Plan) -> String {
+    if plan.findings().is_empty() {
+        return finish(vec![item("Findings", "none")]);
+    }
+    finish(
+        plan.findings()
+            .iter()
+            .map(|finding| finding_line(finding, None))
+            .collect(),
+    )
+}
+
 fn question_list(plan: &Plan) -> String {
     if plan.questions().is_empty() {
         return finish(vec![item("Questions", "none")]);
@@ -829,7 +894,60 @@ fn task_work(parsed: &Parsed) -> Result<(Vec<ChangedFile>, Option<Vec<Text>>), F
 }
 
 /// Applies one state-changing command to the plan.
-fn apply(plan: &mut Plan, words: &[&str], parsed: &Parsed, today: &str) -> Result<(), Failure> {
+/// Returns a line to write before the gate lines,
+/// for a command that has a result of its own.
+fn apply(
+    plan: &mut Plan,
+    words: &[&str],
+    parsed: &Parsed,
+    today: &str,
+) -> Result<Option<String>, Failure> {
+    match words {
+        ["finding", "record"] => {
+            let date = today
+                .parse()
+                .map_err(|_| Failure::new(500, "the date of today is not valid text"))?;
+            let (id, new) = plan.record_finding(
+                NewFinding {
+                    agent: parsed.one("agent")?,
+                    item_key: parsed.one("item")?,
+                    location: parsed.one("location")?,
+                    text: parsed.one("text")?,
+                },
+                date,
+            )?;
+            let finding = plan
+                .findings()
+                .iter()
+                .find(|finding| finding.id == id)
+                .expect("the finding was just recorded or found");
+            return Ok(Some(finding_line(
+                finding,
+                Some(if new { "new" } else { "already recorded" }),
+            )));
+        }
+        ["finding", "close"] => {
+            let id = parsed.one("id")?;
+            plan.close_finding(&id, parsed.one("reason")?)?;
+            let finding = plan
+                .findings()
+                .iter()
+                .find(|finding| finding.id == id)
+                .expect("the finding was just closed");
+            return Ok(Some(finding_line(finding, None)));
+        }
+        ["finding", "reopen"] => {
+            let id = parsed.one("id")?;
+            plan.reopen_finding(&id, parsed.one("reason")?)?;
+            let finding = plan
+                .findings()
+                .iter()
+                .find(|finding| finding.id == id)
+                .expect("the finding was just reopened");
+            return Ok(Some(finding_line(finding, None)));
+        }
+        _ => {}
+    }
     match words {
         ["story", "add"] => plan.add_story(NewStory {
             id: parsed.one("id")?,
@@ -924,7 +1042,7 @@ fn apply(plan: &mut Plan, words: &[&str], parsed: &Parsed, today: &str) -> Resul
         )?,
         _ => return Err(bad_request("unknown command")),
     }
-    Ok(())
+    Ok(None)
 }
 
 /// The normalized command that the request log stores, WFST-AR-00049:
@@ -953,6 +1071,14 @@ fn read_only(words: &[&str], parsed: &Parsed, app: &Path) -> Result<String, Fail
         ["story", "show"] => story_show(&plan, parsed),
         ["answer", "find"] => answer_find(&plan, parsed),
         ["question", "list"] => Ok(question_list(&plan)),
+        ["finding", "find"] => {
+            let found = plan.find_finding(&parsed.one("location")?, &parsed.one("text")?);
+            Ok(finish(vec![match found {
+                Some(finding) => finding_line(finding, None),
+                None => item("Finding", "none"),
+            }]))
+        }
+        ["finding", "list"] => Ok(finding_list(&plan)),
         _ => Err(bad_request("unknown command")),
     }
 }
@@ -975,8 +1101,9 @@ fn change(words: &[&str], parsed: &Parsed, app: &Path, today: &str) -> Result<Ou
         ));
     }
     let before = plan.clone();
-    apply(&mut plan, words, parsed, today)?;
-    let mut lines: Vec<String> = gate_lines(&before, &plan).iter().map(gate_line).collect();
+    let lead = apply(&mut plan, words, parsed, today)?;
+    let mut lines: Vec<String> = lead.into_iter().collect();
+    lines.extend(gate_lines(&before, &plan).iter().map(gate_line));
     lines.extend(next_work_lines(&plan.next_work()));
     let output = finish(lines);
     plan.record_request(RequestRecord {

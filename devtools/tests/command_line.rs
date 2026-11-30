@@ -1549,7 +1549,10 @@ fn wfst_ar_00065_wait_reason_files_findings_and_questions_are_escaped() {
         shown.contains("Changed file: src\\\\a.rs\tsummary: Fixes \\\\n handling"),
         "{shown}"
     );
-    assert!(shown.contains(r"Open finding: Leak in \\t"), "{shown}");
+    assert!(
+        shown.contains(r"Open review finding: Leak in \\t"),
+        "{shown}"
+    );
     app.change(&[
         "question",
         "add",
@@ -1650,8 +1653,8 @@ fn wfst_fr_00132_task_show_writes_every_task_field() {
         "Task: Task-2\nStory: Story-1\nKind: defect\nIncrement: Inc-1\nState: waiting\n\
          Wait reason: Blocked by Q-1\nDepends on: Task-1\nDone when: Criterion-1\nDone when: Criterion-2\n\
          Covers: Req-1\nChanged file: src/a.rs\tsummary: Adds a\n\
-         Changed file: src/b.rs\tsummary: Fixes b\nOpen finding: Finding one\n\
-         Open finding: Finding two\n"
+         Changed file: src/b.rs\tsummary: Fixes b\nOpen review finding: Finding one\n\
+         Open review finding: Finding two\n"
     );
 }
 
@@ -1912,7 +1915,10 @@ fn wfst_fr_00137_findings_replace_open_findings() {
         "Finding three",
     ]);
     let shown = app.ok(&["task", "show", "--id", "Task-1"]);
-    assert!(shown.ends_with("Open finding: Finding three\n"), "{shown}");
+    assert!(
+        shown.ends_with("Open review finding: Finding three\n"),
+        "{shown}"
+    );
     assert!(!shown.contains("Finding one"));
     // Without findings, the open findings stay.
     app.change(&["task", "state", "--id", "Task-1", "--to", "in-progress"]);
@@ -1974,7 +1980,7 @@ fn wfst_fr_00141_clear_findings_empties_open_findings() {
     ]);
     assert!(
         !app.ok(&["task", "show", "--id", "Task-1"])
-            .contains("Open finding")
+            .contains("Open review finding")
     );
     assert!(
         app.state_text().contains("\tfindings=\n") || app.state_text().contains("\tfindings=\t")
@@ -2027,7 +2033,7 @@ fn wfst_fr_00142_findings_with_clear_findings_is_refused() {
     }
     assert!(
         app.ok(&["task", "show", "--id", "Task-1"])
-            .contains("Open finding: Finding one")
+            .contains("Open review finding: Finding one")
     );
 }
 

@@ -8,7 +8,6 @@
 //!
 //! Scenarios without a test, with the reason from the Tool commands column:
 //! - n: later work item, migration.
-//! - r: later work item, findings.
 //! - u, v, y2, z2, z3, z6, z7: none, agent integration.
 //!
 //! All data is synthetic.
@@ -234,7 +233,7 @@ fn scenario_c_tester_defect_and_reviewer_rounds() {
     assert_eq!(app.ok(&["next"]), "Hand off to developer: Task-1\n");
     let shown = app.ok(&["task", "show", "--id", "Task-1"]);
     assert!(
-        shown.contains("Open finding: Tester defect one\n"),
+        shown.contains("Open review finding: Tester defect one\n"),
         "{shown}"
     );
     // The fix clears the finding on the way to verified.
@@ -262,7 +261,7 @@ fn scenario_c_tester_defect_and_reviewer_rounds() {
     assert_eq!(output, "Hand off to developer: Task-1\n");
     assert!(
         app.ok(&["task", "show", "--id", "Task-1"])
-            .contains("Open finding: Reviewer finding one\n")
+            .contains("Open review finding: Reviewer finding one\n")
     );
     app.change(&[
         "task",
@@ -287,7 +286,7 @@ fn scenario_c_tester_defect_and_reviewer_rounds() {
     assert_eq!(app.ok(&["next"]), "Hand off to tester: Task-1\n");
     assert!(
         app.ok(&["task", "show", "--id", "Task-1"])
-            .contains("Open finding: Test-only finding\n")
+            .contains("Open review finding: Test-only finding\n")
     );
     // A product defect in the test-only round sets verified to in progress.
     let output = app.change(&[
@@ -511,7 +510,9 @@ fn scenario_i1_session_ends_with_task_in_progress() {
     let shown = app.ok(&["task", "show", "--id", "Task-1"]);
     assert!(shown.contains("State: in-progress\n"), "{shown}");
     assert!(
-        shown.contains("Open finding: Reviewer finding one\nOpen finding: Tester defect two\n"),
+        shown.contains(
+            "Open review finding: Reviewer finding one\nOpen review finding: Tester defect two\n"
+        ),
         "{shown}"
     );
 }
@@ -759,6 +760,61 @@ fn scenario_q_planner_refuses_a_state_update() {
     );
     assert!(outcome.stderr.contains("Task-1"), "{}", outcome.stderr);
     assert_eq!(task_state(&app, "Task-1"), "planned");
+}
+
+#[test]
+fn scenario_r_security_finding_outside_the_task_scope() {
+    let app = App::new("scenario_r");
+    approved_plan(&app);
+    state(&app, "Task-1", "in-progress");
+    state(&app, "Task-1", "verified");
+    let location = "src/auth.rs:17";
+    let text = "Session token written to the log";
+    let find = ["finding", "find", "--location", location, "--text", text];
+    // The tester reports a finding outside the task scope,
+    // and the orchestrator checks that it is new.
+    assert_eq!(app.ok(&find), "Finding: none\n");
+    // The product owner decides at the `Security finding` stop: record it for later.
+    answer(&app, "Task-1", "Record the finding for later.");
+    let output = app.change(&[
+        "finding",
+        "record",
+        "--agent",
+        "tester",
+        "--item",
+        "Task-1",
+        "--location",
+        location,
+        "--text",
+        text,
+    ]);
+    assert!(
+        output.starts_with("Finding: Finding-1\tstatus: open\trecorded: new\t"),
+        "{output}"
+    );
+    // The task continues where it stopped.
+    assert!(output.ends_with("Hand off to tester: Task-1\n"), "{output}");
+    assert_eq!(task_state(&app, "Task-1"), "verified");
+    // The next round reports the same finding; it is known, so the task does not loop.
+    assert!(
+        app.ok(&find)
+            .starts_with("Finding: Finding-1\tstatus: open\t")
+    );
+    let output = app.change(&[
+        "finding",
+        "record",
+        "--agent",
+        "reviewer",
+        "--item",
+        "Task-1",
+        "--location",
+        location,
+        "--text",
+        text,
+    ]);
+    assert!(output.contains("recorded: already recorded"), "{output}");
+    assert_eq!(state(&app, "Task-1", "done"), "Story acceptance: Story-1\n");
+    assert_eq!(app.plan().findings().len(), 1);
 }
 
 #[test]

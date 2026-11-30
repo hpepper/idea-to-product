@@ -20,8 +20,8 @@ use std::str::FromStr;
 
 use crate::id::{AnswerText, CriterionId, PLAN_KEY, RequirementId, StoryId, TaskId, Text};
 use crate::model::{
-    Acceptance, Answer, ChangedFile, Question, RequestRecord, Requirement, RequirementStatus,
-    Story, StoryPlacement, Task, TaskKind, TaskState,
+    Acceptance, Answer, ChangedFile, Finding, Question, RequestRecord, Requirement,
+    RequirementStatus, Story, StoryPlacement, Task, TaskKind, TaskState,
 };
 use crate::plan::{Plan, PlanParts};
 
@@ -200,6 +200,30 @@ pub fn write(plan: &Plan) -> String {
             ],
         ));
     }
+    for finding in &parts.findings {
+        text.push_str(&record(
+            "finding",
+            &[
+                ("id", escape(finding.id.as_str())),
+                ("date", escape(finding.date.as_str())),
+                ("agent", escape(finding.agent.as_str())),
+                ("item", escape(finding.item_key.as_str())),
+                ("location", escape(finding.location.as_str())),
+                (
+                    "status",
+                    if finding.closed.is_some() {
+                        "closed"
+                    } else {
+                        "open"
+                    }
+                    .to_owned(),
+                ),
+                ("reason", optional(finding.closed.as_ref())),
+                ("reopened", optional(finding.reopened.as_ref())),
+                ("text", escape(finding.text.as_str())),
+            ],
+        ));
+    }
     for request in &parts.requests {
         text.push_str(&record(
             "request",
@@ -358,6 +382,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
         "task",
         "question",
         "answer",
+        "finding",
         "request",
     ];
     let mut last_rank = 0;
@@ -498,6 +523,39 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                 });
                 lines_of.questions.push(line);
             }
+            "finding" => {
+                let f = Fields::parse(
+                    line,
+                    &fields,
+                    &[
+                        "id", "date", "agent", "item", "location", "status", "reason", "reopened",
+                        "text",
+                    ],
+                )?;
+                let closed = f.choice("status", &[("open", false), ("closed", true)])?;
+                let reason: Option<Text> = f.optional("reason")?;
+                if closed != reason.is_some() {
+                    return Err(error(
+                        line,
+                        "a closed finding needs a reason, and an open finding has none",
+                    ));
+                }
+                let reopened: Option<Text> = f.optional("reopened")?;
+                if closed && reopened.is_some() {
+                    return Err(error(line, "a closed finding has no reopen reason"));
+                }
+                parts.findings.push(Finding {
+                    id: f.one("id")?,
+                    date: f.one("date")?,
+                    agent: f.one("agent")?,
+                    item_key: f.one("item")?,
+                    location: f.one("location")?,
+                    text: f.one("text")?,
+                    closed: reason,
+                    reopened,
+                });
+                lines_of.findings.push(line);
+            }
             "request" => {
                 let f = Fields::parse(line, &fields, &["id", "command", "output"])?;
                 let command = unescape_items(f.raw("command"), line, "command")?;
@@ -578,6 +636,7 @@ struct Lines {
     questions: Vec<usize>,
     answers: Vec<usize>,
     requests: Vec<usize>,
+    findings: Vec<usize>,
 }
 
 fn duplicate_in<T: PartialEq>(items: &[T]) -> bool {
@@ -798,6 +857,31 @@ fn check(parts: &PlanParts, lines: &Lines) -> Result<(), FormatError> {
             lines.tasks[index],
             "the task is part of a dependency cycle",
         ));
+    }
+
+    // Findings are numbered in the order they were recorded,
+    // so the n-th one is Finding-n;
+    // the item must be a task or a story, and no two findings share location and text.
+    for (index, (finding, line)) in parts.findings.iter().zip(&lines.findings).enumerate() {
+        if finding.id.as_str() != format!("Finding-{}", index + 1) {
+            return Err(error(
+                *line,
+                format!("finding ID {} is out of sequence", finding.id),
+            ));
+        }
+        let key = finding.item_key.as_str();
+        let known = parts.tasks.iter().any(|task| task.id.as_str() == key)
+            || parts.stories.iter().any(|story| story.id.as_str() == key);
+        if !known {
+            return Err(error(*line, format!("{key} is not a task or story")));
+        }
+        let earlier = &parts.findings[..index];
+        if earlier
+            .iter()
+            .any(|other| other.location == finding.location && other.text == finding.text)
+        {
+            return Err(error(*line, "the same finding is recorded twice"));
+        }
     }
 
     let mut request_ids: HashSet<&str> = HashSet::new();

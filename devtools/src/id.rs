@@ -84,6 +84,12 @@ identifier!(
     "requirement ID"
 );
 identifier!(
+    /// Identifier of a recorded security finding, `Finding-1` and up,
+    /// which the tool assigns.
+    FindingId,
+    "finding ID"
+);
+identifier!(
     /// Request ID that the caller builds for a state-changing command, DD-003.
     RequestId,
     "request ID"

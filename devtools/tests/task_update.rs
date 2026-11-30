@@ -594,15 +594,18 @@ fn wfst_fr_00152_wfst_fr_00137_findings_are_given_and_replaced() {
     ));
     assert!(
         shown_task(&app, "Task-1")
-            .ends_with("Open finding: Finding one\nOpen finding: Finding two\n")
+            .ends_with("Open review finding: Finding one\nOpen review finding: Finding two\n")
     );
     app.change(&update_args("Task-1", &["--finding", "Finding three"]));
     let shown = shown_task(&app, "Task-1");
-    assert!(shown.ends_with("Open finding: Finding three\n"), "{shown}");
+    assert!(
+        shown.ends_with("Open review finding: Finding three\n"),
+        "{shown}"
+    );
     assert!(!shown.contains("Finding one"), "{shown}");
     // A list update without findings keeps the open findings.
     app.change(&update_args("Task-1", &["--done-when", "Criterion-2"]));
-    assert!(shown_task(&app, "Task-1").contains("Open finding: Finding three\n"));
+    assert!(shown_task(&app, "Task-1").contains("Open review finding: Finding three\n"));
 }
 
 #[test]
@@ -611,7 +614,7 @@ fn wfst_fr_00152_wfst_fr_00141_clear_findings_empties_them() {
     cli_fixture(&app);
     app.change(&update_args("Task-1", &["--finding", "Finding one"]));
     app.change(&update_args("Task-1", &["--clear-findings"]));
-    assert!(!shown_task(&app, "Task-1").contains("Open finding"));
+    assert!(!shown_task(&app, "Task-1").contains("Open review finding"));
 }
 
 #[test]
@@ -625,7 +628,7 @@ fn wfst_fr_00152_wfst_fr_00142_findings_with_clear_findings_is_refused() {
     ] {
         app.refused(&update_args("Task-1", flags), 400);
     }
-    assert!(shown_task(&app, "Task-1").contains("Open finding: Finding one\n"));
+    assert!(shown_task(&app, "Task-1").contains("Open review finding: Finding one\n"));
 }
 
 #[test]

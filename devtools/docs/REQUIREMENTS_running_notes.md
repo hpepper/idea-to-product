@@ -266,3 +266,44 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Follow-up on 2026-11-30: Defect-10 is fixed and its test runs as a regression test; Finding-1 is resolved by `task update` task work, WFST-FR-00152.
   - Scenario c records the tester defect with `task update --finding` while the task stays in progress; scenario i1 shows findings from a reviewer round and a tester round.
   - Task work on `task update` is tested under WFST-FR-00152 and WFST-FR-00147; the tests that need the changed WFST-FR-00147 text use the current ID until the architect changes it.
+
+## Security Findings Requirements
+
+- Date: 2026-12-01.
+- Every earlier requirement is committed, so changed IDs are superseded.
+- Product owner decisions of 2026-11-30:
+  - 1: the same finding has exactly the same location and finding text, closed findings included; a reworded text is a new finding; WFST-FR-00161 and WFST-FR-00162 replace WFST-FR-00044.
+  - 2: the tool numbers findings `Finding-1`, `Finding-2`, and prints the ID; a replay returns the same ID through the request log; WFST-FR-00163 and WFST-FR-00164.
+  - 3: a finding is attached to a task or a story of the plan; WFST-FR-00160 replaces WFST-FR-00043; WFST-FR-00166.
+  - 4: a command closes a finding with a reason; a closed finding stays in the state file and the report; WFST-FR-00168 to WFST-FR-00171.
+- Main session design, written as requirements per Change-request-3:
+  - Commands `finding record`, `finding close`, `finding find`, and `finding list`; WFST-AR-00083 replaces WFST-AR-00059, WFST-AR-00084 replaces WFST-AR-00082; DD-011.
+  - A repeated report is not refused: it records nothing and writes the existing ID and status; WFST-FR-00165.
+  - UTC date stamp, WFST-FR-00167; findings do not affect the next work, WFST-FR-00172; `finding list`, WFST-FR-00173.
+  - Status report section after the answers, WFST-AR-00085 replaces WFST-AR-00024; escaping, WFST-AR-00086.
+  - `finding` record type after the answers and before the requests, DD-001; storage order, WFST-AR-00087; reader checks, WFST-AR-00088.
+- Architect choices: `finding list` also writes the close reason of a closed finding; a new finding number is one more than the highest recorded; the vocabulary entry Security finding keeps these findings apart from the open findings of a task.
+- Gaps accepted on 2026-12-01 by the product owner as recommended:
+  - 1: `finding reopen` with a reason; WFST-FR-00174 to WFST-FR-00176; WFST-AR-00084, WFST-AR-00086, WFST-AR-00088, WFST-FR-00160, WFST-FR-00168, and WFST-FR-00173 edited in place; DD-011.
+    - Architect choice: the record keeps only the latest reason, close or reopen, and no history; the git history of the state file holds earlier changes; DD-001.
+  - 2: a retired task or story is a valid finding item; WFST-FR-00177; WFST-FR-00166 edited in place.
+  - 3: agents give a finding location as a file plus a function or section name, never a line number; an instruction for the agent prompts in the agent integration work item, not a tool rule; noted in the work items of the state machine draft.
+  - 4: the open findings of a task are labelled `open review findings` in `task show` and the status report; the flags keep their names; WFST-FR-00178.
+- From the security findings test pass on 2026-12-01, edited in place:
+  - Change-request-4: the task entries of the status report show their open review findings, WFST-AR-00085, escaped as in WFST-AR-00047, WFST-AR-00086.
+  - Change-request-5: the reader refuses a finding whose number differs from its position in the recording order, WFST-AR-00088, which keeps WFST-FR-00163 correct.
+- Gaps raised to the product owner on 2026-12-01, before the answers above:
+  - A closed finding that returns, for example a regression, is reported as known and closed; no command reopens it.
+  - A finding may be attached to a retired task or story, because the item still exists in the plan.
+  - Exact matching on the location means a finding at a line that moved after an edit counts as new.
+  - The task field open findings of WFST-FR-00009 and the security findings share the word finding.
+
+## Test Pass of Security Findings
+
+- Date: 2026-12-01.
+- Scope: WFST-FR-00160 to WFST-FR-00178 and WFST-AR-00083 to WFST-AR-00088 in `tests/findings.rs`; scenario r in `tests/scenarios.rs`.
+- No defect found.
+- Change-request-4, for the architect: WFST-FR-00178 labels the open review findings of a task in the status report, but WFST-AR-00085 does not list them in the report, and the report does not show them; an ignored test states WFST-FR-00178 as written.
+- Change-request-5, for the architect: the reader refuses finding IDs out of sequence, for example `Finding-1` then `Finding-3`, a check that WFST-AR-00088 does not list; the rule keeps WFST-FR-00163 sound, so it needs a requirement ID.
+- Note: the superseded entry of WFST-AR-00082 names `finding record` and `finding close` but not `finding reopen`, which WFST-AR-00084 adds too.
+- Resolved on 2026-12-01: Change-request-4, because the task lines of the status report now show each open review finding with its label, and WFST-AR-00085 and WFST-AR-00086 were updated; Change-request-5, because WFST-AR-00088 now lists the finding ID sequence rule.
