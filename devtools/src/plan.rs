@@ -58,7 +58,49 @@ pub struct Plan {
     answers: Vec<Answer>,
 }
 
+/// Every stored part of a plan, each list in the order its items were added.
+/// Derived states and the plan approval are not parts: they follow from these.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlanParts {
+    pub increment_order: Vec<IncrementId>,
+    pub requirements: Vec<Requirement>,
+    pub stories: Vec<Story>,
+    pub tasks: Vec<Task>,
+    pub questions: Vec<Question>,
+    pub answers: Vec<Answer>,
+}
+
 impl Plan {
+    /// The stored parts, for the state file.
+    pub fn to_parts(&self) -> PlanParts {
+        PlanParts {
+            increment_order: self.increment_order.clone(),
+            requirements: self.requirements.clone(),
+            stories: self.stories.clone(),
+            tasks: self.tasks.clone(),
+            questions: self.questions.clone(),
+            answers: self.answers.clone(),
+        }
+    }
+
+    /// Builds a plan from parts that the state file reader has already checked.
+    /// The plan approval follows from the recorded answers, WFST-FR-00126.
+    pub(crate) fn from_checked_parts(parts: PlanParts) -> Self {
+        let plan_approved = parts
+            .answers
+            .iter()
+            .any(|answer| answer.approves_plan && answer.item_key.as_str() == PLAN_KEY);
+        Self {
+            plan_approved,
+            stories: parts.stories,
+            tasks: parts.tasks,
+            requirements: parts.requirements,
+            increment_order: parts.increment_order,
+            questions: parts.questions,
+            answers: parts.answers,
+        }
+    }
+
     pub fn is_approved(&self) -> bool {
         self.plan_approved
     }

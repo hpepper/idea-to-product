@@ -111,3 +111,39 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Recorded on 2026-11-29 from the work item 3 review: answer text may now hold line feeds, WFST-AR-00037.
   - The state file writes one record per line, so the writer must escape answer text exactly as DD-001 states, or an answer could inject records into `PLAN_STATE.txt`.
   - The persistence work item needs a round-trip test with an answer that holds a line feed, a literal backslash followed by `n`, a backslash followed by `t`, a comma, and `key=value` text.
+
+## Persistence Requirements
+
+- Date: 2026-11-29.
+- Every requirement before this pass is committed, so none was changed; all IDs below are new.
+- Request IDs, WFST-FR-00001 and WFST-FR-00002, move to the command line work item.
+- Product owner decisions of 2026-11-29:
+  - 1: a missing state file is an empty plan; the first accepted change creates the file; read-only commands work on the empty plan; WFST-AR-00016 to WFST-AR-00018.
+  - 2: a state file that cannot be read is refused for every command, with no automatic repair, and the message names the line number and the problem; WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023.
+  - 3: the status report content and its order; WFST-AR-00024, with the item order within each part in WFST-AR-00025.
+- Design choices of the main session, recorded as decisions in DESIGN.md, with requirements per RCR-3:
+  - 4: symbolic links refused, DD-009, WFST-AR-00039.
+  - 5: commands serialized by an exclusive lock on the `docs` directory, DD-008, WFST-AR-00026 and WFST-AR-00027.
+  - 6: items stored in the order added, increments in the order first named, plan approval derived from the answers; DD-001 corrected; WFST-AR-00028 and WFST-AR-00029.
+  - 7: byte-identical round trip, WFST-AR-00040.
+- Architect choices, confirmed on 2026-11-29 by the product owner:
+  - WFST-AR-00022 turns the open list of decision 2, "such as", into a closed list; it adds a task of an unknown story, a story dependency on an unknown story, a waiting task without a wait reason, and a superseded requirement without a replacement ID, which mirror the existing command rules.
+  - WFST-AR-00025 lists requirements in ID order in the status report.
+- Gaps, closed on 2026-11-29:
+  - Missing `docs` directory, by the product owner: refused, the message names the path, and nothing is created; WFST-AR-00042 and WFST-AR-00043.
+  - Symbolic links, by the main session: WFST-AR-00039 also refuses a status report that is a link; the application directory may be a link, because the caller names it; DD-009.
+  - Lock time limit, by the product owner: none; DD-008 records why.
+  - Consistency of answers, questions, and every other check the reader in `src/store.rs` makes, by the main session: WFST-AR-00041, and the format checks added to WFST-AR-00019.
+- Lock scope corrected on 2026-11-29 by the main session: only commands that change the state take the lock, because every write replaces both files by rename; WFST-AR-00026 and DD-008 changed in place.
+- Resolved on 2026-11-29 by the main session: DD-001 now follows the record type order of `src/store.rs`: increments, requirements, stories, tasks, questions, answers.
+
+## Test Pass of Persistence
+
+- Date: 2026-11-29.
+- Scope: WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00029, WFST-AR-00038 to WFST-AR-00043, and the persistence part of WFST-AR-00030.
+- Tests: `tests/persistence.rs` and `tests/status_report.rs`; the security review round trip with a hostile answer text passes.
+- Defects found, each with an ignored test that fails:
+  - DEF-1: `Workspace::save` writes the state file before it refuses a linked status report, so a refused command changes the state file; WFST-AR-00013 and WFST-AR-00039.
+  - DEF-2: a read through `Workspace::for_reading` loads the state while the status report is a symbolic link; WFST-AR-00039.
+  - DEF-3: the reader accepts fields in any order and numbers with a plus sign or a leading zero, and such a file does not write back byte-identical; WFST-AR-00040.
+- Not testable in process: a power loss or a kill during the write of WFST-AR-00012; the tests cover a stale temporary file, a failed write, and readers during repeated saves.

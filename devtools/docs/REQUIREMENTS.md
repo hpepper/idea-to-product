@@ -61,9 +61,9 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00037, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129 |
+| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00037, WFST-AR-00039, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129 |
 | O2 Scenarios proven by automated tests | WFST-AR-00020 |
-| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00015, WFST-AR-00038, WFST-FR-00043 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
+| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00043, WFST-FR-00043 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
 | O4 Agent runs spent only on recording a task state change | WFST-AR-00001 to WFST-AR-00005 |
 | O5 Defects in workflow state handling found by an audit | WFST-AR-00020, WFST-FR-00001, WFST-FR-00002 |
 
@@ -121,8 +121,24 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00013 | When the tool refuses a command, the state file shall stay unchanged. | O3 | Critical | Test |
 | WFST-AR-00014 | After every accepted command that changes the state, the tool shall regenerate the status report in the `docs` directory of the application. | O3 | Critical | Test |
 | WFST-AR-00015 | The status report shall state that the tool generates it and that it is not edited by hand. | O3 | Value adding | Inspection |
+| WFST-AR-00016 | When the state file of an application does not exist, the tool shall treat the workflow state of the application as an empty plan. | O3 | Critical | Test |
+| WFST-AR-00017 | The tool shall create the state file with the first accepted command that changes the state of an empty plan. | O3 | Critical | Test |
+| WFST-AR-00018 | When the state file of an application does not exist, the tool shall answer a command that does not change the state without creating the state file. | O3 | Value adding | Test |
+| WFST-AR-00019 | The tool shall refuse every command when the state file holds an unknown format version, an unknown record type, an unknown field, a record without one of its required fields, a record out of the fixed record type order, a field without `=`, a field given twice in one record, an unknown escape sequence, a last line without a final line feed, or a task whose changed-files list and changed-summaries list differ in length. | O3 | Critical | Test |
+| WFST-AR-00021 | The tool shall refuse every command when the state file holds an identifier that WFST-AR-00033 refuses or a text that WFST-AR-00034 refuses. | O3 | Critical | Test |
+| WFST-AR-00022 | The tool shall refuse every command when the state file holds a task dependency on a task that does not exist, a story dependency on a story that does not exist, a task of a story that does not exist, an ID used twice, a wait reason of a task that is not waiting, a waiting task without a wait reason, a replacement ID of a requirement that is not superseded, or a superseded requirement without a replacement ID. | O3 | Critical | Test |
+| WFST-AR-00023 | When the tool refuses a command because of the state file, the refusal message shall name the line number of the state file and the problem found on that line. | O3 | Critical | Test |
+| WFST-AR-00024 | The status report shall hold, in this order: the line of WFST-AR-00015, the next work answer, the pending questions, the increments with their done state, the stories with their story state, the tasks with their state, wait reason, and dependencies, the coverage of each approved requirement, and every product owner answer. | O3 | Value adding | Test |
+| WFST-AR-00025 | The status report shall list increments, stories, and tasks in plan order, pending questions and product owner answers in the order the tool recorded them, and requirements in ID order. | O3 | Value adding | Test |
+| WFST-AR-00026 | When two commands that change the state run on the same application at the same time, the tool shall run the second command after the first command ends. | O3 | Critical | Test |
+| WFST-AR-00027 | When a process of the tool ends before its command finishes, the tool shall run the next command on the same application without waiting for the ended process. | O3 | Critical | Test |
+| WFST-AR-00028 | The state file shall hold stories, tasks, pending questions, and product owner answers in the order the tool recorded them. | O3 | Critical | Test |
+| WFST-AR-00029 | The state file shall hold every increment that a story has named, in the order the increments were first named. | O3 | Critical | Test |
 | WFST-AR-00038 | The status report shall show each product owner answer on one line, with each line feed and each backslash of the answer text escaped as the state file escapes them, so that line-based tools process the report. | O3 | Value adding | Test |
-
+| WFST-AR-00040 | When the tool loads a valid state file and writes the loaded state without a change, the written file shall be byte-identical to the loaded file. | O3 | Critical | Test |
+| WFST-AR-00041 | The tool shall refuse every command when the state file holds an increment named in two increment records, a story or task that names an increment without an increment record, an active story without an increment, a deferred story with an increment, a story or task dependency on itself, a dependency on a retired story or task, the same ID twice in one dependency, covered requirement, definition of done, or re-check list, a covered or re-check ID that is not a requirement, a replacement ID equal to the ID of its own requirement, a story, task, or requirement with the ID `plan`, a question ID used by two pending questions, by two answers, or by a pending question and an answer, or an answer with the approval marker whose item key is not `plan`. | O3 | Critical | Test |
+| WFST-AR-00042 | When the `docs` directory of the application does not exist, the tool shall refuse every command with a refusal message that names the missing path. | O3 | Critical | Test |
+| WFST-AR-00043 | When the tool refuses a command because the `docs` directory does not exist, the tool shall create no file and no directory. | O3 | Critical | Test |
 ### Restart safety
 
 | ID | Requirement | Traces to | Priority | Verification |
@@ -271,6 +287,7 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00035 | When a refusal message repeats a refused value, the tool shall escape the value. | O1 | Critical | Test |
 | WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | O1 | Critical | Test |
 | WFST-AR-00037 | The tool shall accept line feed characters, U+000A, in the answer text of a product owner answer, so that the tool records the answer verbatim as WFST-FR-00125 requires. | O1 | Critical | Test |
+| WFST-AR-00039 | The tool shall refuse every command when the `docs` directory of the application, the state file, or the status report is a symbolic link. | O1 | Critical | Test |
 
 ### Build and quality
 

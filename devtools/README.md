@@ -32,7 +32,8 @@ The state machine is a library; the `planstatemachine` binary is a thin command 
 Current status:
 
 - Built: task state changes, story and increment state, story acceptance, requirement coverage, product owner answers and questions, plan order, the next work answer, and gate lines.
-- Not built yet: the state file, the status report, request IDs, and the commands of the binary.
+- Built as a library: the state file `docs/PLAN_STATE.txt` and the status report `docs/PLAN_STATUS.md`.
+- Not built yet: request IDs and the commands of the binary, so nothing writes the files from the command line yet.
 - The binary refuses every command until the command line work item is done.
 
 #### Repository map
@@ -42,11 +43,14 @@ Current status:
 - `examples/walkthrough.rs`: a runnable walk of one story through the state machine.
 - `src/bin/planstatemachine.rs`: the command line entry point.
 - `src/derive.rs`: story state, increment done, and requirement coverage.
+- `src/files.rs`: locking, reading, and atomic writing of the state file and the status report.
 - `src/id.rs`: validated identifier and text types.
 - `src/model.rs`: task, story, requirement, question, and answer types with their states.
 - `src/next.rs`: plan order, the next work answer, and gate lines.
 - `src/plan.rs`: the plan and every operation that changes it.
 - `src/refusal.rs`: refusal reasons and their messages.
+- `src/report.rs`: the status report text.
+- `src/store.rs`: the state file format, with its consistency checks.
 - `tests/`: integration tests, one file per subject, each test named after its requirement ID.
 
 ## Development environment
@@ -73,7 +77,10 @@ A change is ready for review when all four pass without warnings.
 - Unit tests sit in the `#[cfg(test)]` module of each file in `src/`.
 - Integration tests in `tests/` use the public library API only.
 - Each integration test name starts with the requirement ID it verifies, for example `wfst_fr_00022_refuses_new_dependency_on_retired_task`.
-- The tests need no files, network, or environment variables.
+- The tests need no network and no environment variables.
+- Only `tests/persistence.rs` uses files: each test works in a fresh directory under the system temporary directory and removes it at the end.
+  - One test starts the test binary again as a child process that holds the lock, then kills it, WFST-AR-00027.
+- A test marked `ignore` proves an open defect; run it with `cargo test -- --ignored`, and remove the marker when the defect is fixed.
 
 ## Design decisions
 

@@ -37,7 +37,7 @@ The command set lives in the state machine draft, section Workflow state tool.
 
 #### Design scope
 
-The decisions cover the state file, the status report, request IDs, agent access, module structure, and write safety.
+The decisions cover the state file, the status report, request IDs, agent access, module structure, write safety, locking, and symbolic links.
 The decisions exclude the state machine rules, which the [state machine draft](proposed_statemachine_draft.md) and [REQUIREMENTS.md](REQUIREMENTS.md) define.
 
 #### Decision drivers
@@ -51,12 +51,18 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00012 | Interrupted write leaves old or new state | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00014 | Status report regenerated after every change | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00020 | Every scenario has a passing automated test | [Build and quality](REQUIREMENTS.md#build-and-quality) |
+| WFST-AR-00026 | State-changing commands on one application run one after the other | [Persistence](REQUIREMENTS.md#persistence) |
+| WFST-AR-00027 | An ended process does not block the next command | [Persistence](REQUIREMENTS.md#persistence) |
+| WFST-AR-00028 | Items stored in the order recorded | [Persistence](REQUIREMENTS.md#persistence) |
+| WFST-AR-00029 | Increments stored in the order first named | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00030 | Files read and written only inside the application | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00031 | Arguments treated as data | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00033 | Identifier format and length | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00034 | Text length and character set | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00035 | Refused value escaped in refusal messages | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00036 | Refused value cut to 64 characters | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00039 | No symbolic link for the `docs` directory, the state file, or the status report | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00040 | Load and write without change gives a byte-identical file | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-FR-00001 | Repeated request ID changes nothing | [Restart safety](REQUIREMENTS.md#restart-safety) |
 | WFST-FR-00021 | Criteria and clauses referred to by stable IDs | [Task state](REQUIREMENTS.md#task-state) |
 
@@ -71,6 +77,8 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | DD-005 | Library crate with a thin binary | Accepted | 2026-11-27 | [DD-005](#dd-005-library-with-thin-binary) |
 | DD-006 | Validated identifier and text types | Accepted | 2026-11-27 | [DD-006](#dd-006-validated-identifier-and-text-types) |
 | DD-007 | Write through a temporary file and rename | Accepted | 2026-11-27 | [DD-007](#dd-007-temporary-file-and-rename) |
+| DD-008 | Exclusive lock on the `docs` directory | Accepted | 2026-11-29 | [DD-008](#dd-008-exclusive-directory-lock) |
+| DD-009 | Symbolic links refused | Accepted | 2026-11-29 | [DD-009](#dd-009-symbolic-links-refused) |
 
 ## DD-001: Standard Library State File
 
@@ -89,6 +97,9 @@ The product owner reviews and commits the state file by hand, so a diff must be 
 - GEDT-AR-00032
 - WFST-AR-00010
 - WFST-AR-00011
+- WFST-AR-00028
+- WFST-AR-00029
+- WFST-AR-00040
 
 ### DD-001 Options
 
@@ -113,8 +124,16 @@ The parser is small and fully covered by unit tests.
 - Each further line is one record: a record type, then fields as `key=value`, separated by tab characters.
 - A value escapes backslash as `\\`, tab as `\t`, newline as `\n`, and comma as `\,`.
 - A list value separates its items with unescaped commas, so a text item may hold a comma.
-- Records follow a fixed order: plan, stories in plan order, tasks in plan order, requirements by ID, answers, questions, findings, request log.
-- The tool refuses a state file with an unknown format version or an unknown record type.
+- Record types follow a fixed order: increments, requirements, stories, tasks, questions, answers.
+  - Requirements come before stories and tasks, because tasks name the requirements they cover.
+  - Questions come before answers, because answers close questions.
+- Within each record type, records follow the order the items were added, and increments the order they were first named.
+  - Plan order is derived from the order added, so writing in plan order would change the plan order after a reload, WFST-AR-00028 and WFST-AR-00029.
+- The status report escapes only backslashes and line feeds, WFST-AR-00038, not commas, because the report has no lists to separate.
+- Plan approval has no record; the tool derives the approval on load from the recorded answers, WFST-FR-00126.
+- A state file that the tool loads and writes again without a change is byte-identical, WFST-AR-00040.
+- The tool refuses a state file it cannot read and never repairs it, WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023.
+- A missing state file is an empty plan; the first accepted change creates the file, WFST-AR-00016 to WFST-AR-00018.
 
 ## DD-002: Separate Status Report
 
@@ -338,3 +357,85 @@ A rename within one directory replaces the file atomically, so a reader sees the
 
 - The temporary file is created with `create_new`, so the tool never follows or overwrites an existing file at that path.
 - The status report is written the same way, after the state file.
+
+## DD-008: Exclusive Directory Lock
+
+### DD-008 Status
+
+Accepted on 2026-11-29 as a design choice of the main session; not a product owner decision.
+
+### DD-008 Context
+
+The orchestrator and the planner can run commands on the same application at the same time.
+Two commands that each load, change, and write the state file would lose one change.
+
+### DD-008 Drivers
+
+- GEDT-AR-00032
+- WFST-AR-00012
+- WFST-AR-00026
+- WFST-AR-00027
+
+### DD-008 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Exclusive lock on the `docs` directory | Standard library only; the operating system releases the lock when a process dies; no extra file | Advisory: only processes that take the lock are serialized |
+| Lock file created with `create_new` | Visible in the directory | A dead process leaves the file behind, so a stale lock needs a repair rule |
+| No lock | No code | Lost updates when commands overlap |
+
+### DD-008 Decision
+
+Every command that changes the state opens the `docs` directory of the application and takes an exclusive lock on it with `File::lock` before it reads the state file, and holds the lock until it has written the state file and the status report.
+Read-only commands take no lock.
+
+### DD-008 Rationale
+
+The operating system releases the lock when the process ends, so a crash never leaves a stale lock, which meets WFST-AR-00027 without a repair rule.
+Read-only commands need no lock, because every write replaces the state file and the status report by rename, DD-007, so a reader always sees a complete file.
+
+### DD-008 Consequences
+
+- A second state-changing command waits until the first command releases the lock.
+- The lock wait has no timeout, confirmed by the product owner on 2026-11-29.
+  - A command takes milliseconds, so a long wait means a stuck process.
+  - Stopping the stuck process frees the lock.
+- `File::lock` needs Rust 1.89 or later in the tool image.
+- Only the tool takes the lock; DD-002 and DD-004 keep every other writer away from the state file.
+
+## DD-009: Symbolic Links Refused
+
+### DD-009 Status
+
+Accepted on 2026-11-29 as a design choice of the main session; not a product owner decision.
+
+### DD-009 Context
+
+A symbolic link at the `docs` directory, the state file, or the status report would let the tool read or write a file outside the application directory.
+
+### DD-009 Drivers
+
+- WFST-AR-00030
+- WFST-AR-00039
+
+### DD-009 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Refuse a link, checked with `symlink_metadata`, then compare the device and inode of the opened handle with the path | Standard library only; detects a link swapped in between the check and the open | Two metadata reads per path |
+| Open with `O_NOFOLLOW` | One system call | Needs the `libc` crate or a hard-coded flag value |
+| Resolve the link and check that the target is inside the application | Allows links that stay inside | More paths to check; a target can change after the check |
+
+### DD-009 Decision
+
+Refuse a `docs` directory, a state file, or a status report that is a symbolic link, checked with `symlink_metadata` before the open, and confirm after the open that the handle has the same device and inode as the path.
+
+### DD-009 Rationale
+
+Refusing every link is simpler to test than judging link targets, and the second check closes the gap between check and open without a new dependency.
+
+### DD-009 Consequences
+
+- The tool checks the `docs` directory before it opens the directory for the lock of DD-008, and checks the state file and the status report after it takes the lock.
+- The application directory itself may be a symbolic link, because the caller names it in the command.
+- The temporary files of DD-007 are created with `create_new`, so the tool never follows a link at their path.

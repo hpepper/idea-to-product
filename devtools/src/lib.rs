@@ -4,8 +4,11 @@
 //! Design decisions: `devtools/docs/DESIGN.md`.
 
 pub mod derive;
+pub mod files;
 pub mod id;
 pub mod model;
 pub mod next;
 pub mod plan;
 pub mod refusal;
+pub mod report;
+pub mod store;

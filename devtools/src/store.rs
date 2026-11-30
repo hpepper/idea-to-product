@@ -1,0 +1,734 @@
+//! The state file format, DD-001 in `devtools/docs/DESIGN.md`.
+//!
+//! The first line is `planstatemachine-state 1`.
+//! Each further line is one record: a record type, then `key=value` fields,
+//! separated by tab characters.
+//! A value escapes backslash as `\\`, tab as `\t`, line feed as `\n`, and comma as `\,`.
+//! A list value separates its items with unescaped commas.
+//!
+//! Records follow the order the items were added, so that a reload keeps plan order:
+//! increments, requirements, stories, tasks, questions, answers.
+//! Every value is checked again when the file is read,
+//! so a hand-edited file cannot hold a value that a command would refuse.
+
+use std::collections::HashSet;
+use std::fmt;
+use std::str::FromStr;
+
+use crate::id::{AnswerText, CriterionId, PLAN_KEY, RequirementId, StoryId, TaskId, Text};
+use crate::model::{
+    Acceptance, Answer, ChangedFile, Question, Requirement, RequirementStatus, Story,
+    StoryPlacement, Task, TaskKind, TaskState,
+};
+use crate::plan::{Plan, PlanParts};
+
+pub const HEADER: &str = "planstatemachine-state 1";
+
+/// Why a state file cannot be read, with the 1-based line number of the problem.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FormatError {
+    pub line: usize,
+    pub problem: String,
+}
+
+impl fmt::Display for FormatError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "state file line {}: {}", self.line, self.problem)
+    }
+}
+
+impl std::error::Error for FormatError {}
+
+fn error(line: usize, problem: impl Into<String>) -> FormatError {
+    FormatError {
+        line,
+        problem: problem.into(),
+    }
+}
+
+// Writing.
+
+fn escape(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for c in value.chars() {
+        match c {
+            '\\' => escaped.push_str("\\\\"),
+            '\t' => escaped.push_str("\\t"),
+            '\n' => escaped.push_str("\\n"),
+            ',' => escaped.push_str("\\,"),
+            _ => escaped.push(c),
+        }
+    }
+    escaped
+}
+
+/// Escapes the backslashes and line feeds of a text the way the state file does,
+/// so that the text fits on one line of the status report, WFST-AR-00038.
+/// Commas stay as they are, because the report has no lists to separate.
+pub fn escape_line(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('\n', "\\n")
+}
+
+fn list<T: fmt::Display>(items: &[T]) -> String {
+    items
+        .iter()
+        .map(|item| escape(&item.to_string()))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn optional<T: fmt::Display>(item: Option<&T>) -> String {
+    item.map(|item| escape(&item.to_string()))
+        .unwrap_or_default()
+}
+
+fn record(kind: &str, fields: &[(&str, String)]) -> String {
+    let mut line = kind.to_owned();
+    for (key, value) in fields {
+        line.push('\t');
+        line.push_str(key);
+        line.push('=');
+        line.push_str(value);
+    }
+    line.push('\n');
+    line
+}
+
+fn placement_name(placement: StoryPlacement) -> &'static str {
+    match placement {
+        StoryPlacement::Active => "active",
+        StoryPlacement::Deferred => "deferred",
+        StoryPlacement::Retired => "retired",
+    }
+}
+
+fn acceptance_name(acceptance: Acceptance) -> &'static str {
+    match acceptance {
+        Acceptance::Pending => "pending",
+        Acceptance::Passed => "passed",
+    }
+}
+
+/// The complete state file text of a plan.
+/// Writing the same plan always gives the same text.
+pub fn write(plan: &Plan) -> String {
+    let parts = plan.to_parts();
+    let mut text = format!("{HEADER}\n");
+    for increment in &parts.increment_order {
+        text.push_str(&record("increment", &[("id", escape(increment.as_str()))]));
+    }
+    for req in &parts.requirements {
+        text.push_str(&record(
+            "requirement",
+            &[
+                ("id", escape(req.id.as_str())),
+                ("status", req.status.name().to_owned()),
+                ("replaced-by", optional(req.superseded_by.as_ref())),
+            ],
+        ));
+    }
+    for story in &parts.stories {
+        text.push_str(&record(
+            "story",
+            &[
+                ("id", escape(story.id.as_str())),
+                ("increment", optional(story.increment.as_ref())),
+                ("depends", list(&story.depends_on)),
+                ("placement", placement_name(story.placement).to_owned()),
+                ("acceptance", acceptance_name(story.acceptance).to_owned()),
+                ("failed", story.failed_acceptance_passes.to_string()),
+                ("recheck", list(&story.recheck_requirements)),
+                ("waivers", list(&story.waivers)),
+                ("test-files", list(&story.acceptance_test_files)),
+            ],
+        ));
+    }
+    for task in &parts.tasks {
+        let paths: Vec<&Text> = task.changed_files.iter().map(|file| &file.path).collect();
+        let summaries: Vec<&Text> = task
+            .changed_files
+            .iter()
+            .map(|file| &file.summary)
+            .collect();
+        text.push_str(&record(
+            "task",
+            &[
+                ("id", escape(task.id.as_str())),
+                ("story", escape(task.story.as_str())),
+                ("kind", task.kind.name().to_owned()),
+                ("increment", escape(task.increment.as_str())),
+                ("depends", list(&task.depends_on)),
+                ("done-when", list(&task.definition_of_done)),
+                ("covers", list(&task.covers)),
+                ("state", task.state.name().to_owned()),
+                ("wait", optional(task.wait_reason.as_ref())),
+                ("changed-files", list(&paths)),
+                ("changed-summaries", list(&summaries)),
+                ("findings", list(&task.open_findings)),
+            ],
+        ));
+    }
+    for question in &parts.questions {
+        text.push_str(&record(
+            "question",
+            &[
+                ("id", escape(question.id.as_str())),
+                ("item", escape(question.item_key.as_str())),
+                ("text", escape(question.text.as_str())),
+                ("options", list(&question.options)),
+                ("default", escape(question.default.as_str())),
+            ],
+        ));
+    }
+    for answer in &parts.answers {
+        text.push_str(&record(
+            "answer",
+            &[
+                ("date", escape(answer.date.as_str())),
+                ("agent", escape(answer.agent.as_str())),
+                ("item", escape(answer.item_key.as_str())),
+                ("question-id", optional(answer.question_id.as_ref())),
+                (
+                    "approves",
+                    if answer.approves_plan { "yes" } else { "no" }.to_owned(),
+                ),
+                ("question", escape(answer.question.as_str())),
+                ("text", escape(answer.answer.as_str())),
+            ],
+        ));
+    }
+    text
+}
+
+// Reading.
+
+/// Splits a raw field value at unescaped commas and removes the escapes of each item.
+fn unescape_items(raw: &str, line: usize, key: &str) -> Result<Vec<String>, FormatError> {
+    let mut items = Vec::new();
+    let mut current = String::new();
+    let mut chars = raw.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('\\') => current.push('\\'),
+                Some('t') => current.push('\t'),
+                Some('n') => current.push('\n'),
+                Some(',') => current.push(','),
+                _ => return Err(error(line, format!("field {key} holds an unknown escape"))),
+            },
+            ',' => items.push(std::mem::take(&mut current)),
+            _ => current.push(c),
+        }
+    }
+    items.push(current);
+    Ok(items)
+}
+
+/// The fields of one record, which must be exactly the expected keys.
+struct Fields<'a> {
+    line: usize,
+    values: Vec<(&'a str, &'a str)>,
+}
+
+impl<'a> Fields<'a> {
+    fn parse(line: usize, parts: &[&'a str], expected: &[&str]) -> Result<Self, FormatError> {
+        let mut values = Vec::new();
+        for part in parts {
+            let (key, value) = part
+                .split_once('=')
+                .ok_or_else(|| error(line, format!("field '{}' has no '='", shown(part))))?;
+            if !expected.contains(&key) {
+                return Err(error(line, format!("unknown field '{}'", shown(key))));
+            }
+            if values.iter().any(|(seen, _)| *seen == key) {
+                return Err(error(line, format!("field {key} appears twice")));
+            }
+            values.push((key, value));
+        }
+        if let Some(missing) = expected
+            .iter()
+            .find(|key| !values.iter().any(|(seen, _)| seen == *key))
+        {
+            return Err(error(line, format!("field {missing} is missing")));
+        }
+        Ok(Self { line, values })
+    }
+
+    fn raw(&self, key: &str) -> &'a str {
+        self.values
+            .iter()
+            .find(|(seen, _)| *seen == key)
+            .map(|(_, value)| *value)
+            .unwrap_or_default()
+    }
+
+    fn one<T: FromStr>(&self, key: &str) -> Result<T, FormatError>
+    where
+        T::Err: fmt::Display,
+    {
+        let items = unescape_items(self.raw(key), self.line, key)?;
+        let [item] = items.as_slice() else {
+            return Err(error(
+                self.line,
+                format!("field {key} holds more than one value"),
+            ));
+        };
+        item.parse()
+            .map_err(|refusal| error(self.line, format!("field {key}: {refusal}")))
+    }
+
+    fn optional<T: FromStr>(&self, key: &str) -> Result<Option<T>, FormatError>
+    where
+        T::Err: fmt::Display,
+    {
+        if self.raw(key).is_empty() {
+            Ok(None)
+        } else {
+            self.one(key).map(Some)
+        }
+    }
+
+    fn list<T: FromStr>(&self, key: &str) -> Result<Vec<T>, FormatError>
+    where
+        T::Err: fmt::Display,
+    {
+        if self.raw(key).is_empty() {
+            return Ok(Vec::new());
+        }
+        unescape_items(self.raw(key), self.line, key)?
+            .iter()
+            .map(|item| {
+                item.parse()
+                    .map_err(|refusal| error(self.line, format!("field {key}: {refusal}")))
+            })
+            .collect()
+    }
+
+    /// Answer text keeps its own type, because only answer text may hold line feeds.
+    fn answer_text(&self, key: &str) -> Result<AnswerText, FormatError> {
+        self.one(key)
+    }
+
+    fn choice<T: Copy>(&self, key: &str, choices: &[(&str, T)]) -> Result<T, FormatError> {
+        let raw = self.raw(key);
+        choices
+            .iter()
+            .find(|(name, _)| *name == raw)
+            .map(|(_, value)| *value)
+            .ok_or_else(|| {
+                error(
+                    self.line,
+                    format!("field {key} has unknown value '{}'", shown(raw)),
+                )
+            })
+    }
+}
+
+fn shown(value: &str) -> String {
+    crate::refusal::shown(value)
+}
+
+/// Reads a state file text into a plan, refusing any malformed or inconsistent content.
+pub fn read(text: &str) -> Result<Plan, FormatError> {
+    let mut lines = text.split_inclusive('\n').enumerate();
+    match lines.next() {
+        Some((_, line)) if line == format!("{HEADER}\n") => {}
+        _ => return Err(error(1, format!("first line must be '{HEADER}'"))),
+    }
+    let mut parts = PlanParts::default();
+    let mut lines_of = Lines::default();
+    // Records must come in the fixed order of the record types.
+    let order = [
+        "increment",
+        "requirement",
+        "story",
+        "task",
+        "question",
+        "answer",
+    ];
+    let mut last_rank = 0;
+    for (index, raw_line) in lines {
+        let line = index + 1;
+        let Some(content) = raw_line.strip_suffix('\n') else {
+            return Err(error(line, "the last line has no line feed"));
+        };
+        let mut fields = content.split('\t');
+        let kind = fields.next().unwrap_or_default();
+        let fields: Vec<&str> = fields.collect();
+        let rank = order
+            .iter()
+            .position(|known| *known == kind)
+            .ok_or_else(|| error(line, format!("unknown record type '{}'", shown(kind))))?;
+        if rank < last_rank {
+            return Err(error(
+                line,
+                format!(
+                    "a {kind} record must come before the {} records",
+                    order[last_rank]
+                ),
+            ));
+        }
+        last_rank = rank;
+        match kind {
+            "increment" => {
+                let f = Fields::parse(line, &fields, &["id"])?;
+                parts.increment_order.push(f.one("id")?);
+                lines_of.increments.push(line);
+            }
+            "requirement" => {
+                let f = Fields::parse(line, &fields, &["id", "status", "replaced-by"])?;
+                parts.requirements.push(Requirement {
+                    id: f.one("id")?,
+                    status: f.one::<RequirementStatus>("status")?,
+                    superseded_by: f.optional("replaced-by")?,
+                });
+                lines_of.requirements.push(line);
+            }
+            "story" => {
+                let f = Fields::parse(
+                    line,
+                    &fields,
+                    &[
+                        "id",
+                        "increment",
+                        "depends",
+                        "placement",
+                        "acceptance",
+                        "failed",
+                        "recheck",
+                        "waivers",
+                        "test-files",
+                    ],
+                )?;
+                parts.stories.push(Story {
+                    id: f.one("id")?,
+                    increment: f.optional("increment")?,
+                    depends_on: f.list("depends")?,
+                    placement: f.choice(
+                        "placement",
+                        &[
+                            ("active", StoryPlacement::Active),
+                            ("deferred", StoryPlacement::Deferred),
+                            ("retired", StoryPlacement::Retired),
+                        ],
+                    )?,
+                    acceptance: f.choice(
+                        "acceptance",
+                        &[
+                            ("pending", Acceptance::Pending),
+                            ("passed", Acceptance::Passed),
+                        ],
+                    )?,
+                    failed_acceptance_passes: f.one("failed")?,
+                    recheck_requirements: f.list("recheck")?,
+                    waivers: f.list("waivers")?,
+                    acceptance_test_files: f.list("test-files")?,
+                });
+                lines_of.stories.push(line);
+            }
+            "task" => {
+                let f = Fields::parse(
+                    line,
+                    &fields,
+                    &[
+                        "id",
+                        "story",
+                        "kind",
+                        "increment",
+                        "depends",
+                        "done-when",
+                        "covers",
+                        "state",
+                        "wait",
+                        "changed-files",
+                        "changed-summaries",
+                        "findings",
+                    ],
+                )?;
+                let paths: Vec<Text> = f.list("changed-files")?;
+                let summaries: Vec<Text> = f.list("changed-summaries")?;
+                if paths.len() != summaries.len() {
+                    return Err(error(
+                        line,
+                        "changed-files and changed-summaries differ in length",
+                    ));
+                }
+                parts.tasks.push(Task {
+                    id: f.one("id")?,
+                    story: f.one("story")?,
+                    kind: f.one::<TaskKind>("kind")?,
+                    increment: f.one("increment")?,
+                    depends_on: f.list("depends")?,
+                    definition_of_done: f.list::<CriterionId>("done-when")?,
+                    covers: f.list("covers")?,
+                    state: f.one::<TaskState>("state")?,
+                    wait_reason: f.optional("wait")?,
+                    changed_files: paths
+                        .into_iter()
+                        .zip(summaries)
+                        .map(|(path, summary)| ChangedFile { path, summary })
+                        .collect(),
+                    open_findings: f.list("findings")?,
+                });
+                lines_of.tasks.push(line);
+            }
+            "question" => {
+                let f =
+                    Fields::parse(line, &fields, &["id", "item", "text", "options", "default"])?;
+                parts.questions.push(Question {
+                    id: f.one("id")?,
+                    item_key: f.one("item")?,
+                    text: f.one("text")?,
+                    options: f.list("options")?,
+                    default: f.one("default")?,
+                });
+                lines_of.questions.push(line);
+            }
+            _ => {
+                let f = Fields::parse(
+                    line,
+                    &fields,
+                    &[
+                        "date",
+                        "agent",
+                        "item",
+                        "question-id",
+                        "approves",
+                        "question",
+                        "text",
+                    ],
+                )?;
+                parts.answers.push(Answer {
+                    date: f.one("date")?,
+                    agent: f.one("agent")?,
+                    item_key: f.one("item")?,
+                    question_id: f.optional("question-id")?,
+                    approves_plan: f.choice("approves", &[("yes", true), ("no", false)])?,
+                    question: f.one("question")?,
+                    answer: f.answer_text("text")?,
+                });
+                lines_of.answers.push(line);
+            }
+        }
+    }
+    check(&parts, &lines_of)?;
+    let plan = Plan::from_checked_parts(parts);
+    // Only the form the tool writes is accepted,
+    // so that a load and a save without a change keep the file byte-identical, WFST-AR-00040.
+    let canonical = write(&plan);
+    if canonical != text {
+        let line = canonical
+            .lines()
+            .zip(text.lines())
+            .position(|(expected, actual)| expected != actual)
+            .map_or_else(
+                || canonical.lines().count().min(text.lines().count()) + 1,
+                |index| index + 1,
+            );
+        return Err(error(
+            line,
+            "the record is not in the form the tool writes: fields in the fixed order, numbers without sign or leading zero",
+        ));
+    }
+    Ok(plan)
+}
+
+/// The line number of each item, for consistency errors.
+#[derive(Default)]
+struct Lines {
+    increments: Vec<usize>,
+    requirements: Vec<usize>,
+    stories: Vec<usize>,
+    tasks: Vec<usize>,
+    questions: Vec<usize>,
+    answers: Vec<usize>,
+}
+
+fn duplicate_in<T: PartialEq>(items: &[T]) -> bool {
+    items
+        .iter()
+        .enumerate()
+        .any(|(index, item)| items[..index].contains(item))
+}
+
+/// Checks that the parts describe a plan the commands could have built.
+fn check(parts: &PlanParts, lines: &Lines) -> Result<(), FormatError> {
+    let mut increments = HashSet::new();
+    for (increment, line) in parts.increment_order.iter().zip(&lines.increments) {
+        if !increments.insert(increment.as_str()) {
+            return Err(error(*line, format!("increment {increment} appears twice")));
+        }
+    }
+
+    // IDs are unique within and across stories, tasks, and requirements, WFST-FR-00075.
+    let mut ids: HashSet<&str> = HashSet::new();
+    let all_ids = parts
+        .requirements
+        .iter()
+        .map(|req| req.id.as_str())
+        .zip(&lines.requirements)
+        .chain(
+            parts
+                .stories
+                .iter()
+                .map(|story| story.id.as_str())
+                .zip(&lines.stories),
+        )
+        .chain(
+            parts
+                .tasks
+                .iter()
+                .map(|task| task.id.as_str())
+                .zip(&lines.tasks),
+        );
+    for (id, line) in all_ids {
+        if id == PLAN_KEY {
+            return Err(error(*line, "ID plan is reserved for the plan approval"));
+        }
+        if !ids.insert(id) {
+            return Err(error(*line, format!("ID {id} is used twice")));
+        }
+    }
+
+    let requirement = |id: &RequirementId| parts.requirements.iter().find(|req| &req.id == id);
+    for (req, line) in parts.requirements.iter().zip(&lines.requirements) {
+        match (req.status, &req.superseded_by) {
+            (RequirementStatus::Superseded, None) => {
+                return Err(error(*line, "a superseded requirement needs replaced-by"));
+            }
+            (RequirementStatus::Superseded, Some(replacement)) => {
+                if replacement == &req.id || requirement(replacement).is_none() {
+                    return Err(error(
+                        *line,
+                        format!("replaced-by {replacement} is not another requirement"),
+                    ));
+                }
+            }
+            (_, Some(_)) => {
+                return Err(error(
+                    *line,
+                    "replaced-by is only allowed for a superseded requirement",
+                ));
+            }
+            (_, None) => {}
+        }
+    }
+
+    let story = |id: &StoryId| parts.stories.iter().find(|story| &story.id == id);
+    for (item, line) in parts.stories.iter().zip(&lines.stories) {
+        match (item.placement, &item.increment) {
+            (StoryPlacement::Active, None) => {
+                return Err(error(*line, "an active story needs an increment"));
+            }
+            (StoryPlacement::Deferred, Some(_)) => {
+                return Err(error(*line, "a deferred story has no increment"));
+            }
+            _ => {}
+        }
+        if let Some(increment) = &item.increment
+            && !increments.contains(increment.as_str())
+        {
+            return Err(error(
+                *line,
+                format!("increment {increment} has no increment record"),
+            ));
+        }
+        if duplicate_in(&item.depends_on) || duplicate_in(&item.recheck_requirements) {
+            return Err(error(*line, "a list holds the same ID twice"));
+        }
+        for dependency in &item.depends_on {
+            let known = story(dependency).filter(|dep| dep.id != item.id);
+            match known {
+                None => {
+                    return Err(error(
+                        *line,
+                        format!("dependency {dependency} is not another story"),
+                    ));
+                }
+                Some(dep) if dep.placement == StoryPlacement::Retired => {
+                    return Err(error(*line, format!("dependency {dependency} is retired")));
+                }
+                Some(_) => {}
+            }
+        }
+        if let Some(unknown) = item
+            .recheck_requirements
+            .iter()
+            .find(|id| requirement(id).is_none())
+        {
+            return Err(error(
+                *line,
+                format!("re-check {unknown} is not a requirement"),
+            ));
+        }
+    }
+
+    let task = |id: &TaskId| parts.tasks.iter().find(|task| &task.id == id);
+    for (item, line) in parts.tasks.iter().zip(&lines.tasks) {
+        if story(&item.story).is_none() {
+            return Err(error(*line, format!("story {} does not exist", item.story)));
+        }
+        if !increments.contains(item.increment.as_str()) {
+            return Err(error(
+                *line,
+                format!("increment {} has no increment record", item.increment),
+            ));
+        }
+        if duplicate_in(&item.depends_on)
+            || duplicate_in(&item.covers)
+            || duplicate_in(&item.definition_of_done)
+        {
+            return Err(error(*line, "a list holds the same ID twice"));
+        }
+        for dependency in &item.depends_on {
+            match task(dependency).filter(|dep| dep.id != item.id) {
+                None => {
+                    return Err(error(
+                        *line,
+                        format!("dependency {dependency} is not another task"),
+                    ));
+                }
+                Some(dep) if dep.state == TaskState::Retired => {
+                    return Err(error(*line, format!("dependency {dependency} is retired")));
+                }
+                Some(_) => {}
+            }
+        }
+        if let Some(unknown) = item.covers.iter().find(|id| requirement(id).is_none()) {
+            return Err(error(
+                *line,
+                format!("covered {unknown} is not a requirement"),
+            ));
+        }
+        if (item.state == TaskState::Waiting) != item.wait_reason.is_some() {
+            return Err(error(
+                *line,
+                "a wait reason is required exactly when the task is waiting",
+            ));
+        }
+    }
+
+    let mut question_ids: HashSet<&str> = HashSet::new();
+    for (question, line) in parts.questions.iter().zip(&lines.questions) {
+        if !question_ids.insert(question.id.as_str()) {
+            return Err(error(
+                *line,
+                format!("question ID {} is used twice", question.id),
+            ));
+        }
+    }
+    for (answer, line) in parts.answers.iter().zip(&lines.answers) {
+        if let Some(id) = &answer.question_id
+            && !question_ids.insert(id.as_str())
+        {
+            return Err(error(*line, format!("question ID {id} is used twice")));
+        }
+        if answer.approves_plan && answer.item_key.as_str() != PLAN_KEY {
+            return Err(error(
+                *line,
+                "only an answer about plan can approve the plan",
+            ));
+        }
+    }
+    Ok(())
+}
