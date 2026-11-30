@@ -83,6 +83,9 @@ Work through these stages in order.
   Order by priority, dependency, then risk reduction.
 - **Tasks.** Break each story in an increment into tasks small enough for one change set.
   - Give each task a definition of done that names the story acceptance criteria and the requirement clauses the task covers.
+    - Name each criterion by its ID, `FEAT-STORY-nnnnn-Criterion-n`, never by its text.
+    - A criterion marked `(retired)` is not planned; at re-plan, drop it from every definition of done that names it.
+    - "Every acceptance criterion" in this prompt means every criterion that is not retired.
   - A task covers only what its definition of done names; the other criteria and clauses belong to other tasks of the story.
   - Together, the tasks of a story cover every acceptance criterion of the story and every clause of its mapped requirements.
   - A story that existing code already satisfies gets no tasks; its story acceptance pass proves the claim.

@@ -25,8 +25,10 @@ When creating or substantially restructuring a standalone documentation file (ar
 - DEVELOPMENT_template.md - developer-facing repo docs: toolchain setup, local dev loop, test environment, how-to guides, troubleshooting. Use for onboarding/README/CONTRIBUTING-style docs.
 - FIP_template.md - Feature Implementation Proposal. For documenting proposal for new features to existing producs.
 - generic_template.md - fallback for any other standalone doc that doesn't fit the above (short notes, one-off write-ups).
+- OPPORTUNITY_ASSESSMENT_template.md - Product owner opportunity assessment: voice entries of the stakeholders, each with a `FEAT-Voice-<Voice>-n` ID.
 - PRD_template.md - Top level Product Requirement Documentation.
 - SRS_template.md - Software Requirements Specification. For sub application with a top level Product Requirement Documentation.
+- USER_STORIES_template.md - User stories, each acceptance criterion with a `FEAT-STORY-nnnnn-Criterion-n` ID.
 
 If unsure which fits, ask rather than guessing.
 

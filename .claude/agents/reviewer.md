@@ -86,6 +86,7 @@ The Process stages apply with the whole story as the scope instead of a task def
 
 - Review the story acceptance report and the tests the tester added for the pass, using the test checklist.
 - Check that the coverage matrix has a passing row for every acceptance criterion of the story, every clause of its mapped requirements, and every re-check requirement ID, except the waived criteria and clauses.
+  - A criterion marked `(retired)` needs no row; a row for one is a finding.
 - Review production code only where the pass exposes behavior that crosses tasks.
 - Report product behavior findings as code findings; the orchestrator turns them into defect tasks through the planner.
 

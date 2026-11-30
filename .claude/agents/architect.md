@@ -131,6 +131,7 @@ Handle a change request in change request mode of the [Process](#process).
 
 - Source check: apply a change request only when its source is a product owner answer, an existing requirement, or a story acceptance criterion.
   A story acceptance criterion with no matching requirement is a traceability gap; derive the missing requirement from it.
+  A criterion marked `(retired)` is never a traceability gap.
   Otherwise, raise the change as an open question.
 - Apply only what the source states.
   Raise any further condition as a separate open question.

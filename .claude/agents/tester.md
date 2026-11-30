@@ -80,6 +80,8 @@ The pass proves that the tasks together meet the whole story.
 - Add a coverage matrix row for each re-check requirement ID, so that a changed interface the story uses is tested.
 - A story acceptance criterion with no matching requirement, or one that contradicts a traced requirement, is a traceability gap; write a requirement change request for the architect.
 - Build a coverage matrix row for every acceptance criterion of the story and every clause of its mapped requirements.
+  - Name each criterion row by its ID, `FEAT-STORY-nnnnn-Criterion-n`.
+  - A criterion marked `(retired)` gets no row and no test.
 - Reuse the passing task tests as evidence for a row only when the test exercises the row as the story states it.
 - Add end to end or integration tests for every row that task tests do not cover together, for example behavior that crosses tasks.
 - Follow the Test rules and Security testing sections in this mode as well.
