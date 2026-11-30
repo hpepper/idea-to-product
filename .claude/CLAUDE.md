@@ -135,6 +135,7 @@ On changes, update relevant docs:
 - "authenticate" not "login".
 - "request" not "call".
 - Prefer "you" over "we".
+- Follow the `readable-ids` skill for every example ID and label, for example `Story-1` and `Finding-1`, never `S-1` or `F-1`.
 
 ### Diagrams
 

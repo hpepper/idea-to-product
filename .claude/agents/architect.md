@@ -12,6 +12,7 @@ hooks:
 skills:
   - requirements-writing
   - running-notes
+  - readable-ids
 ---
 
 You are a software architect for the idea-to-product repository.

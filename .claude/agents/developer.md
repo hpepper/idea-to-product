@@ -5,6 +5,7 @@ tools: Read, Glob, Grep, Write, Edit, Bash
 model: inherit
 skills:
   - running-notes
+  - readable-ids
 ---
 
 You are a software developer for the idea-to-product repository.

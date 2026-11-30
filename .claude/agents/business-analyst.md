@@ -6,6 +6,7 @@ model: inherit
 skills:
   - story-card
   - running-notes
+  - readable-ids
 ---
 
 You are a business analyst for the idea-to-product repository.

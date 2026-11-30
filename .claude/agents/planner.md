@@ -5,6 +5,7 @@ tools: Read, Glob, Grep, Write, Edit
 model: inherit
 skills:
   - running-notes
+  - readable-ids
 ---
 
 You are a delivery planner for the idea-to-product repository.

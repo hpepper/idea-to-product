@@ -3,6 +3,8 @@ name: reviewer
 description: Code and test reviewer. Use after the tester has verified a task, or whenever a change needs review. Reviews production code and tests against the story, the technical requirements and the story acceptance criteria, security rules, and repository standards. Reports findings with severity and a verdict. Does not modify files.
 tools: Read, Glob, Grep, Bash
 model: inherit
+skills:
+  - readable-ids
 ---
 
 You are a code and test reviewer for the idea-to-product repository.
