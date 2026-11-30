@@ -295,6 +295,126 @@ const SWITCHES: [&str; 2] = ["approves-plan", "clear-findings"];
 const APP: (&str, Arity) = ("app", Arity::One);
 const REQUEST: (&str, Arity) = ("request", Arity::One);
 
+/// Every command, in the order `help` lists them.
+const COMMANDS: [&[&str]; 17] = [
+    &["next"],
+    &["report"],
+    &["task", "show"],
+    &["story", "show"],
+    &["answer", "find"],
+    &["question", "list"],
+    &["story", "add"],
+    &["story", "defer"],
+    &["story", "retire"],
+    &["story", "bring-back"],
+    &["story", "reopen"],
+    &["task", "add"],
+    &["task", "state"],
+    &["acceptance", "record"],
+    &["question", "add"],
+    &["answer", "record"],
+    &["req", "status"],
+];
+
+/// What a flag expects, for the help text: the allowed values where they are fixed.
+fn placeholder(name: &str) -> String {
+    let names = |all: &[&str]| all.join("|");
+    match name {
+        "app" => "<application directory>".to_owned(),
+        "request" => "<request ID>".to_owned(),
+        "to" => names(&TaskState::ALL.map(TaskState::name)),
+        "kind" => names(&TaskKind::ALL.map(TaskKind::name)),
+        "status" => names(&RequirementStatus::ALL.map(RequirementStatus::name)),
+        "result" => "passed|failed".to_owned(),
+        "reason" | "text" | "question" | "answer" | "agent" | "summary" | "finding" | "option"
+        | "default" | "changed-file" | "test-file" => "<text>".to_owned(),
+        _ => "<ID>".to_owned(),
+    }
+}
+
+fn flag_usage(name: &str, arity: Arity) -> String {
+    let value = placeholder(name);
+    match arity {
+        Arity::One => format!("--{name} {value}"),
+        Arity::Optional => format!("[--{name} {value}]"),
+        Arity::Many => format!("[--{name} {value}]..."),
+        Arity::Switch => format!("[--{name}]"),
+    }
+}
+
+/// The usage line of one command, built from the flag table the parser uses,
+/// so the help text cannot drift from the commands.
+fn command_usage(words: &[&str]) -> Option<String> {
+    let (_, flags) = command_flags(words)?;
+    let mut line = format!("  planstatemachine {}", words.join(" "));
+    for (name, arity) in flags {
+        line.push(' ');
+        line.push_str(&flag_usage(name, arity));
+    }
+    Some(line)
+}
+
+const HELP_USAGE: &str =
+    "  planstatemachine help [<command>]\n  planstatemachine --help\n  planstatemachine -h";
+const VERSION_USAGE: &str = "  planstatemachine version\n  planstatemachine --version";
+
+const EXIT_HELP: &str = "Exit status:
+  0  done
+  2  the state was saved, but the status report was not updated (202 Accepted)
+  4  refused, the state is unchanged (400, 403, 404, 409, or 422)
+  5  system error (500)";
+
+/// The help text: every command, or the one command that `words` names.
+fn help_text(words: &[&str]) -> Result<String, Failure> {
+    match words {
+        ["help"] => return Ok(format!("{HELP_USAGE}\n")),
+        ["version"] => return Ok(format!("{VERSION_USAGE}\n")),
+        _ => {}
+    }
+    if !words.is_empty() {
+        let line = command_usage(words).ok_or_else(|| {
+            Failure::new(
+                404,
+                format!("unknown command '{}'", shown(&words.join(" "))),
+            )
+        })?;
+        return Ok(format!("{line}\n"));
+    }
+    let mut text = format!("{USAGE}\n\nCommands that read the state:\n");
+    let mut changing = String::from(
+        "\nCommands that change the state, each with a request ID that a repeat reuses:\n",
+    );
+    for words in COMMANDS {
+        let (changes, _) = command_flags(words).expect("every listed command has a flag table");
+        let line = command_usage(words).unwrap_or_default();
+        if changes {
+            changing.push_str(&line);
+            changing.push('\n');
+        } else {
+            text.push_str(&line);
+            text.push('\n');
+        }
+    }
+    text.push_str(&changing);
+    text.push_str(&format!(
+        "\nOther commands, which take no flags:\n{HELP_USAGE}\n{VERSION_USAGE}\n\n"
+    ));
+    text.push_str(EXIT_HELP);
+    text.push('\n');
+    Ok(text)
+}
+
+fn version_text() -> String {
+    format!("Version: {}\n", env!("CARGO_PKG_VERSION"))
+}
+
+fn done(stdout: String) -> Outcome {
+    Outcome {
+        stdout,
+        stderr: String::new(),
+        exit: EXIT_DONE,
+    }
+}
 /// The flags of each command, with `--app` and, for a change, `--request`.
 fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
     use Arity::{Many, One, Optional, Switch};
@@ -845,11 +965,31 @@ fn run_checked(args: &[OsString], today: &str) -> Result<Outcome, Failure> {
         })
         .collect::<Result<_, _>>()?;
     if args.is_empty() {
-        return Err(bad_request(USAGE));
+        return Err(bad_request(format!("{USAGE}; see planstatemachine help")));
+    }
+    match args.as_slice() {
+        [only] if only == "--help" || only == "-h" => return Ok(done(help_text(&[])?)),
+        [only] if only == "--version" => return Ok(done(version_text())),
+        _ => {}
     }
     let parsed = Parsed::parse(&args)?;
     let words: Vec<&str> = parsed.words.iter().map(String::as_str).collect();
-    let (changes, allowed) = command_flags(&words).ok_or_else(|| {
+    if let Some(&first) = words.first()
+        && (first == "help" || first == "version")
+    {
+        if !parsed.flags.is_empty() {
+            return Err(bad_request(format!("{first} takes no flags")));
+        }
+        return Ok(done(match first {
+            "help" => help_text(&words[1..])?,
+            _ if words.len() == 1 => version_text(),
+            _ => return Err(bad_request("version takes no further words")),
+        }));
+    }
+    // Only listed commands are accepted, so `help` lists every command the parser takes,
+    // WFST-AR-00080.
+    let listed = COMMANDS.contains(&words.as_slice());
+    let (changes, allowed) = command_flags(&words).filter(|_| listed).ok_or_else(|| {
         bad_request(format!(
             "unknown command '{}'; {USAGE}",
             shown(&parsed.words.join(" "))
@@ -866,8 +1006,9 @@ fn run_checked(args: &[OsString], today: &str) -> Result<Outcome, Failure> {
         ));
     }
     parsed.check(&allowed)?;
-    // An empty path would name the current directory, so a caller that passes an unset
-    // variable would change whichever application it happens to run in.
+    // An empty path would name the current directory,
+    // so a caller that passes an unset variable
+    // would change whichever application it happens to run in.
     let app = match parsed.raw("app") {
         Some(app) if !app.is_empty() => PathBuf::from(app),
         _ => {
@@ -915,6 +1056,15 @@ pub fn today_utc() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `COMMANDS` and `command_flags` are two lists;
+    /// every listed command must have a flag table, so `help` and the parser agree.
+    #[test]
+    fn every_listed_command_has_a_flag_table() {
+        for words in COMMANDS {
+            assert!(command_flags(words).is_some(), "{words:?}");
+        }
+    }
 
     #[test]
     fn today_is_a_plausible_date() {

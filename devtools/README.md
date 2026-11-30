@@ -29,6 +29,8 @@ This guide shows how to build the tool, run its tests, and try the state machine
 The tool is written in Rust, edition 2024, with the standard library only.
 The state machine is a library; the `planstatemachine` binary is a thin command line around it, see DD-005 in [DESIGN.md](docs/DESIGN.md).
 
+To try the tool, see [How to use the tool](#how-to-use-the-tool).
+
 Current status:
 
 - Built: task state changes, story and increment state, story acceptance, requirement coverage, product owner answers and questions, plan order, the next work answer, and gate lines.
@@ -40,7 +42,6 @@ Current status:
 
 - `Cargo.toml`: crate manifest, with the `planstatemachine` binary.
 - `docs/`: charter, requirements, design decisions, state machine draft, and running notes.
-- `examples/walkthrough.rs`: a runnable walk of one story through the state machine.
 - `src/bin/planstatemachine.rs`: the command line entry point.
 - `src/derive.rs`: story state, increment done, and requirement coverage.
 - `src/files.rs`: locking, reading, and atomic writing of the state file and the status report.
@@ -90,45 +91,49 @@ See [DESIGN.md](docs/DESIGN.md).
 
 ## Development how to
 
-### How to try the state machine
+### How to use the tool
 
-Run the walkthrough example: `cargo run --example walkthrough`.
+The example takes one story with one task from an empty plan to done.
+Run it from the `devtools` directory.
+Lines starting with `#` show the main output; until the plan approval, every change prints the plan approval question.
 
-The example builds one story with two tasks and prints each step as `ok` or `refused` with the reason.
-The example shows these rules:
+```bash
+cargo build
+export PATH="$PWD/target/debug:$PATH"
+APP=$(mktemp -d)        # the application directory
+mkdir "$APP"/docs       # the tool needs an existing docs directory
 
-- A task cannot start before plan approval.
-- A task cannot start before its dependencies are done.
-- A story whose tasks are all done is ready for acceptance, not done.
-- A passed acceptance makes the story done, the increment done, and the covered requirement verified.
-- A done task cannot change state again.
-- After each state line, the example prints the next work answer the orchestrator would receive.
+planstatemachine req status --id Req-1 --status approved --request r1 --app "$APP"
+planstatemachine story add --id Story-1 --increment MVP --request r2 --app "$APP"
+planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --covers Req-1 --request r3 --app "$APP"
+# Ask product owner: plan approval
+planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request r4 --app "$APP"
+# Hand off to developer: Task-1
+planstatemachine task state --id Task-1 --to in-progress --request r5 --app "$APP"
+planstatemachine task state --id Task-1 --to verified --request r6 --app "$APP"
+# Hand off to tester: Task-1
+planstatemachine task state --id Task-1 --to done --request r7 --app "$APP"
+# Story acceptance: Story-1
+planstatemachine acceptance record --story Story-1 --result passed --request r8 --app "$APP"
+# Story done: Story-1
+# Increment done: MVP
+# Plan complete
+cat "$APP"/docs/PLAN_STATUS.md
+```
 
-To try other cases, edit `examples/walkthrough.rs` and run it again.
-The operations are the public methods of `Plan` in `src/plan.rs`, `src/derive.rs`, and `src/next.rs`.
-The gate lines come from `next::gate_lines`, which compares the plan before and after a change.
+- The first change creates `docs/PLAN_STATE.txt` and `docs/PLAN_STATUS.md`; no init command is needed.
+- An increment needs no definition: `MVP`, the first release step, exists as soon as the first story names it, and a task may only name an increment that a story names.
+- Each change prints the next work, which tells the orchestrator what to do next.
+- Running a change again with the same request ID prints the first output again and changes nothing.
+- A refused command changes nothing; for example, moving the done task back to `in-progress` prints `409 Conflict: task Task-1 cannot change from done to in-progress` and exits with status 4.
+- `planstatemachine help` lists every command with its flags, and `planstatemachine help task state` shows one command.
 
-### How to run the command line
+### How to read the command line output
 
 Every command names the application with `--app`.
 A command that changes the state also needs a request ID with `--request`; repeating the same command with the same request ID changes nothing and prints the first output again.
+Run `planstatemachine version` for the version.
 The full command and flag list is DD-011 in [DESIGN.md](docs/DESIGN.md).
-
-Try a small plan in a scratch application:
-
-```bash
-APP=$(mktemp -d)
-mkdir "$APP"/docs
-cargo build
-cd target/debug
-./planstatemachine story add --id Story-1 --increment MVP --request r1 --app "$APP"
-./planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when AC-1 --request r2 --app "$APP"
-./planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request r3 --app "$APP"
-./planstatemachine next --app "$APP"
-```
-
-The last command prints `Hand off to developer: Task-1`.
-Read `$APP/docs/PLAN_STATUS.md` for the full status report.
 
 Each output item is one `key: value` line; fields of one item are separated by tabs.
 The exit status follows the HTTP status class:
@@ -147,10 +152,10 @@ Run the tests of one file with `cargo test --test story_state`.
 
 ### How to see the refusal messages
 
-Run the integration tests with output: `cargo test --test task_state -- --nocapture`.
-
-Most tests assert on the refusal kind instead of printing it.
-The walkthrough example prints the messages directly.
+A refused command writes its message to standard error, after the HTTP-style status.
+To see one, run this after the example in [How to use the tool](#how-to-use-the-tool):
+`planstatemachine task state --id Task-1 --to in-progress --request r9 --app "$APP"`.
+The task is done, so the tool prints `409 Conflict: task Task-1 cannot change from done to in-progress` and exits with status 4.
 
 ## Development troubleshooting
 

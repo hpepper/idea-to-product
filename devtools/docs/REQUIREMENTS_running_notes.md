@@ -206,6 +206,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - CLI-1 to CLI-4 from the command line test pass are fixed.
 - From the command line review on 2026-11-30, under RCR-3:
   - WFST-AR-00073 refuses an empty `--app` value with 400, because an empty path names the current directory, so a caller passing an unset variable would change an unrelated application.
+  - Product owner request of 2026-11-30: `version` and `help` commands; WFST-AR-00074 replaces the committed WFST-AR-00002, because neither command takes an application directory; WFST-AR-00075 to WFST-AR-00080; WFST-AR-00062 edited in place to exempt the help text; DD-011.
   - WFST-AR-00036 is committed, so WFST-AR-00071 and WFST-AR-00072 replace it: refusal messages show a path in full, escaped by WFST-AR-00035; a cut path is hard to act on, and a Linux path is at most 4096 bytes.
 - Gaps raised to the product owner on 2026-11-30, before the answers above:
   - Replay of a request whose first run exited 2: the stored output is printed, but nothing rewrites the stale status report until the next change.
@@ -238,3 +239,12 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - D-1: the README example uses `mktemp -d`.
 - Kept on 2026-11-30, C-2: refusal messages repeat a path in full, escaped but not cut at 64 characters, because a cut path is hard to act on and a Linux path is at most 4096 bytes.
 - Note on T-2: as root, the permission-based tests for WFST-AR-00007, WFST-AR-00009, WFST-AR-00052, and WFST-AR-00053 skip themselves, so these IDs are verified only by a run as a normal user.
+
+## Test Pass of Help and Version
+
+- Date: 2026-11-30.
+- Scope: WFST-AR-00062 as changed, and WFST-AR-00074 to WFST-AR-00080; tests in `tests/command_help.rs`.
+- WFST-AR-00080 is tested from the help text itself: each listed command runs with its listed flags without an unknown command or flag refusal, every other word pair is refused as an unknown command, and every flag outside the line of a command is refused.
+- Defects found, each with an ignored test that fails:
+  - CLI-5: the help text lists `help` and `version` as commands, but `help help` and `help version` are refused with 404; WFST-AR-00077 and WFST-AR-00078.
+  - CLI-6: the tool accepts `--help`, `-h`, and `--version` given alone, but the help text does not list them; WFST-AR-00080.

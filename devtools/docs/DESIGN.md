@@ -501,7 +501,7 @@ An agent needs to know whether to fix its arguments, fix the plan, ask the produ
 
 - Every refusal type in `src/refusal.rs` declares its kind, so the mapping lives in one place.
 - A refusal whose rule fits two kinds takes the first matching row in this order: 400, 404, 403, 422, 409.
-- The reason text after the status line names the rule and the item, escaped and shortened by WFST-AR-00035 and WFST-AR-00036.
+- The reason text after the status line names the rule and the item; every repeated value is escaped, WFST-AR-00035, a value that is not a path is cut at 64 characters, WFST-AR-00071, and a path is shown in full, WFST-AR-00072.
 
 ## DD-011: Command Flags
 
@@ -526,7 +526,7 @@ Every value is a named flag, and a list repeats its flag, WFST-AR-00054.
 
 ### DD-011 Decision
 
-Every command takes `--app`, and every state-changing command takes `--request`.
+Every command other than `help` and `version` takes `--app`, and every state-changing command takes `--request`.
 A flag marked with `*` is a list and may repeat.
 
 | Command | Required flags | Optional flags |
@@ -534,6 +534,7 @@ A flag marked with `*` is a list and may repeat.
 | `acceptance record` | `--story`, `--result passed` or `--result failed` | `--test-file`* |
 | `answer find` | `--item` | None |
 | `answer record` | `--item`, `--agent`, `--question`, `--answer` | `--question-id`, `--approves-plan` |
+| `help` | None, and no `--app` | Command words, for example `help task add` |
 | `next` | None | None |
 | `question add` | `--id`, `--item`, `--text`, `--option`* at least once, WFST-FR-00139, `--default` | None |
 | `question list` | None | None |
@@ -548,6 +549,7 @@ A flag marked with `*` is a list and may repeat.
 | `task add` | `--id`, `--story`, `--kind`, `--increment` | `--depends`*, `--done-when`*, `--covers`* |
 | `task show` | `--id` | None |
 | `task state` | `--id`, `--to` | `--reason`, `--changed-file`*, `--summary`*, `--finding`*, `--clear-findings` |
+| `version` | None, and no `--app` | None |
 
 ### DD-011 Rationale
 
@@ -557,6 +559,10 @@ One flag name per field keeps the command readable in a request log and in an ag
 
 - A missing `--increment` on `story bring-back` is refused under WFST-FR-00086 as a missing required flag.
 - `--approves-plan` and `--clear-findings` take no value.
+- `help` and `version` take no flag; `--help`, `-h`, and `--version` given alone stand for the command, WFST-AR-00075 to WFST-AR-00079.
+- `version` writes `Version: <crate version>`; `help` writes plain text for people, WFST-AR-00062.
+- `help <command words>` writes only the usage line of that command, without the general usage line, WFST-AR-00077.
+- The help text is generated from `command_flags`, the table the parser uses, so the help cannot drift from the commands, WFST-AR-00080.
 - `--clear-findings` together with `--finding` is refused with `400 Bad Request`, WFST-FR-00142.
 - `--changed-file`, `--summary`, and `--finding` are accepted on every target state of `task state`, so one rule covers every transition.
 - Output lines, with fields separated by tab characters; text holds no tab, WFST-AR-00034, so each line stays unambiguous:

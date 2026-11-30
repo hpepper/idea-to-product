@@ -65,7 +65,7 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 | O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00035, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071 to WFST-AR-00073, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00142 |
 | O2 Scenarios proven by automated tests | WFST-AR-00020 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-FR-00043 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
-| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00002, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00065, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
+| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
 | O5 Defects in workflow state handling found by an audit | WFST-AR-00020, WFST-FR-00002 to WFST-FR-00007 |
 
 ## Architecture and interface overview
@@ -107,7 +107,6 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
 | WFST-AR-00001 | The tool shall run as a command-line program that takes one command and its arguments per invocation. | O4 | Critical | Test |
-| WFST-AR-00002 | The tool shall take the application directory as an argument of every command. | O4 | Critical | Test |
 | WFST-AR-00004 | When the tool refuses a command, the tool shall write the reason to standard error. | O4 | Critical | Test |
 | WFST-AR-00005 | The tool shall write the result of every accepted command to standard output, as zero or more gate lines followed by one next-step signal or the requested data. | O4 | Critical | Test |
 | WFST-AR-00006 | The tool shall exit with status 0 after an accepted command whose writes all succeed. | O4; replaces WFST-AR-00003 | Critical | Test |
@@ -126,10 +125,17 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00059 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, and `question list`. | O4 | Critical | Test |
 | WFST-AR-00060 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | O4 | Critical | Test |
 | WFST-AR-00061 | The tool shall refuse a request ID on a command that does not change the state. | O4 | Value adding | Test |
-| WFST-AR-00062 | The tool shall write each output item on its own line, in the form `key: value`, other than the bare signal lines `Plan waiting` and `Plan complete` and the Markdown status report that the `report` command writes under WFST-FR-00130. | O4 | Critical | Test |
+| WFST-AR-00062 | The tool shall write each output item on its own line, in the form `key: value`, other than the bare signal lines `Plan waiting` and `Plan complete`, the Markdown status report that the `report` command writes under WFST-FR-00130, and the plain text that the `help` command writes under WFST-AR-00076 and WFST-AR-00077. | O4 | Critical | Test |
 | WFST-AR-00063 | After an accepted command that changes the state, the tool shall write the gate lines, then the next work answer. | O4 | Critical | Test |
 | WFST-AR-00064 | Under `Ask product owner`, the tool shall write one line per pending question. | O4 | Critical | Test |
 | WFST-AR-00065 | The tool shall escape each backslash and each line feed of free text in standard output as the state file escapes them. | O4 | Critical | Test |
+| WFST-AR-00074 | The tool shall take the application directory as an argument of every command other than `version` and `help`. | O4; replaces WFST-AR-00002 | Critical | Test |
+| WFST-AR-00075 | The `version` command, and the `--version` flag given alone, shall write `Version: ` followed by the version of the tool. | O4 | Value adding | Test |
+| WFST-AR-00076 | The `help` command, and the `--help` or `-h` flag given alone, shall write the usage line, then every command with its flags, grouped into commands that do not change the state and commands that change the state, then the exit statuses. | O4 | Value adding | Test |
+| WFST-AR-00077 | The `help` command followed by the words of a command shall write the usage of that command only. | O4 | Value adding | Test |
+| WFST-AR-00078 | The tool shall refuse the `help` command followed by words that name no command, with the status `404 Not Found`. | O4 | Value adding | Test |
+| WFST-AR-00079 | The tool shall refuse a flag on the `version` command and on the `help` command, with the status `400 Bad Request`. | O4 | Value adding | Test |
+| WFST-AR-00080 | The help text shall list exactly the commands and flags that the tool accepts. | O4 | Value adding | Test |
 ### Persistence
 
 | ID | Requirement | Traces to | Priority | Verification |
@@ -357,6 +363,7 @@ Superseded IDs are never reused.
 
 | ID | Previous text | Replaced by | Date | Source |
 | --- | --- | --- | --- | --- |
+| WFST-AR-00002 | The tool shall take the application directory as an argument of every command. | WFST-AR-00074 | 2026-11-30 | Product owner request of 2026-11-30: `version` and `help` take no application directory |
 | WFST-AR-00003 | The tool shall exit with status 0 after an accepted command, and with a non-zero status after a refused command. | WFST-AR-00006, WFST-AR-00007, WFST-AR-00008, WFST-AR-00009 | 2026-11-30 | Product owner decision 5 of 2026-11-30: exit status by HTTP status class |
 | WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | WFST-AR-00071, WFST-AR-00072 | 2026-11-30 | Command line review under RCR-3: a cut path is hard to act on, and a Linux path is at most 4096 bytes |
 | WFST-FR-00001 | When a state-changing command arrives with a request ID that the tool already applied, the tool shall leave the state unchanged and return the result of the first run. | WFST-FR-00003, WFST-FR-00004 | 2026-11-30 | Product owner decision 6 of 2026-11-30: replay only for the same normalized command |
