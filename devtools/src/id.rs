@@ -84,6 +84,11 @@ identifier!(
     "requirement ID"
 );
 identifier!(
+    /// Request ID that the caller builds for a state-changing command, DD-003.
+    RequestId,
+    "request ID"
+);
+identifier!(
     /// Identifier of a pending product owner question, WFST-FR-00120.
     QuestionId,
     "question ID"
@@ -148,6 +153,24 @@ impl fmt::Display for AnswerText {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }
+}
+
+/// Checks a logged command argument or command output of the request log:
+/// any length, with line feeds and tabs, which the state file escapes,
+/// but no other control character and no format character,
+/// so that the log cannot hide text or break a line of the state file.
+/// Command output holds tabs, because it separates the fields of one line with them.
+pub(crate) fn check_logged(value: &str) -> Result<(), &'static str> {
+    if value
+        .chars()
+        .any(|c| c.is_control() && c != '\n' && c != '\t')
+    {
+        return Err("control characters other than line feeds and tabs are not allowed");
+    }
+    if value.chars().any(is_invisible_format) {
+        return Err("invisible format, direction, and line separator characters are not allowed");
+    }
+    Ok(())
 }
 
 /// Text rules of WFST-AR-00034, with the line feed exception of WFST-AR-00037.

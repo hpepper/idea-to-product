@@ -2,11 +2,15 @@
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
 //! WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023,
-//! WFST-AR-00026 to WFST-AR-00029, WFST-AR-00039 to WFST-AR-00043,
+//! WFST-AR-00026 to WFST-AR-00029, WFST-AR-00037 and WFST-AR-00038 for the state file,
+//! WFST-AR-00039 to WFST-AR-00046, WFST-AR-00048,
 //! and the persistence part of WFST-AR-00030.
+//! WFST-AR-00047 and the report part of WFST-AR-00038 are tested,
+//! in `tests/status_report.rs`.
 //! Design: DD-001, DD-007, DD-008, and DD-009 in `devtools/docs/DESIGN.md`.
-//! Each test name starts with the requirement ID it verifies.
-//! Tests marked `ignore` prove an open defect; run them with `cargo test -- --ignored`.
+//! Each test name starts with the requirement ID it verifies,
+//! except the child process helper of the WFST-AR-00027 test.
+//! Tests named after a fixed defect, DEF-1 to DEF-3, stay as regression tests.
 //! All data is synthetic.
 //! File system tests work only inside a fresh directory under `std::env::temp_dir()`,
 //! which each test removes at the end.
@@ -286,9 +290,8 @@ fn base_text() -> String {
     joined(&base_lines())
 }
 
-/// The base file with one field of one line set to a new value; line is 1-based.
-fn base_with_field(line: usize, key: &str, value: &str) -> String {
-    let mut lines = base_lines();
+/// Sets one field of one line of a list of lines; line is 1-based.
+fn set_field(lines: &mut [String], line: usize, key: &str, value: &str) {
     let prefix = format!("{key}=");
     let parts: Vec<String> = lines[line - 1]
         .split('\t')
@@ -306,6 +309,12 @@ fn base_with_field(line: usize, key: &str, value: &str) -> String {
         "field {key} not on line {line}"
     );
     lines[line - 1] = parts.join("\t");
+}
+
+/// The base file with one field of one line set to a new value; line is 1-based.
+fn base_with_field(line: usize, key: &str, value: &str) -> String {
+    let mut lines = base_lines();
+    set_field(&mut lines, line, key, value);
     joined(&lines)
 }
 
@@ -1293,8 +1302,10 @@ const LOCK_HOLDER_READY: &str = "lock-holder-ready";
 /// Child process side of the WFST-AR-00027 process test.
 /// Without the environment variable, the test does nothing,
 /// so it passes in a normal run.
+/// The name has no requirement prefix,
+/// so a filter such as `cargo test wfst_ar_00027` does not run it on its own.
 #[test]
-fn wfst_ar_00027_child_process_lock_holder() {
+fn child_process_lock_holder() {
     let Some(app) = std::env::var_os(LOCK_HOLDER_ENV) else {
         return;
     };
@@ -1312,7 +1323,7 @@ fn wfst_ar_00027_killed_process_does_not_block_next_change() {
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "wfst_ar_00027_child_process_lock_holder",
+            "child_process_lock_holder",
             "--nocapture",
             "--test-threads=1",
         ])
@@ -1786,4 +1797,352 @@ fn wfst_ar_00019_crafted_escaped_tab_or_comma_cannot_add_a_field_or_item() {
     let text = base_with_field(14, "text", r"Hello\\nstory");
     let plan = store::read(&text).unwrap();
     assert_eq!(plan.answers()[1].answer.as_str(), r"Hello\nstory");
+}
+
+// WFST-AR-00044 and WFST-AR-00045: only the form the tool writes is accepted.
+
+fn non_canonical_cases() -> Vec<(&'static str, String)> {
+    vec![
+        (
+            "fields out of order",
+            base_with_line(8, &{
+                let line = &base_lines()[7];
+                let mut parts: Vec<&str> = line.split('\t').collect();
+                parts.swap(1, 2);
+                parts.join("\t")
+            }),
+        ),
+        (
+            "number with a plus sign",
+            base_with_field(8, "failed", "+2"),
+        ),
+        (
+            "number with a leading zero",
+            base_with_field(8, "failed", "02"),
+        ),
+    ]
+}
+
+#[test]
+fn wfst_ar_00044_non_canonical_state_file_is_refused() {
+    for (name, text) in non_canonical_cases() {
+        let error = store::read(&text).expect_err(name);
+        assert_eq!(error.line, 8, "{name}: {error}");
+    }
+}
+
+#[test]
+fn wfst_ar_00044_non_canonical_file_refuses_every_command_and_stays_unchanged() {
+    let dir = TestDir::with_docs("ar44_unchanged");
+    for (name, text) in non_canonical_cases() {
+        fs::write(dir.state(), &text).unwrap();
+        let reading = Workspace::for_reading(&dir.app()).and_then(|w| w.load());
+        assert!(matches!(reading, Err(StoreError::Format(_))), "{name}");
+        let workspace = Workspace::for_change(&dir.app()).unwrap();
+        assert!(
+            matches!(workspace.load(), Err(StoreError::Format(_))),
+            "{name}"
+        );
+        drop(workspace);
+        assert_eq!(read(&dir.state()), text, "{name}");
+        assert_eq!(tree(&dir.docs()), vec![STATE_FILE], "{name}");
+    }
+}
+
+#[test]
+fn wfst_ar_00045_message_names_the_first_differing_line() {
+    // Seven good lines, then line 8 differs.
+    let text = base_with_field(8, "failed", "02");
+    let error = store::read(&text).unwrap_err();
+    assert_eq!(error.line, 8);
+    assert!(error.to_string().contains("line 8"), "{error}");
+
+    // Two differing lines: the first one is named.
+    let mut lines = base_lines();
+    lines[3] = "requirement\tstatus=approved\tid=Req-1\treplaced-by=".to_owned();
+    set_field(&mut lines, 8, "failed", "+2");
+    let error = store::read(&joined(&lines)).unwrap_err();
+    assert_eq!(error.line, 4, "{error}");
+
+    // The last line.
+    let mut lines = base_lines();
+    let last = lines.len();
+    let mut parts: Vec<String> = lines[last - 1].split('\t').map(str::to_owned).collect();
+    parts.swap(1, 2);
+    lines[last - 1] = parts.join("\t");
+    let error = store::read(&joined(&lines)).unwrap_err();
+    assert_eq!(error.line, last, "{error}");
+}
+
+// WFST-AR-00046: links are checked before any file is read.
+
+#[test]
+fn wfst_ar_00046_linked_report_wins_over_a_broken_state_file() {
+    let dir = TestDir::with_docs("ar46_report_first");
+    fs::write(dir.state(), "not a state file\n").unwrap();
+    let outside = dir.outside("outside.md");
+    fs::write(&outside, "outside content").unwrap();
+    symlink(&outside, dir.report()).unwrap();
+    assert_link_refused(
+        Workspace::for_reading(&dir.app()).and_then(|w| w.load()),
+        &dir.report(),
+    );
+    assert_link_refused(
+        Workspace::for_change(&dir.app()).and_then(|w| w.load()),
+        &dir.report(),
+    );
+    assert_eq!(read(&dir.state()), "not a state file\n");
+    assert_eq!(read(&outside), "outside content");
+}
+
+#[test]
+fn wfst_ar_00046_linked_state_file_wins_over_its_broken_target() {
+    let dir = TestDir::with_docs("ar46_state_first");
+    let outside = dir.outside("outside.txt");
+    fs::write(&outside, "not a state file\n").unwrap();
+    symlink(&outside, dir.state()).unwrap();
+    assert_link_refused(
+        Workspace::for_reading(&dir.app()).and_then(|w| w.load()),
+        &dir.state(),
+    );
+}
+
+// B-1: both temporary files are staged before the first rename.
+
+#[test]
+fn wfst_ar_00012_wfst_ar_00013_report_staging_failure_keeps_old_state_file() {
+    let dir = TestDir::with_docs("ar13_report_staging");
+    let old = rich_plan();
+    save_plan(&dir.app(), &old);
+    let old_state = fs::read(dir.state()).unwrap();
+    let old_report = fs::read(dir.report()).unwrap();
+    fs::create_dir(dir.docs().join(format!(".{REPORT_FILE}.tmp"))).unwrap();
+
+    let mut new = old.clone();
+    change(&mut new, "Task-2", TaskState::InProgress, None);
+    let result = Workspace::for_change(&dir.app()).and_then(|w| w.save(&new));
+    assert!(result.is_err());
+    assert!(
+        !matches!(result, Err(StoreError::StateSavedReportFailed(_))),
+        "{result:?}"
+    );
+    assert_eq!(fs::read(dir.state()).unwrap(), old_state);
+    assert_eq!(fs::read(dir.report()).unwrap(), old_report);
+    assert_eq!(load_plan(&dir.app()), old);
+    assert!(
+        !dir.docs().join(format!(".{STATE_FILE}.tmp")).exists(),
+        "the staged state file was left behind"
+    );
+}
+
+// M-1: a docs directory replaced after the workspace opened.
+
+#[test]
+fn wfst_ar_00030_replaced_docs_directory_is_refused_and_nothing_written() {
+    let dir = TestDir::with_docs("ar30_docs_replaced");
+    let old = rich_plan();
+    save_plan(&dir.app(), &old);
+    let old_state = read(&dir.state());
+    let moved = dir.app().join("docs_moved");
+
+    let workspace = Workspace::for_change(&dir.app()).unwrap();
+    fs::rename(dir.docs(), &moved).unwrap();
+    fs::create_dir(dir.docs()).unwrap();
+    let mut new = old.clone();
+    change(&mut new, "Task-2", TaskState::InProgress, None);
+    let result = workspace.save(&new);
+    drop(workspace);
+
+    match result {
+        Err(StoreError::DocsReplaced(path)) => assert_eq!(path, dir.docs()),
+        other => panic!("expected DocsReplaced, got {other:?}"),
+    }
+    assert!(tree(&dir.docs()).is_empty(), "{:?}", tree(&dir.docs()));
+    assert_eq!(tree(&moved), vec![STATE_FILE, REPORT_FILE]);
+    assert_eq!(read(&moved.join(STATE_FILE)), old_state);
+}
+
+// M-3: a path that exists but is not a regular file.
+
+fn make_fifo(path: &Path) {
+    // The standard library has no API to create a FIFO.
+    let status = Command::new("mkfifo").arg(path).status().unwrap();
+    assert!(status.success());
+}
+
+/// Runs the workspace operations in a thread,
+/// so a blocking open fails the test instead of hanging it.
+fn assert_not_regular_without_blocking(app: PathBuf, expected: PathBuf) {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let reading = Workspace::for_reading(&app).and_then(|w| w.load());
+        let changing = Workspace::for_change(&app).and_then(|w| w.load());
+        let _ = sender.send((reading, changing));
+    });
+    let (reading, changing) = receiver
+        .recv_timeout(Duration::from_secs(1))
+        .expect("the tool blocked on a FIFO");
+    for result in [reading, changing] {
+        match result {
+            Err(StoreError::NotRegularFile(path)) => assert_eq!(path, expected),
+            other => panic!("expected NotRegularFile, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn wfst_ar_00030_fifo_state_file_is_refused_without_blocking() {
+    let dir = TestDir::with_docs("m3_fifo_state");
+    make_fifo(&dir.state());
+    assert_not_regular_without_blocking(dir.app(), dir.state());
+}
+
+#[test]
+fn wfst_ar_00030_fifo_report_is_refused_without_blocking() {
+    let dir = TestDir::with_docs("m3_fifo_report");
+    fs::write(dir.state(), base_text()).unwrap();
+    make_fifo(&dir.report());
+    assert_not_regular_without_blocking(dir.app(), dir.report());
+    assert_eq!(read(&dir.state()), base_text());
+}
+
+#[test]
+fn wfst_ar_00030_directory_at_state_file_path_is_refused() {
+    let dir = TestDir::with_docs("m3_dir_state");
+    fs::create_dir(dir.state()).unwrap();
+    assert_not_regular_without_blocking(dir.app(), dir.state());
+}
+
+// m-1: a state file that is not valid UTF-8.
+
+#[test]
+fn wfst_ar_00023_invalid_utf8_names_its_line() {
+    let dir = TestDir::with_docs("m1_utf8");
+    let lines = base_lines();
+    let mut bytes = format!("{}\n{}\n", lines[0], lines[1]).into_bytes();
+    bytes.extend_from_slice(b"increment\tid=Inc-\xff\n");
+    fs::write(dir.state(), &bytes).unwrap();
+    match Workspace::for_reading(&dir.app()).and_then(|w| w.load()) {
+        Err(StoreError::Format(error)) => {
+            assert_eq!(error.line, 3, "{error}");
+            assert!(error.to_string().contains("line 3"), "{error}");
+            assert!(error.to_string().contains("UTF-8"), "{error}");
+        }
+        other => panic!("expected a format refusal, got {other:?}"),
+    }
+    assert_eq!(fs::read(dir.state()).unwrap(), bytes);
+
+    fs::write(dir.state(), b"\xfeplanstatemachine-state 1\n").unwrap();
+    match Workspace::for_reading(&dir.app()).and_then(|w| w.load()) {
+        Err(StoreError::Format(error)) => assert_eq!(error.line, 1, "{error}"),
+        other => panic!("expected a format refusal, got {other:?}"),
+    }
+}
+
+// n-3: the replaced files keep their permissions.
+
+#[test]
+fn wfst_ar_00030_save_keeps_file_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = TestDir::with_docs("n3_mode");
+    let plan = rich_plan();
+    save_plan(&dir.app(), &plan);
+    fs::set_permissions(dir.state(), fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(dir.report(), fs::Permissions::from_mode(0o640)).unwrap();
+    let mut new = plan.clone();
+    change(&mut new, "Task-2", TaskState::InProgress, None);
+    save_plan(&dir.app(), &new);
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(&dir.state()), 0o600);
+    assert_eq!(mode(&dir.report()), 0o640);
+    assert_eq!(read(&dir.state()), store::write(&new));
+}
+
+// WFST-AR-00048: dependency cycles.
+
+/// A third task on Story-1, inserted as line 12 before the question.
+fn third_task(depends: &str) -> String {
+    [
+        "task",
+        "id=Task-3",
+        "story=Story-1",
+        "kind=story",
+        "increment=Inc-1",
+        &format!("depends={depends}"),
+        "done-when=AC-1",
+        "covers=",
+        "state=planned",
+        "wait=",
+        "changed-files=",
+        "changed-summaries=",
+        "findings=",
+    ]
+    .join("\t")
+}
+
+#[test]
+fn wfst_ar_00048_story_cycle_of_two_is_refused_at_first_story() {
+    let mut lines = base_lines();
+    set_field(&mut lines, 7, "depends", "Story-2");
+    assert_refused(&joined(&lines), 7, "cycle");
+}
+
+#[test]
+fn wfst_ar_00048_story_cycle_of_three_is_refused_at_first_story() {
+    let mut lines = base_lines();
+    set_field(&mut lines, 7, "depends", "Story-3");
+    set_field(&mut lines, 9, "depends", "Story-2");
+    assert_refused(&joined(&lines), 7, "cycle");
+}
+
+#[test]
+fn wfst_ar_00048_story_that_only_reaches_a_cycle_is_not_named() {
+    let mut lines = base_lines();
+    // Story-2 depends on Story-1 in the base; Story-1 itself is not on the cycle below.
+    set_field(&mut lines, 8, "depends", "Story-1,Story-3");
+    set_field(&mut lines, 9, "depends", "Story-2");
+    assert_refused(&joined(&lines), 8, "cycle");
+}
+
+#[test]
+fn wfst_ar_00048_task_cycle_of_two_is_refused_at_first_task() {
+    let mut lines = base_lines();
+    set_field(&mut lines, 10, "depends", "Task-2");
+    assert_refused(&joined(&lines), 10, "cycle");
+}
+
+#[test]
+fn wfst_ar_00048_task_cycle_of_three_is_refused_at_first_task() {
+    let mut lines = base_lines();
+    lines.insert(11, third_task("Task-2"));
+    set_field(&mut lines, 10, "depends", "Task-3");
+    // Task-2 depends on Task-1 in the base, which closes the cycle.
+    assert_refused(&joined(&lines), 10, "cycle");
+}
+
+#[test]
+fn wfst_ar_00048_acyclic_chain_of_three_is_accepted() {
+    let mut lines = base_lines();
+    lines.insert(11, third_task("Task-2"));
+    let text = joined(&lines);
+    let plan = store::read(&text).unwrap();
+    assert_eq!(plan.tasks().len(), 3);
+    assert_eq!(store::write(&plan), text);
+}
+
+#[test]
+fn wfst_ar_00048_cycle_refuses_every_command() {
+    let dir = TestDir::with_docs("ar48_workspace");
+    let mut lines = base_lines();
+    set_field(&mut lines, 10, "depends", "Task-2");
+    fs::write(dir.state(), joined(&lines)).unwrap();
+    for result in [
+        Workspace::for_reading(&dir.app()).and_then(|w| w.load()),
+        Workspace::for_change(&dir.app()).and_then(|w| w.load()),
+    ] {
+        match result {
+            Err(StoreError::Format(error)) => assert_eq!(error.line, 10),
+            other => panic!("expected a format refusal, got {other:?}"),
+        }
+    }
 }

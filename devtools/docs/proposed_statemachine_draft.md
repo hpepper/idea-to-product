@@ -66,28 +66,29 @@ The [charter](01_initial_charter.md) states the objectives, and [REQUIREMENTS.md
 
 ### Input
 
-- One command per invocation: `planstatemachine <command> --app <application directory> [--request <request ID>] [arguments]`.
+- One command per invocation: `planstatemachine <command> [<subcommand>] --app <application directory> [--request <request ID>] [flags]`.
+- Every value is a named flag; a list repeats its flag, for example `--depends Task-1 --depends Task-2`; [DD-011](DESIGN.md#dd-011-command-flags) lists the flags.
 - A request ID with every state-changing command, so that a repeated command after a restart changes nothing.
 - The state file of the application, in its `docs` directory, which only the tool reads and writes.
 
 | Command group | Commands | Purpose |
 | --- | --- | --- |
-| Acceptance | `acceptance record` | Record a story acceptance pass as passed or failed, with its defects and test files. |
+| Acceptance | `acceptance record` | Record a story acceptance pass as passed or failed, with its test files. |
 | Answers | `answer record`, `answer find` | Record a product owner answer with its item key; find the answers that settle an item. |
-| Findings | `finding record`, `finding find` | Record a security finding for later; check whether a finding is already recorded. |
-| Migration | `import` | Create the state of an existing plan from structured input the planner prepares. |
-| Next work | `next` | Answer the gate lines and the next-step signal. |
-| Plan items | `story add`, `story defer`, `story retire`, `task add`, `task update`, `task retire` | Create and change stories and tasks, with dependencies and definitions of done. |
-| Queries | `task show`, `story show`, `report` | Read one task, one story, or regenerate the status report. |
+| Findings | Later work item | Record a security finding for later; check whether a finding is already recorded. |
+| Migration | Later work item | Create the state of an existing plan from structured input the planner prepares. |
+| Next work | `next` | Answer the next work. |
+| Plan items | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add` | Create and change stories and tasks, with dependencies and definitions of done. |
+| Queries | `task show`, `story show`, `report` | Read one task or one story, or print the status report. |
 | Questions | `question add`, `question list` | Store pending product owner questions; list them. |
 | Requirements | `req status` | Set the status of a requirement: draft, approved, superseded, or retired. |
-| Task state | `task state` | Change a task state, with changed files and summaries, open findings, or a wait reason. |
+| Task state | `task state` | Change a task state, with a wait reason for waiting. |
 
 ### Output
 
-- Exit status 0 for an accepted command, non-zero for a refused command.
-- For an accepted command, standard output holds zero or more gate lines, `Story done` and `Increment done`, followed by one next-step signal or the requested data.
-- For a refused command, standard error holds the reason, and the state file is unchanged.
+- Exit status 0 when done, 2 when the change was saved but the status report or the directory sync failed, 4 for a refused command, and 5 for a system error; [DD-010](DESIGN.md#dd-010-http-style-status-mapping) maps each refusal kind.
+- For an accepted command, standard output holds one `key: value` item per line: the gate lines, `Story done` and `Increment done`, then the next work answer, or the requested data.
+- For a refused command, the first line of standard error holds an HTTP-style status and the reason, and the state file is unchanged.
 - After every accepted state change, a regenerated status report in the `docs` directory of the application, readable by people and by agents without a shell.
 
 ```mermaid

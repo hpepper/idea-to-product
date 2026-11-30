@@ -135,6 +135,14 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Lock time limit, by the product owner: none; DD-008 records why.
   - Consistency of answers, questions, and every other check the reader in `src/store.rs` makes, by the main session: WFST-AR-00041, and the format checks added to WFST-AR-00019.
 - Lock scope corrected on 2026-11-29 by the main session: only commands that change the state take the lock, because every write replaces both files by rename; WFST-AR-00026 and DD-008 changed in place.
+- Added on 2026-11-30 from the persistence test pass, under the product owner's broken file decision and RCR-3, after commit 317e3ae, as siblings because the existing IDs are committed:
+  - WFST-AR-00044 and WFST-AR-00045: the reader accepts only the exact form the writer produces, for example fields in the fixed order and numbers without a sign or a leading zero, and names the first differing line.
+  - WFST-AR-00046: symbolic links are refused when the workspace opens, before any read or write; DD-009 adjusted.
+- RCR-A, product owner decision of 2026-11-30, from the persistence review: free text in the status report escapes `<`, `>`, and `&` as entities, and `[`, `]`, and backtick with a backslash, after the escaping of WFST-AR-00038, so that a Markdown viewer shows the text as typed and no text hides or links parts of the report; WFST-AR-00047 sits beside WFST-AR-00038.
+  - WFST-AR-00047 edited in place on 2026-11-30: the backslash and line feed escaping of WFST-AR-00038 applies first to every field it lists, so that typed text such as `\[` shows as typed.
+- RCR-B, main session decision of 2026-11-30 under the broken file decision and RCR-3: the reader refuses a task dependency cycle and a story dependency cycle, which no command can create; WFST-AR-00048 extends the list of WFST-AR-00041.
+  - A replacement ID whose requirement is no longer approved is a valid state, because the replacement can be superseded or retired later, so the reader does not check it.
+- Commit check on 2026-11-30: WFST-AR-00044 to WFST-AR-00048 do not appear at git `HEAD`, so they are still uncommitted.
 - Resolved on 2026-11-29 by the main session: DD-001 now follows the record type order of `src/store.rs`: increments, requirements, stories, tasks, questions, answers.
 
 ## Test Pass of Persistence
@@ -147,3 +155,86 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - DEF-2: a read through `Workspace::for_reading` loads the state while the status report is a symbolic link; WFST-AR-00039.
   - DEF-3: the reader accepts fields in any order and numbers with a plus sign or a leading zero, and such a file does not write back byte-identical; WFST-AR-00040.
 - Not testable in process: a power loss or a kill during the write of WFST-AR-00012; the tests cover a stale temporary file, a failed write, and readers during repeated saves.
+
+## Persistence Review Fixes
+
+- Fixed on 2026-11-30: DEF-1 to DEF-3 from the persistence test pass; the defect tests run as regression tests, without the ignore marker.
+- Fixed on 2026-11-30 from the persistence review:
+  - B-1: `save` writes and syncs both temporary files before the first rename, so a failure before that rename leaves both files unchanged.
+  - M-1: `save` refuses a `docs` path that no longer names the locked directory.
+  - M-3: a state file or status report that is not a regular file is refused, so a FIFO cannot block a command that holds the lock.
+  - m-1: a state file that is not valid UTF-8 is refused with the line number.
+  - n-3: a replaced file keeps its permissions.
+- Accepted risk, recorded in DD-009: a `docs` directory swapped between the last check and a rename is not detected, because the standard library has no rename relative to a directory handle.
+
+## Test Pass of Persistence Review Fixes
+
+- Date: 2026-11-30.
+- Scope: WFST-AR-00044 to WFST-AR-00048, and the review fixes B-1, M-1, M-3, m-1, and n-3 under WFST-AR-00012, WFST-AR-00013, WFST-AR-00023, and WFST-AR-00030.
+- DEF-1 to DEF-3 are fixed; their tests run as regression tests.
+- No defect found.
+- Not tested: `StateSavedReportFailed`, because no failure after the state rename can be caused in process without a race.
+- Observation: a failed report staging left `.PLAN_STATE.txt.tmp` behind until the next save removed it; no requirement covers it.
+  - Fixed on 2026-11-30: `save` removes the staged files when it fails before the state rename, and the B-1 test checks that the staged state file is gone.
+
+## Command Line Requirements
+
+- Date: 2026-11-30.
+- Out of scope: findings, WFST-FR-00043 and WFST-FR-00044, and migration, WFST-FR-00060 and WFST-FR-00061; later work items.
+- Product owner decisions of 2026-11-30:
+  - 1: syntax with named flags and repeated list flags; WFST-AR-00054 to WFST-AR-00058; flags in DD-011.
+  - 2: read-only and changing command sets; WFST-AR-00059 to WFST-AR-00061, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134.
+  - 3: `key: value` output, gate lines then next work, one line per pending question, escaped free text; WFST-AR-00062 to WFST-AR-00065.
+  - 4: answers stamped with the UTC date; WFST-FR-00131; a caller-given date is an unknown flag, WFST-AR-00056.
+  - 5: exit status 0, 2, 4, and 5 with an HTTP-style status line; WFST-AR-00006 to WFST-AR-00009 replace WFST-AR-00003; WFST-AR-00050 to WFST-AR-00053; mapping in DD-010.
+  - 6: request log with the normalized command and first output; WFST-FR-00003 and WFST-FR-00004 replace WFST-FR-00001; WFST-FR-00005, WFST-FR-00006, WFST-AR-00049, WFST-AR-00067; request records last in DD-001.
+- Architect choices: 403 for a symbolic link and 202 for exit status 2 in DD-010; refusal of a request ID on a read-only command, WFST-AR-00061; flag names in DD-011; `--result` for the acceptance result, because every value is a named flag.
+- Gaps accepted on 2026-11-30 by the product owner as recommended:
+  - 1: a repeat of an applied request rewrites the status report; WFST-FR-00007.
+  - 2: request matching stays strict by flag order; DD-003.
+  - 3: `task state` sets changed files with summaries and open findings; WFST-FR-00135 to WFST-FR-00138; accepted on every target state, DD-011.
+  - 4: a question needs an option, and its default must be one of them; WFST-FR-00139 and WFST-FR-00140.
+  - 5: the request log grows by one record per change; accepted, no removal.
+  - 6: WFST-AR-00068 and WFST-AR-00069 for M-3 and m-1.
+- No command cleared the open findings of a task, because a repeated flag cannot give an empty list.
+  - Decided on 2026-11-30 by the product owner: `task state` gets a `--clear-findings` switch, refused together with `--finding` with status 400; WFST-FR-00141 and WFST-FR-00142, DD-011.
+- Aligned on 2026-11-30 with the code and the README, from the command line test pass:
+  - RCR-1: DD-011 follows `command_flags` in `src/cli.rs` and is Accepted, because the product owner accepted the plan on 2026-11-30.
+  - RCR-2: WFST-AR-00051 maps 403 also to a file that is not a regular file and to a replaced `docs` directory; WFST-AR-00070 gives the replaced `docs` check its own ID, RCR-3; a task increment that no story names is 404.
+  - RCR-3: WFST-AR-00062 exempts the bare signals `Plan waiting` and `Plan complete` and the Markdown output of `report`.
+  - The normalized command is built from the parsed flags: the command words, then each flag in the order given with its value, without `--app`; `--request` stays in.
+  - CLI-1 to CLI-4 from the command line test pass are fixed.
+- From the command line review on 2026-11-30, under RCR-3:
+  - WFST-AR-00073 refuses an empty `--app` value with 400, because an empty path names the current directory, so a caller passing an unset variable would change an unrelated application.
+  - WFST-AR-00036 is committed, so WFST-AR-00071 and WFST-AR-00072 replace it: refusal messages show a path in full, escaped by WFST-AR-00035; a cut path is hard to act on, and a Linux path is at most 4096 bytes.
+- Gaps raised to the product owner on 2026-11-30, before the answers above:
+  - Replay of a request whose first run exited 2: the stored output is printed, but nothing rewrites the stale status report until the next change.
+  - A retry with the same flags in another order is refused as a request ID clash, because the normalized command keeps the order.
+  - No command sets the changed files, summaries, or open findings of WFST-FR-00009.
+  - `question add` has no rule that the default is one of the options, and no minimum number of options.
+  - The request log grows by one record per change, with no removal.
+  - The review fixes M-3, a state file or status report that is not a regular file, and m-1, a state file that is not valid UTF-8, are checks without a requirement ID, RCR-3.
+
+## Test Pass of the Command Line
+
+- Date: 2026-11-30.
+- Scope: WFST-AR-00004 to WFST-AR-00009, WFST-AR-00049 to WFST-AR-00065, WFST-AR-00067 to WFST-AR-00069, WFST-FR-00002 to WFST-FR-00007, the command-line part of WFST-FR-00086, WFST-FR-00130 to WFST-FR-00142, and the command-level parts of WFST-AR-00013, WFST-AR-00014, and WFST-AR-00018.
+- Tests: `tests/command_line.rs`, `tests/command_replay.rs`, and `tests/command_binary.rs`, with helpers in `tests/cli_support/mod.rs`.
+- Exit status 2 is caused in process: the test holds the lock while it takes the read permission of `docs`, so only the final directory sync fails.
+- Defects found, each with an ignored test that fails:
+  - CLI-1: the normalized command drops any argument equal to `--app` or `--request` together with the next argument, even when it is a flag value, so two different commands share one normalized command and replay each other; WFST-FR-00004 and WFST-AR-00049.
+  - CLI-2: the application path goes into refusal messages unescaped, so a line feed in `--app` adds a line to standard error; WFST-AR-00050 and WFST-AR-00035.
+  - CLI-3: a new task whose increment no story names gives 409, while DD-010 and WFST-AR-00051 give 404 for a named item that does not exist.
+  - CLI-4: the normalized command also drops `--request` and its value, while the vocabulary drops only `--app`.
+- Conflicts between DD-011 and the code, raised to the architect: flag names, and `--done-when` required in DD-011 but optional in the code.
+- Requirement questions raised to the architect: the status code of WFST-AR-00068 and of a replaced `docs` directory, and whether the bare signal lines of WFST-FR-00110 and the Markdown output of WFST-FR-00130 meet WFST-AR-00062.
+
+## Command Line Review Fixes
+
+- Fixed on 2026-11-30 from the command line review:
+  - C-1: an empty `--app` is refused with 400, because an empty path would name the current directory.
+  - C-3 and C-4: comments on the request record and on output items corrected.
+  - T-1: the exit 2 test waits for the command to hold its own handle on `docs`, read from `/proc/self/fd`, instead of a fixed pause.
+  - D-1: the README example uses `mktemp -d`.
+- Kept on 2026-11-30, C-2: refusal messages repeat a path in full, escaped but not cut at 64 characters, because a cut path is hard to act on and a Linux path is at most 4096 bytes.
+- Note on T-2: as root, the permission-based tests for WFST-AR-00007, WFST-AR-00009, WFST-AR-00052, and WFST-AR-00053 skip themselves, so these IDs are verified only by a run as a normal user.

@@ -1,7 +1,7 @@
 //! Status report text, through the public API.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-AR-00015, WFST-AR-00024, WFST-AR-00025, and WFST-AR-00038.
+//! WFST-AR-00015, WFST-AR-00024, WFST-AR-00025, WFST-AR-00038, and WFST-AR-00047.
 //! Design: DD-002 in `devtools/docs/DESIGN.md`.
 //! Each test name starts with the requirement ID it verifies.
 //! The tests need no files; WFST-AR-00014 is tested with files in `tests/persistence.rs`.
@@ -421,4 +421,161 @@ fn wfst_ar_00038_escape_line_handles_only_backslash_and_line_feed() {
     assert_eq!(escape_line(r"a\b"), r"a\\b");
     assert_eq!(escape_line("\\\n"), r"\\\n");
     assert_eq!(escape_line(""), "");
+}
+
+// WFST-AR-00047: free text shows as typed in a Markdown viewer.
+
+/// Markdown and HTML that a viewer would otherwise render, hide, or link.
+const MARKUP: &str = r"<b>&amp; [x](http://example) `code` <!-- hidden --> \[y]";
+/// `MARKUP` after the escapes of WFST-AR-00038 and then WFST-AR-00047.
+const MARKUP_ESCAPED: &str =
+    r"&lt;b&gt;&amp;amp; \[x\](http://example) \`code\` &lt;!-- hidden --&gt; \\\[y\]";
+
+/// The fields of WFST-AR-00047 in one plan, each holding `MARKUP`.
+fn plan_with_markup_everywhere() -> Plan {
+    let mut plan = Plan::default();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
+        .unwrap();
+    add_story(&mut plan, "Story-1", "Inc-1");
+    add_task(&mut plan, "Task-1", "Story-1", "Inc-1", &[]);
+    plan.record_answer(Answer {
+        date: id(&format!("Date {MARKUP}")),
+        agent: id(&format!("Agent {MARKUP}")),
+        question: id(&format!("Question {MARKUP}")),
+        answer: id(&format!("Answer {MARKUP}\nsecond line \\ end")),
+        item_key: id("plan"),
+        question_id: None,
+        approves_plan: true,
+    })
+    .unwrap();
+    change(
+        &mut plan,
+        "Task-1",
+        TaskState::Waiting,
+        Some(&format!("Wait {MARKUP}")),
+    );
+    plan.add_question(NewQuestion {
+        id: id("Q-1"),
+        item_key: id("Task-1"),
+        text: id(&format!("Text {MARKUP}")),
+        options: vec![
+            id(&format!("Option {MARKUP}")),
+            id(&format!("Default {MARKUP}")),
+        ],
+        default: id(&format!("Default {MARKUP}")),
+    })
+    .unwrap();
+    plan
+}
+
+#[test]
+fn wfst_ar_00047_each_markup_character_is_escaped() {
+    use devtools::report::escape_free_text;
+    assert_eq!(escape_free_text("<"), "&lt;");
+    assert_eq!(escape_free_text(">"), "&gt;");
+    assert_eq!(escape_free_text("&"), "&amp;");
+    assert_eq!(escape_free_text("["), r"\[");
+    assert_eq!(escape_free_text("]"), r"\]");
+    assert_eq!(escape_free_text("`"), r"\`");
+    // The escapes of WFST-AR-00038 come first,
+    // so their backslashes are not doubled again.
+    assert_eq!(escape_free_text("\\"), r"\\");
+    assert_eq!(escape_free_text("\n"), r"\n");
+    assert_eq!(escape_free_text("a\n<\\["), r"a\n&lt;\\\[");
+    assert_eq!(escape_free_text("plain, text"), "plain, text");
+    assert_eq!(escape_free_text(MARKUP), MARKUP_ESCAPED);
+}
+
+#[test]
+fn wfst_ar_00047_every_free_text_field_is_escaped_in_the_report() {
+    let text = report::write(&plan_with_markup_everywhere());
+    let questions = section(&text, "Pending Questions");
+    assert_eq!(
+        questions[0],
+        format!(
+            "- Q-1 about Task-1: Text {MARKUP_ESCAPED} Options: Option {MARKUP_ESCAPED}, Default {MARKUP_ESCAPED}. \
+             Default: Default {MARKUP_ESCAPED}."
+        )
+    );
+    let tasks = section(&text, "Tasks");
+    assert!(
+        tasks[0].ends_with(&format!(", waits: Wait {MARKUP_ESCAPED}")),
+        "{}",
+        tasks[0]
+    );
+    let answers = section(&text, "Answers");
+    assert_eq!(
+        answers[0],
+        format!(
+            "- Date {MARKUP_ESCAPED}, Agent {MARKUP_ESCAPED}, about plan, approves the plan: \
+             Question {MARKUP_ESCAPED} Answer: Answer {MARKUP_ESCAPED}\\nsecond line \\\\ end"
+        )
+    );
+}
+
+#[test]
+fn wfst_ar_00047_report_holds_no_unescaped_markup() {
+    let text = report::write(&plan_with_markup_everywhere());
+    assert!(!text.contains('<'), "{text}");
+    assert!(!text.contains('>'), "{text}");
+    assert!(!text.contains("<!--"));
+    // Every `&` starts an entity, and every bracket or backtick follows a backslash.
+    for (index, c) in text.char_indices() {
+        match c {
+            '&' => assert!(
+                ["&lt;", "&gt;", "&amp;"]
+                    .iter()
+                    .any(|entity| text[index..].starts_with(entity)),
+                "bare & at {index}"
+            ),
+            '[' | ']' | '`' => {
+                let backslashes = text[..index]
+                    .chars()
+                    .rev()
+                    .take_while(|c| *c == '\\')
+                    .count();
+                assert_eq!(backslashes % 2, 1, "unescaped {c} at {index}");
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn wfst_ar_00047_wait_reason_in_plan_waiting_next_work_is_escaped() {
+    let mut plan = Plan::default();
+    add_story(&mut plan, "Story-1", "Inc-1");
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
+        .unwrap();
+    add_task(&mut plan, "Task-1", "Story-1", "Inc-1", &[]);
+    plan.record_answer(answer("plan", None, true, "Approved."))
+        .unwrap();
+    change(
+        &mut plan,
+        "Task-1",
+        TaskState::Waiting,
+        Some(&format!("Wait {MARKUP}")),
+    );
+    let text = report::write(&plan);
+    assert_eq!(
+        section(&text, "Next Work"),
+        [format!("- Plan waiting: task Task-1 waits: Wait {MARKUP_ESCAPED}").as_str()]
+    );
+}
+
+#[test]
+fn wfst_ar_00047_identifiers_and_structure_are_not_escaped() {
+    // Identifiers hold none of the escaped characters, so only free text changes.
+    let text = report::write(&plain_plan());
+    assert!(text.contains("- Story-1: planned, increment Inc-1"));
+    assert!(text.starts_with("# Plan Status\n"));
+}
+
+fn plain_plan() -> Plan {
+    let mut plan = Plan::default();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
+        .unwrap();
+    add_story(&mut plan, "Story-1", "Inc-1");
+    add_task(&mut plan, "Task-1", "Story-1", "Inc-1", &[]);
+    plan
 }

@@ -33,8 +33,8 @@ Current status:
 
 - Built: task state changes, story and increment state, story acceptance, requirement coverage, product owner answers and questions, plan order, the next work answer, and gate lines.
 - Built as a library: the state file `docs/PLAN_STATE.txt` and the status report `docs/PLAN_STATUS.md`.
-- Not built yet: request IDs and the commands of the binary, so nothing writes the files from the command line yet.
-- The binary refuses every command until the command line work item is done.
+- Built: the `planstatemachine` command line, with request IDs and HTTP-style exit status.
+- Not built yet: security findings, migration of an existing plan, and the guard hooks and agent prompt changes that let the agents use the tool.
 
 #### Repository map
 
@@ -57,7 +57,7 @@ Current status:
 
 ### Toolchain prerequisites setup
 
-- Install Rust 1.85 or later, which supports edition 2024, with `rustup`.
+- Install Rust 1.89 or later with `rustup`; edition 2024 needs 1.85, and the directory lock of DD-008 needs 1.89.
 - Install the `rustfmt` and `clippy` components: `rustup component add rustfmt clippy`.
 - The crate has no dependencies, so the build needs no network access after the toolchain install.
 
@@ -78,8 +78,10 @@ A change is ready for review when all four pass without warnings.
 - Integration tests in `tests/` use the public library API only.
 - Each integration test name starts with the requirement ID it verifies, for example `wfst_fr_00022_refuses_new_dependency_on_retired_task`.
 - The tests need no network and no environment variables.
-- Only `tests/persistence.rs` uses files: each test works in a fresh directory under the system temporary directory and removes it at the end.
+- `tests/persistence.rs` and the `tests/command_*.rs` files use files: each test works in a fresh directory under the system temporary directory and removes it at the end.
   - One test starts the test binary again as a child process that holds the lock, then kills it, WFST-AR-00027.
+  - The command line tests share helpers in `tests/cli_support/mod.rs`, and `tests/command_binary.rs` runs the built `planstatemachine` binary.
+  - Some tests call `mkfifo` and `date`, because the standard library offers neither.
 - A test marked `ignore` proves an open defect; run it with `cargo test -- --ignored`, and remove the marker when the defect is fixed.
 
 ## Design decisions
@@ -108,10 +110,33 @@ The gate lines come from `next::gate_lines`, which compares the plan before and 
 
 ### How to run the command line
 
-Run `cargo run --bin planstatemachine -- next`.
+Every command names the application with `--app`.
+A command that changes the state also needs a request ID with `--request`; repeating the same command with the same request ID changes nothing and prints the first output again.
+The full command and flag list is DD-011 in [DESIGN.md](docs/DESIGN.md).
 
-The binary prints that the command is not implemented yet and exits with status 2.
-Status 2 is the exit status for every refused command.
+Try a small plan in a scratch application:
+
+```bash
+APP=$(mktemp -d)
+mkdir "$APP"/docs
+cargo build
+cd target/debug
+./planstatemachine story add --id Story-1 --increment MVP --request r1 --app "$APP"
+./planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when AC-1 --request r2 --app "$APP"
+./planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request r3 --app "$APP"
+./planstatemachine next --app "$APP"
+```
+
+The last command prints `Hand off to developer: Task-1`.
+Read `$APP/docs/PLAN_STATUS.md` for the full status report.
+
+Each output item is one `key: value` line; fields of one item are separated by tabs.
+The exit status follows the HTTP status class:
+
+- `0`: done.
+- `2`: the state was saved, but the status report was not updated; standard error starts with `202 Accepted:`.
+- `4`: refused, with the state unchanged; standard error starts with the status, for example `409 Conflict:`.
+- `5`: system error; standard error starts with `500 Internal Server Error:`.
 
 ### How to run the tests of one requirement
 
@@ -130,5 +155,5 @@ The walkthrough example prints the messages directly.
 ## Development troubleshooting
 
 - `edition 2024 is unstable` or `feature edition2024 is required`: the toolchain is older than Rust 1.85; run `rustup update`.
+- `use of unstable library feature` for `File::lock`: the toolchain is older than Rust 1.89; run `rustup update`.
 - `cargo clippy` fails with a dead code error after you remove a test: delete the test helper that only the removed test used.
-- `planstatemachine: command '...' is not implemented yet`: expected, see [How to run the command line](#how-to-run-the-command-line).

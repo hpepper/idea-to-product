@@ -64,6 +64,8 @@ pub enum Refusal {
         actual: ItemKey,
     },
     ApprovalMarkerNotPlan(ItemKey),
+    QuestionWithoutOptions(QuestionId),
+    DefaultNotAnOption(QuestionId),
     StoryNotActive {
         story: StoryId,
         placement: StoryPlacement,
@@ -181,6 +183,12 @@ impl fmt::Display for Refusal {
                 f,
                 "question {question} is about {expected}, but the answer is about {actual}"
             ),
+            Self::QuestionWithoutOptions(id) => {
+                write!(f, "question {id} needs at least one option")
+            }
+            Self::DefaultNotAnOption(id) => {
+                write!(f, "the default of question {id} is not one of its options")
+            }
             Self::ApprovalMarkerNotPlan(key) => write!(
                 f,
                 "an answer about {key} cannot approve the plan; the approval needs item key plan"
@@ -255,7 +263,7 @@ const SHOWN_VALUE_MAX_CHARS: usize = 64;
 
 /// Escapes a refused caller value and cuts it to `SHOWN_VALUE_MAX_CHARS` characters,
 /// so a hostile or huge argument cannot flood or corrupt standard error,
-/// WFST-AR-00035 and WFST-AR-00036.
+/// WFST-AR-00035 and WFST-AR-00071.
 pub fn shown(value: &str) -> String {
     let mut chars = value.chars();
     let head: String = chars.by_ref().take(SHOWN_VALUE_MAX_CHARS).collect();

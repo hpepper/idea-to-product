@@ -9,7 +9,10 @@
 //! Records follow the order the items were added, so that a reload keeps plan order:
 //! increments, requirements, stories, tasks, questions, answers.
 //! Every value is checked again when the file is read,
-//! so a hand-edited file cannot hold a value that a command would refuse.
+//! and every structure a command cannot build is refused,
+//! WFST-AR-00019, WFST-AR-00041, and WFST-AR-00048.
+//! A state the commands can reach over time stays valid,
+//! for example a replacement requirement that was itself superseded later.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -17,8 +20,8 @@ use std::str::FromStr;
 
 use crate::id::{AnswerText, CriterionId, PLAN_KEY, RequirementId, StoryId, TaskId, Text};
 use crate::model::{
-    Acceptance, Answer, ChangedFile, Question, Requirement, RequirementStatus, Story,
-    StoryPlacement, Task, TaskKind, TaskState,
+    Acceptance, Answer, ChangedFile, Question, RequestRecord, Requirement, RequirementStatus,
+    Story, StoryPlacement, Task, TaskKind, TaskState,
 };
 use crate::plan::{Plan, PlanParts};
 
@@ -197,6 +200,16 @@ pub fn write(plan: &Plan) -> String {
             ],
         ));
     }
+    for request in &parts.requests {
+        text.push_str(&record(
+            "request",
+            &[
+                ("id", escape(request.id.as_str())),
+                ("command", list(&request.command)),
+                ("output", escape(&request.output)),
+            ],
+        ));
+    }
     text
 }
 
@@ -345,6 +358,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
         "task",
         "question",
         "answer",
+        "request",
     ];
     let mut last_rank = 0;
     for (index, raw_line) in lines {
@@ -484,6 +498,26 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                 });
                 lines_of.questions.push(line);
             }
+            "request" => {
+                let f = Fields::parse(line, &fields, &["id", "command", "output"])?;
+                let command = unescape_items(f.raw("command"), line, "command")?;
+                let [output] =
+                    <[String; 1]>::try_from(unescape_items(f.raw("output"), line, "output")?)
+                        .map_err(|_| error(line, "field output holds more than one value"))?;
+                for value in command.iter().chain([&output]) {
+                    crate::id::check_logged(value)
+                        .map_err(|problem| error(line, format!("request log: {problem}")))?;
+                }
+                if command.iter().any(String::is_empty) {
+                    return Err(error(line, "field command holds an empty argument"));
+                }
+                parts.requests.push(RequestRecord {
+                    id: f.one("id")?,
+                    command,
+                    output,
+                });
+                lines_of.requests.push(line);
+            }
             _ => {
                 let f = Fields::parse(
                     line,
@@ -514,7 +548,8 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
     check(&parts, &lines_of)?;
     let plan = Plan::from_checked_parts(parts);
     // Only the form the tool writes is accepted,
-    // so that a load and a save without a change keep the file byte-identical, WFST-AR-00040.
+    // so that a load and a save without a change keep the file byte-identical,
+    // WFST-AR-00040.
     let canonical = write(&plan);
     if canonical != text {
         let line = canonical
@@ -542,6 +577,7 @@ struct Lines {
     tasks: Vec<usize>,
     questions: Vec<usize>,
     answers: Vec<usize>,
+    requests: Vec<usize>,
 }
 
 fn duplicate_in<T: PartialEq>(items: &[T]) -> bool {
@@ -549,6 +585,26 @@ fn duplicate_in<T: PartialEq>(items: &[T]) -> bool {
         .iter()
         .enumerate()
         .any(|(index, item)| items[..index].contains(item))
+}
+
+/// Returns the first node, in file order, that lies on a dependency cycle.
+/// `edges[node]` lists the nodes that `node` depends on.
+fn first_in_cycle(edges: &[Vec<usize>]) -> Option<usize> {
+    // A node is on a cycle exactly when it can reach itself.
+    (0..edges.len()).find(|&start| {
+        let mut seen = vec![false; edges.len()];
+        let mut stack: Vec<usize> = edges[start].clone();
+        while let Some(node) = stack.pop() {
+            if node == start {
+                return true;
+            }
+            if !seen[node] {
+                seen[node] = true;
+                stack.extend(&edges[node]);
+            }
+        }
+        false
+    })
 }
 
 /// Checks that the parts describe a plan the commands could have built.
@@ -704,6 +760,52 @@ fn check(parts: &PlanParts, lines: &Lines) -> Result<(), FormatError> {
             return Err(error(
                 *line,
                 "a wait reason is required exactly when the task is waiting",
+            ));
+        }
+    }
+
+    // Commands can only depend on items that already exist, so they never build a cycle;
+    // a cycle in the file would leave its tasks or stories waiting forever,
+    // WFST-AR-00048.
+    let story_dependencies: Vec<Vec<usize>> = parts
+        .stories
+        .iter()
+        .map(|item| {
+            item.depends_on
+                .iter()
+                .filter_map(|dep| parts.stories.iter().position(|story| &story.id == dep))
+                .collect()
+        })
+        .collect();
+    if let Some(index) = first_in_cycle(&story_dependencies) {
+        return Err(error(
+            lines.stories[index],
+            "the story is part of a dependency cycle",
+        ));
+    }
+    let task_dependencies: Vec<Vec<usize>> = parts
+        .tasks
+        .iter()
+        .map(|item| {
+            item.depends_on
+                .iter()
+                .filter_map(|dep| parts.tasks.iter().position(|task| &task.id == dep))
+                .collect()
+        })
+        .collect();
+    if let Some(index) = first_in_cycle(&task_dependencies) {
+        return Err(error(
+            lines.tasks[index],
+            "the task is part of a dependency cycle",
+        ));
+    }
+
+    let mut request_ids: HashSet<&str> = HashSet::new();
+    for (request, line) in parts.requests.iter().zip(&lines.requests) {
+        if !request_ids.insert(request.id.as_str()) {
+            return Err(error(
+                *line,
+                format!("request ID {} appears twice", request.id),
             ));
         }
     }

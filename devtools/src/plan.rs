@@ -4,11 +4,12 @@
 //! A refused operation therefore leaves the plan unchanged, as WFST-AR-00013 requires.
 
 use crate::id::{
-    CriterionId, IncrementId, ItemKey, PLAN_KEY, QuestionId, RequirementId, StoryId, TaskId, Text,
+    CriterionId, IncrementId, ItemKey, PLAN_KEY, QuestionId, RequestId, RequirementId, StoryId,
+    TaskId, Text,
 };
 use crate::model::{
-    Acceptance, AcceptanceResult, Answer, Question, Requirement, RequirementStatus, Story,
-    StoryPlacement, StoryState, Task, TaskKind, TaskState,
+    Acceptance, AcceptanceResult, Answer, ChangedFile, Question, RequestRecord, Requirement,
+    RequirementStatus, Story, StoryPlacement, StoryState, Task, TaskKind, TaskState,
 };
 use crate::refusal::Refusal;
 
@@ -56,6 +57,7 @@ pub struct Plan {
     increment_order: Vec<IncrementId>,
     questions: Vec<Question>,
     answers: Vec<Answer>,
+    requests: Vec<RequestRecord>,
 }
 
 /// Every stored part of a plan, each list in the order its items were added.
@@ -68,6 +70,7 @@ pub struct PlanParts {
     pub tasks: Vec<Task>,
     pub questions: Vec<Question>,
     pub answers: Vec<Answer>,
+    pub requests: Vec<RequestRecord>,
 }
 
 impl Plan {
@@ -80,6 +83,7 @@ impl Plan {
             tasks: self.tasks.clone(),
             questions: self.questions.clone(),
             answers: self.answers.clone(),
+            requests: self.requests.clone(),
         }
     }
 
@@ -98,7 +102,19 @@ impl Plan {
             increment_order: parts.increment_order,
             questions: parts.questions,
             answers: parts.answers,
+            requests: parts.requests,
         }
+    }
+
+    /// The applied request with this ID, if any.
+    pub fn request(&self, id: &RequestId) -> Option<&RequestRecord> {
+        self.requests.iter().find(|request| &request.id == id)
+    }
+
+    /// Records an applied request.
+    /// The caller has checked that the ID is new, WFST-FR-00003 and WFST-FR-00004.
+    pub fn record_request(&mut self, request: RequestRecord) {
+        self.requests.push(request);
     }
 
     pub fn is_approved(&self) -> bool {
@@ -162,6 +178,12 @@ impl Plan {
                 .any(|answer| answer.question_id.as_ref() == Some(&new.id));
         if used {
             return Err(Refusal::DuplicateQuestion(new.id));
+        }
+        if new.options.is_empty() {
+            return Err(Refusal::QuestionWithoutOptions(new.id));
+        }
+        if !new.options.contains(&new.default) {
+            return Err(Refusal::DefaultNotAnOption(new.id));
         }
         self.questions.push(Question {
             id: new.id,
@@ -641,6 +663,36 @@ impl Plan {
         for task in &to_retire {
             self.retire_task_unchecked(task);
         }
+    }
+
+    /// Records the work of a task: each changed file with its one-line summary,
+    /// replacing the summary of a path already listed,
+    /// and, when given, the open findings, which replace the earlier list, WFST-FR-00009.
+    pub fn record_task_work(
+        &mut self,
+        id: &TaskId,
+        changed_files: Vec<ChangedFile>,
+        open_findings: Option<Vec<Text>>,
+    ) -> Result<(), Refusal> {
+        let task = self
+            .tasks
+            .iter_mut()
+            .find(|task| &task.id == id)
+            .ok_or_else(|| Refusal::UnknownTask(id.clone()))?;
+        for file in changed_files {
+            match task
+                .changed_files
+                .iter_mut()
+                .find(|known| known.path == file.path)
+            {
+                Some(known) => known.summary = file.summary,
+                None => task.changed_files.push(file),
+            }
+        }
+        if let Some(findings) = open_findings {
+            task.open_findings = findings;
+        }
+        Ok(())
     }
 
     /// Retires a task and removes it from every dependency list, WFST-FR-00018.

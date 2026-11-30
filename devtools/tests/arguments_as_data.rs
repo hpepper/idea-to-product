@@ -1,4 +1,5 @@
-//! WFST-AR-00031 and WFST-AR-00033 to WFST-AR-00036: arguments are validated data.
+//! WFST-AR-00031, WFST-AR-00033 to WFST-AR-00035, and WFST-AR-00071:
+//! arguments are validated data.
 //!
 //! WFST-AR-00031: no argument is passed to a shell or interpreter.
 //! The identifier and text types of DD-006 are the boundary every argument passes.
@@ -162,7 +163,7 @@ fn wfst_ar_00035_refusal_message_escapes_the_value() {
 }
 
 #[test]
-fn wfst_ar_00036_refusal_message_shows_at_most_64_characters() {
+fn wfst_ar_00071_refusal_message_shows_at_most_64_characters() {
     let head = format!("!{}", "y".repeat(63));
     for refusal in refusals_repeating(&head) {
         assert!(refusal.to_string().contains(&head), "{refusal}");
@@ -178,7 +179,7 @@ fn wfst_ar_00036_refusal_message_shows_at_most_64_characters() {
 
 /// The cut counts characters of the value, not bytes of the escaped form.
 #[test]
-fn wfst_ar_00036_cut_counts_characters_before_escaping() {
+fn wfst_ar_00071_cut_counts_characters_before_escaping() {
     let value = format!("{}{}", "\u{1b}".repeat(64), "q");
     let message = value.parse::<TaskKind>().unwrap_err().to_string();
     assert_eq!(message.matches(r"\u{1b}").count(), 64, "{message}");

@@ -1,0 +1,248 @@
+//! Shared helpers of the command line tests.
+//!
+//! Each test binary uses only some helpers, so unused ones must not fail the build.
+#![allow(dead_code)]
+
+use std::cell::Cell;
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use devtools::cli::{Outcome, run};
+use devtools::files::{REPORT_FILE, STATE_FILE};
+use devtools::plan::Plan;
+use devtools::{report, store};
+
+/// The fixed date that the in-process tests pass as today.
+pub const TODAY: &str = "2026-11-30";
+
+/// A fresh application directory with `docs`, under the system temporary directory.
+/// The name holds the process ID and the test name; the directory is removed on drop.
+pub struct App {
+    pub root: PathBuf,
+    requests: Cell<u32>,
+}
+
+impl App {
+    pub fn new(test: &str) -> Self {
+        let app = Self::bare(test);
+        fs::create_dir_all(app.docs()).unwrap();
+        app
+    }
+
+    /// The test directory without an application directory.
+    pub fn bare(test: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("devtools-cli-{}-{test}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        Self {
+            root,
+            requests: Cell::new(0),
+        }
+    }
+
+    pub fn path(&self) -> PathBuf {
+        self.root.join("app")
+    }
+
+    pub fn docs(&self) -> PathBuf {
+        self.path().join("docs")
+    }
+
+    pub fn state(&self) -> PathBuf {
+        self.docs().join(STATE_FILE)
+    }
+
+    pub fn report(&self) -> PathBuf {
+        self.docs().join(REPORT_FILE)
+    }
+
+    pub fn app_arg(&self) -> String {
+        self.path().display().to_string()
+    }
+
+    /// Runs a command with `--app` appended.
+    pub fn run(&self, args: &[&str]) -> Outcome {
+        let mut all: Vec<OsString> = args.iter().map(OsString::from).collect();
+        all.push("--app".into());
+        all.push(self.path().into_os_string());
+        run(&all, TODAY)
+    }
+
+    /// Runs a command that must be accepted, and returns its standard output.
+    pub fn ok(&self, args: &[&str]) -> String {
+        let outcome = self.run(args);
+        assert_eq!(outcome.exit, 0, "{args:?} failed: {}", outcome.stderr);
+        assert!(outcome.stderr.is_empty(), "{}", outcome.stderr);
+        outcome.stdout
+    }
+
+    /// Runs a command that must be refused with exit status 4 and the given status code,
+    /// and checks that the refusal changed neither file.
+    pub fn refused(&self, args: &[&str], status: u16) -> Outcome {
+        let state = fs::read(self.state()).ok();
+        let report_text = fs::read(self.report()).ok();
+        let outcome = self.run(args);
+        assert_refusal(&outcome, status, args);
+        assert_eq!(
+            fs::read(self.state()).ok(),
+            state,
+            "state changed by {args:?}"
+        );
+        assert_eq!(
+            fs::read(self.report()).ok(),
+            report_text,
+            "report changed by {args:?}"
+        );
+        outcome
+    }
+
+    pub fn state_text(&self) -> String {
+        fs::read_to_string(self.state()).unwrap()
+    }
+
+    pub fn plan(&self) -> Plan {
+        store::read(&self.state_text()).unwrap()
+    }
+
+    /// Asserts that the status report matches the saved state, WFST-AR-00014.
+    pub fn assert_report_current(&self) {
+        let expected = report::write(&self.plan());
+        assert_eq!(fs::read_to_string(self.report()).unwrap(), expected);
+    }
+
+    /// Every entry below the test directory, relative and sorted.
+    pub fn tree(&self) -> Vec<String> {
+        tree(&self.root)
+    }
+}
+
+impl Drop for App {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+pub fn tree(dir: &Path) -> Vec<String> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries {
+            let path = entry.unwrap().path();
+            out.push(path.strip_prefix(base).unwrap().display().to_string());
+            if fs::symlink_metadata(&path).unwrap().is_dir() {
+                walk(base, &path, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, &mut out);
+    out.sort();
+    out
+}
+
+/// The reason phrase of each status code of WFST-AR-00051.
+pub fn reason_phrase(status: u16) -> &'static str {
+    match status {
+        202 => "Accepted",
+        400 => "Bad Request",
+        403 => "Forbidden",
+        404 => "Not Found",
+        409 => "Conflict",
+        422 => "Unprocessable Content",
+        500 => "Internal Server Error",
+        other => panic!("no reason phrase for {other}"),
+    }
+}
+
+/// Checks a refusal: exit status 4, nothing on standard output,
+/// and a first line of standard error with the status code, its phrase, and a reason,
+/// WFST-AR-00004, WFST-AR-00008, WFST-AR-00050, and WFST-AR-00051.
+pub fn assert_refusal(outcome: &Outcome, status: u16, context: impl std::fmt::Debug) {
+    let expected_exit = if status >= 500 { 5 } else { 4 };
+    let prefix = format!("{status} {}: ", reason_phrase(status));
+    assert!(
+        outcome.stderr.starts_with(&prefix),
+        "{context:?}: expected '{prefix}', got {:?}",
+        outcome.stderr
+    );
+    assert_eq!(
+        outcome.exit, expected_exit,
+        "{context:?}: {}",
+        outcome.stderr
+    );
+    assert!(outcome.stdout.is_empty(), "{context:?}: {}", outcome.stdout);
+    let first = outcome.stderr.lines().next().unwrap_or_default();
+    assert!(first.len() > prefix.len(), "{context:?}: no reason given");
+    assert!(outcome.stderr.ends_with('\n'));
+}
+
+/// Adds Req-1 (approved), Story-1 in Inc-1, and Task-1, and records the plan approval.
+pub fn approved_plan(app: &App) {
+    app.ok(&[
+        "req",
+        "status",
+        "--id",
+        "Req-1",
+        "--status",
+        "approved",
+        "--request",
+        "Setup-1",
+    ]);
+    app.ok(&[
+        "story",
+        "add",
+        "--id",
+        "Story-1",
+        "--increment",
+        "Inc-1",
+        "--request",
+        "Setup-2",
+    ]);
+    app.ok(&[
+        "task",
+        "add",
+        "--id",
+        "Task-1",
+        "--story",
+        "Story-1",
+        "--kind",
+        "story",
+        "--increment",
+        "Inc-1",
+        "--done-when",
+        "AC-1",
+        "--covers",
+        "Req-1",
+        "--request",
+        "Setup-3",
+    ]);
+    app.ok(&[
+        "answer",
+        "record",
+        "--item",
+        "plan",
+        "--agent",
+        "orchestrator",
+        "--question",
+        "Approve the plan?",
+        "--answer",
+        "Yes.",
+        "--approves-plan",
+        "--request",
+        "Setup-4",
+    ]);
+}
+
+impl App {
+    /// Runs a state-changing command that must be accepted, with a new request ID.
+    pub fn change(&self, args: &[&str]) -> String {
+        let next = self.requests.get() + 1;
+        self.requests.set(next);
+        let request = format!("Auto-{next}");
+        let mut all = args.to_vec();
+        all.extend(["--request", request.as_str()]);
+        self.ok(&all)
+    }
+}

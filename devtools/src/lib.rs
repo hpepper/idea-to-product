@@ -3,6 +3,7 @@
 //! Requirements: `devtools/docs/REQUIREMENTS.md`.
 //! Design decisions: `devtools/docs/DESIGN.md`.
 
+pub mod cli;
 pub mod derive;
 pub mod files;
 pub mod id;

@@ -8,7 +8,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::id::{
-    AnswerText, CriterionId, IncrementId, ItemKey, QuestionId, RequirementId, StoryId, TaskId, Text,
+    AnswerText, CriterionId, IncrementId, ItemKey, QuestionId, RequestId, RequirementId, StoryId,
+    TaskId, Text,
 };
 use crate::refusal::Refusal;
 
@@ -294,6 +295,19 @@ pub struct Answer {
     /// The approval marker of WFST-FR-00126:
     /// the answer text alone cannot tell the tool whether it approves the plan.
     pub approves_plan: bool,
+}
+
+/// An applied state-changing command,
+/// kept so that a repeated request changes nothing and returns the first output,
+/// WFST-AR-00049, WFST-FR-00003, WFST-FR-00004, and DD-003.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequestRecord {
+    pub id: RequestId,
+    /// The normalized command: the command words, then every flag in the order given,
+    /// without `--app` and its value.
+    pub command: Vec<String>,
+    /// The standard output of the first run.
+    pub output: String,
 }
 
 #[cfg(test)]
