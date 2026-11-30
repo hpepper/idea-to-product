@@ -65,6 +65,14 @@ pub enum Refusal {
     },
     ApprovalMarkerNotPlan(ItemKey),
     QuestionWithoutOptions(QuestionId),
+    TaskNotUpdatable {
+        task: TaskId,
+        state: TaskState,
+    },
+    DependencyCycle {
+        task: TaskId,
+        dependency: TaskId,
+    },
     DefaultNotAnOption(QuestionId),
     StoryNotActive {
         story: StoryId,
@@ -182,6 +190,16 @@ impl fmt::Display for Refusal {
             } => write!(
                 f,
                 "question {question} is about {expected}, but the answer is about {actual}"
+            ),
+            Self::TaskNotUpdatable { task, state } => {
+                write!(f, "task {task} is {state} and can no longer be updated")
+            }
+            Self::DependencyCycle { task, dependency } if task == dependency => {
+                write!(f, "task {task} cannot depend on itself")
+            }
+            Self::DependencyCycle { task, dependency } => write!(
+                f,
+                "task {task} cannot depend on {dependency}, which already depends on {task}"
             ),
             Self::QuestionWithoutOptions(id) => {
                 write!(f, "question {id} needs at least one option")

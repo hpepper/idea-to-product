@@ -10,7 +10,7 @@
 //! Design: DD-001, DD-007, DD-008, and DD-009 in `devtools/docs/DESIGN.md`.
 //! Each test name starts with the requirement ID it verifies,
 //! except the child process helper of the WFST-AR-00027 test.
-//! Tests named after a fixed defect, DEF-1 to DEF-3, stay as regression tests.
+//! Tests named after a fixed defect, Defect-1 to Defect-3, stay as regression tests.
 //! All data is synthetic.
 //! File system tests work only inside a fresh directory under `std::env::temp_dir()`,
 //! which each test removes at the end.
@@ -68,7 +68,7 @@ fn add_task(
         kind: TaskKind::Story,
         increment: id(increment),
         depends_on: depends_on.iter().map(|value| id(value)).collect(),
-        definition_of_done: vec![id("AC-1"), id("AC-2")],
+        definition_of_done: vec![id("Criterion-1"), id("Criterion-2")],
         covers: covers.iter().map(|value| id(value)).collect(),
     })
     .unwrap();
@@ -228,7 +228,7 @@ fn base_lines() -> Vec<String> {
             "kind=story",
             "increment=Inc-1",
             "depends=",
-            "done-when=AC-1,AC-2",
+            "done-when=Criterion-1,Criterion-2",
             "covers=Req-1",
             "state=done",
             "wait=",
@@ -243,7 +243,7 @@ fn base_lines() -> Vec<String> {
             "kind=defect",
             "increment=Inc-2",
             "depends=Task-1",
-            "done-when=AC-3",
+            "done-when=Criterion-3",
             "covers=Req-2",
             "state=waiting",
             r"wait=Blocked by Q-1\, see notes",
@@ -674,7 +674,7 @@ fn wfst_ar_00013_refused_save_on_linked_state_file_changes_nothing() {
     assert!(!dir.report().exists());
 }
 
-/// Regression test for DEF-1:
+/// Regression test for Defect-1:
 /// a refusal for a linked status report must leave the state file unchanged.
 #[test]
 fn wfst_ar_00013_wfst_ar_00039_linked_report_refuses_save_before_state_changes() {
@@ -1142,7 +1142,11 @@ fn wfst_ar_00041_same_id_twice_in_one_list_is_refused() {
         "twice",
     );
     assert_refused(&base_with_field(10, "covers", "Req-1,Req-1"), 10, "twice");
-    assert_refused(&base_with_field(10, "done-when", "AC-1,AC-1"), 10, "twice");
+    assert_refused(
+        &base_with_field(10, "done-when", "Criterion-1,Criterion-1"),
+        10,
+        "twice",
+    );
 }
 
 #[test]
@@ -1561,7 +1565,7 @@ fn wfst_ar_00039_linked_report_is_refused_on_save_without_writing_outside() {
     assert!(fs::symlink_metadata(dir.report()).unwrap().is_symlink());
 }
 
-/// Regression test for DEF-2: a read refuses a linked status report.
+/// Regression test for Defect-2: a read refuses a linked status report.
 #[test]
 fn wfst_ar_00039_linked_report_is_refused_for_reading() {
     let dir = TestDir::with_docs("ar39_report_read");
@@ -1610,7 +1614,7 @@ fn wfst_ar_00040_load_and_save_without_change_keeps_file_bytes() {
     assert_eq!(read(&dir.state()), base_text());
 }
 
-/// Regression test for DEF-3:
+/// Regression test for Defect-3:
 /// a state file the reader accepts writes back byte-identical, or the reader refuses it.
 #[test]
 fn wfst_ar_00040_every_accepted_file_writes_back_byte_identical() {
@@ -1907,7 +1911,7 @@ fn wfst_ar_00046_linked_state_file_wins_over_its_broken_target() {
     );
 }
 
-// B-1: both temporary files are staged before the first rename.
+// Blocker-1: both temporary files are staged before the first rename.
 
 #[test]
 fn wfst_ar_00012_wfst_ar_00013_report_staging_failure_keeps_old_state_file() {
@@ -1935,7 +1939,7 @@ fn wfst_ar_00012_wfst_ar_00013_report_staging_failure_keeps_old_state_file() {
     );
 }
 
-// M-1: a docs directory replaced after the workspace opened.
+// Major-1: a docs directory replaced after the workspace opened.
 
 #[test]
 fn wfst_ar_00030_replaced_docs_directory_is_refused_and_nothing_written() {
@@ -1962,7 +1966,7 @@ fn wfst_ar_00030_replaced_docs_directory_is_refused_and_nothing_written() {
     assert_eq!(read(&moved.join(STATE_FILE)), old_state);
 }
 
-// M-3: a path that exists but is not a regular file.
+// Major-3: a path that exists but is not a regular file.
 
 fn make_fifo(path: &Path) {
     // The standard library has no API to create a FIFO.
@@ -2013,7 +2017,7 @@ fn wfst_ar_00030_directory_at_state_file_path_is_refused() {
     assert_not_regular_without_blocking(dir.app(), dir.state());
 }
 
-// m-1: a state file that is not valid UTF-8.
+// Minor-1: a state file that is not valid UTF-8.
 
 #[test]
 fn wfst_ar_00023_invalid_utf8_names_its_line() {
@@ -2039,7 +2043,7 @@ fn wfst_ar_00023_invalid_utf8_names_its_line() {
     }
 }
 
-// n-3: the replaced files keep their permissions.
+// Nit-3: the replaced files keep their permissions.
 
 #[test]
 fn wfst_ar_00030_save_keeps_file_permissions() {
@@ -2069,7 +2073,7 @@ fn third_task(depends: &str) -> String {
         "kind=story",
         "increment=Inc-1",
         &format!("depends={depends}"),
-        "done-when=AC-1",
+        "done-when=Criterion-1",
         "covers=",
         "state=planned",
         "wait=",

@@ -50,7 +50,6 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00011 | Line-based diff shows each changed item | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00012 | Interrupted write leaves old or new state | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00014 | Status report regenerated after every change | [Persistence](REQUIREMENTS.md#persistence) |
-| WFST-AR-00020 | Every scenario has a passing automated test | [Build and quality](REQUIREMENTS.md#build-and-quality) |
 | WFST-AR-00026 | State-changing commands on one application run one after the other | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00027 | An ended process does not block the next command | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00028 | Items stored in the order recorded | [Persistence](REQUIREMENTS.md#persistence) |
@@ -67,6 +66,7 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00054 | Every value is a named flag | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00071 | Refused value that is not a path cut to 64 characters | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00072 | Paths shown in full in refusal messages | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00081 | Every scenario with a tool command has a passing automated test | [Build and quality](REQUIREMENTS.md#build-and-quality) |
 | WFST-FR-00003 | Repeated request ID with the same command changes nothing | [Restart safety](REQUIREMENTS.md#restart-safety) |
 | WFST-FR-00021 | Criteria and clauses referred to by stable IDs | [Task state](REQUIREMENTS.md#task-state) |
 
@@ -267,7 +267,7 @@ Every rule needs a unit test, and every scenario needs an automated test.
 ### DD-005 Drivers
 
 - WFST-AR-00001
-- WFST-AR-00020
+- WFST-AR-00081
 
 ### DD-005 Options
 
@@ -548,6 +548,7 @@ A flag marked with `*` is a list and may repeat.
 | `story show` | `--id` | None |
 | `task add` | `--id`, `--story`, `--kind`, `--increment` | `--depends`*, `--done-when`*, `--covers`* |
 | `task show` | `--id` | None |
+| `task update` | `--id`, and at least one other flag, WFST-FR-00147 | `--depends`*, `--done-when`*, `--covers`*, `--clear-depends`, `--clear-done-when`, `--clear-covers`, `--changed-file`*, `--summary`*, `--finding`*, `--clear-findings` |
 | `task state` | `--id`, `--to` | `--reason`, `--changed-file`*, `--summary`*, `--finding`*, `--clear-findings` |
 | `version` | None, and no `--app` | None |
 
@@ -558,12 +559,15 @@ One flag name per field keeps the command readable in a request log and in an ag
 ### DD-011 Consequences
 
 - A missing `--increment` on `story bring-back` is refused under WFST-FR-00086 as a missing required flag.
-- `--approves-plan` and `--clear-findings` take no value.
+- `--approves-plan` and the `--clear-` switches take no value.
+- An empty list is given by a `--clear-<list>` switch, because a repeated flag cannot express an empty list: `--clear-findings` on `task state`, and `--clear-depends`, `--clear-done-when`, and `--clear-covers` on `task update`.
+  - A switch together with a value of the same list is refused with `400 Bad Request`, WFST-FR-00142 and WFST-FR-00146.
+- `task update` changes only the lists it names; a move back to planned is a separate `task state` command, WFST-FR-00151.
+- `task update` records task work, changed files with summaries and open findings, with the rules of `task state`, so a task that stays in progress can record tester defects, WFST-FR-00152.
 - `help` and `version` take no flag; `--help`, `-h`, and `--version` given alone stand for the command, WFST-AR-00075 to WFST-AR-00079.
 - `version` writes `Version: <crate version>`; `help` writes plain text for people, WFST-AR-00062.
 - `help <command words>` writes only the usage line of that command, without the general usage line, WFST-AR-00077.
 - The help text is generated from `command_flags`, the table the parser uses, so the help cannot drift from the commands, WFST-AR-00080.
-- `--clear-findings` together with `--finding` is refused with `400 Bad Request`, WFST-FR-00142.
 - `--changed-file`, `--summary`, and `--finding` are accepted on every target state of `task state`, so one rule covers every transition.
 - Output lines, with fields separated by tab characters; text holds no tab, WFST-AR-00034, so each line stays unambiguous:
   - A question: `Question: <ID or none>`, then `item: `, then `failed-passes: ` for the failed acceptance question only, then `text: `, a repeated `option: `, and `default: `.

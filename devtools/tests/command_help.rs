@@ -27,7 +27,7 @@ fn accepted(args: &[&str]) -> String {
     outcome.stdout
 }
 
-/// The 17 commands of WFST-AR-00059 and WFST-AR-00060.
+/// The 18 commands of WFST-AR-00059 and WFST-AR-00060.
 const READ_COMMANDS: [&str; 6] = [
     "next",
     "report",
@@ -36,13 +36,14 @@ const READ_COMMANDS: [&str; 6] = [
     "answer find",
     "question list",
 ];
-const CHANGE_COMMANDS: [&str; 11] = [
+const CHANGE_COMMANDS: [&str; 12] = [
     "story add",
     "story defer",
     "story retire",
     "story bring-back",
     "story reopen",
     "task add",
+    "task update",
     "task state",
     "acceptance record",
     "question add",
@@ -56,7 +57,7 @@ fn help_lines() -> Vec<String> {
         .lines()
         .filter_map(|line| line.strip_prefix("  planstatemachine "))
         // The flag forms `--help`, `-h`, and `--version` are checked on their own,
-        // by the CLI-6 regression test.
+        // by the Defect-9 regression test.
         .filter(|line| !line.starts_with('-'))
         .map(str::to_owned)
         .collect()
@@ -168,7 +169,7 @@ fn wfst_ar_00077_help_for_each_command_writes_its_usage_only() {
     }
 }
 
-/// Regression test for CLI-5:
+/// Regression test for Defect-8:
 /// `help help` and `help version` write the usage of those commands.
 #[test]
 fn wfst_ar_00077_help_for_help_and_version_writes_their_usage() {
@@ -311,8 +312,8 @@ fn unknown_to_parser(outcome: &Outcome) -> bool {
 fn wfst_ar_00080_every_help_line_is_accepted_by_the_parser() {
     let app = App::new("help_lines_accepted");
     let lines = help_lines();
-    // 17 commands, plus `help` and `version`.
-    assert_eq!(lines.len(), 19, "{lines:#?}");
+    // 18 commands, plus `help` and `version`.
+    assert_eq!(lines.len(), 20, "{lines:#?}");
     for (index, line) in lines.iter().enumerate() {
         let words = words_of(line);
         if words.starts_with("help") || words == "version" {
@@ -415,7 +416,14 @@ fn wfst_ar_00080_each_command_accepts_exactly_its_listed_flags() {
                 args.extend(["--request".to_owned(), "Request-1".to_owned()]);
             }
             args.push(format!("--{flag}"));
-            if !matches!(flag.as_str(), "approves-plan" | "clear-findings") {
+            if !matches!(
+                flag.as_str(),
+                "approves-plan"
+                    | "clear-findings"
+                    | "clear-depends"
+                    | "clear-done-when"
+                    | "clear-covers"
+            ) {
                 args.push("Probe-1".to_owned());
             }
             let outcome = run_words(&args.iter().map(String::as_str).collect::<Vec<_>>());
@@ -431,7 +439,7 @@ fn wfst_ar_00080_each_command_accepts_exactly_its_listed_flags() {
     }
 }
 
-/// Regression test for CLI-6:
+/// Regression test for Defect-9:
 /// the help text lists `--help`, `-h`, and `--version`, which the tool accepts alone.
 #[test]
 fn wfst_ar_00080_help_lists_the_help_and_version_flags() {

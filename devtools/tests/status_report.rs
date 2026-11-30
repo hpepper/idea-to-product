@@ -42,7 +42,7 @@ fn add_task(plan: &mut Plan, task: &str, story: &str, increment: &str, depends_o
         kind: TaskKind::Story,
         increment: id(increment),
         depends_on: depends_on.iter().map(|value| id(value)).collect(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers,
     })
     .unwrap();

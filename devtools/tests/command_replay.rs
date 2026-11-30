@@ -203,7 +203,7 @@ fn wfst_fr_00004_flags_in_another_order_are_a_conflict() {
     );
 }
 
-/// Regression test for CLI-1:
+/// Regression test for Defect-4:
 /// a value that looks like a flag, such as an answer `--request`, stays in the command,
 /// so two different commands never share one normalized command.
 #[test]
@@ -230,7 +230,8 @@ fn wfst_fr_00004_flag_like_value_cannot_alias_another_command() {
     app.refused(&second, 409);
 }
 
-/// Regression test for CLI-1, second form: an argument equal to `--app` as a value.
+/// Regression test for Defect-4, second form:
+/// an argument equal to `--app` as a value.
 #[test]
 fn wfst_fr_00004_value_equal_to_app_flag_cannot_alias_another_command() {
     let app = App::new("clash_alias_app");
@@ -272,7 +273,7 @@ fn wfst_fr_00004_value_equal_to_app_flag_cannot_alias_another_command() {
     );
 }
 
-/// Regression test for CLI-4:
+/// Regression test for Defect-7:
 /// the normalized command drops only `--app` and its value,
 /// so the position of `--request` is part of it.
 #[test]

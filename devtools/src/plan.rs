@@ -34,6 +34,14 @@ pub struct NewTask {
     pub covers: Vec<RequirementId>,
 }
 
+/// Input of `Plan::update_task`: each list that is given replaces the stored list.
+#[derive(Clone, Debug, Default)]
+pub struct TaskUpdate {
+    pub depends_on: Option<Vec<TaskId>>,
+    pub definition_of_done: Option<Vec<CriterionId>>,
+    pub covers: Option<Vec<RequirementId>>,
+}
+
 /// Input of `Plan::add_question`.
 #[derive(Clone, Debug)]
 pub struct NewQuestion {
@@ -665,6 +673,128 @@ impl Plan {
         }
     }
 
+    /// Changes the dependencies, definition of done, or covered requirements of a task,
+    /// for a re-plan; the task must not be done or retired.
+    /// A list that is given replaces the stored list; a list that is None stays as it is.
+    /// The checks of `add_task` apply.
+    /// A dependency that would close a cycle is refused,
+    /// because an update, unlike an add, can point at a later task.
+    /// The task state does not change.
+    pub fn update_task(&mut self, id: &TaskId, update: TaskUpdate) -> Result<(), Refusal> {
+        let task = self
+            .task(id)
+            .ok_or_else(|| Refusal::UnknownTask(id.clone()))?;
+        if matches!(task.state, TaskState::Done | TaskState::Retired) {
+            return Err(Refusal::TaskNotUpdatable {
+                task: id.clone(),
+                state: task.state,
+            });
+        }
+        let duplicate = update
+            .depends_on
+            .as_deref()
+            .and_then(first_duplicate)
+            .map(|value| ("dependencies", value.to_string()))
+            .or_else(|| {
+                update
+                    .covers
+                    .as_deref()
+                    .and_then(first_duplicate)
+                    .map(|value| ("covered requirements", value.to_string()))
+            })
+            .or_else(|| {
+                update
+                    .definition_of_done
+                    .as_deref()
+                    .and_then(first_duplicate)
+                    .map(|value| ("definition of done", value.to_string()))
+            });
+        if let Some((list, value)) = duplicate {
+            return Err(Refusal::DuplicateEntry {
+                item: id.to_string(),
+                list,
+                value,
+            });
+        }
+        if let Some(depends_on) = &update.depends_on {
+            for dependency in depends_on {
+                if dependency == id {
+                    return Err(Refusal::DependencyCycle {
+                        task: id.clone(),
+                        dependency: dependency.clone(),
+                    });
+                }
+                let state = self
+                    .task(dependency)
+                    .ok_or_else(|| Refusal::UnknownTaskDependency {
+                        task: id.clone(),
+                        dependency: dependency.clone(),
+                    })?
+                    .state;
+                if state == TaskState::Retired {
+                    return Err(Refusal::RetiredDependency {
+                        task: id.clone(),
+                        dependency: dependency.clone(),
+                    });
+                }
+                if self.task_depends_on(dependency, id) {
+                    return Err(Refusal::DependencyCycle {
+                        task: id.clone(),
+                        dependency: dependency.clone(),
+                    });
+                }
+            }
+        }
+        if let Some(covers) = &update.covers {
+            for requirement in covers {
+                let status = self
+                    .requirement(requirement)
+                    .ok_or_else(|| Refusal::UnknownRequirement(requirement.clone()))?
+                    .status;
+                if status != RequirementStatus::Approved {
+                    return Err(Refusal::RequirementNotApproved {
+                        requirement: requirement.clone(),
+                        status,
+                    });
+                }
+            }
+        }
+        let task = self
+            .tasks
+            .iter_mut()
+            .find(|task| &task.id == id)
+            .expect("task existence checked above");
+        if let Some(depends_on) = update.depends_on {
+            task.depends_on = depends_on;
+        }
+        if let Some(definition_of_done) = update.definition_of_done {
+            task.definition_of_done = definition_of_done;
+        }
+        if let Some(covers) = update.covers {
+            task.covers = covers;
+        }
+        Ok(())
+    }
+
+    /// True when `from` depends on `target`, directly or through other tasks.
+    fn task_depends_on(&self, from: &TaskId, target: &TaskId) -> bool {
+        let mut seen: Vec<&TaskId> = Vec::new();
+        let mut stack: Vec<&TaskId> = vec![from];
+        while let Some(current) = stack.pop() {
+            if current == target {
+                return true;
+            }
+            if seen.contains(&current) {
+                continue;
+            }
+            seen.push(current);
+            if let Some(task) = self.task(current) {
+                stack.extend(task.depends_on.iter());
+            }
+        }
+        false
+    }
+
     /// Records the work of a task: each changed file with its one-line summary,
     /// replacing the summary of a path already listed,
     /// and, when given, the open findings, which replace the earlier list, WFST-FR-00009.
@@ -775,7 +905,7 @@ mod tests {
             kind: TaskKind::Story,
             increment: id("MVP"),
             depends_on: depends_on.iter().map(|dep| id(dep)).collect(),
-            definition_of_done: vec![id("AC-1")],
+            definition_of_done: vec![id("Criterion-1")],
             covers: Vec::new(),
         }
     }

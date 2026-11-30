@@ -35,7 +35,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Source: product owner decisions 1 to 4 of 2026-11-29.
 - Superseded: WFST-FR-00010 by WFST-FR-00009, WFST-FR-00030 by WFST-FR-00032, WFST-FR-00053 by WFST-FR-00045 to WFST-FR-00047.
 - New: WFST-FR-00033, WFST-FR-00034, WFST-FR-00074, WFST-FR-00080 to WFST-FR-00094.
-- Gaps closed on 2026-11-29 under RCR-3 of 2026-11-27, from the checks the code makes:
+- Gaps closed on 2026-11-29 under Change-request-3 of 2026-11-27, from the checks the code makes:
   - Re-check requirement IDs: WFST-FR-00083 amended to replace the stored IDs; WFST-FR-00074, WFST-FR-00089, and WFST-FR-00090 added.
   - Moving a story out of the deferred list: WFST-FR-00091 added.
   - Acceptance results: WFST-FR-00092 to WFST-FR-00094 added.
@@ -92,7 +92,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - The state file stores the line breaks escaped, as DD-001 already escapes newlines; no new requirement.
 - Decided on 2026-11-29 by the product owner, from the reviewer's item key change request: story, task, and requirement IDs are unique across the three kinds.
   - WFST-FR-00075 refuses a new item whose ID another kind already uses, and WFST-FR-00076 names that item in the refusal.
-  - The duplicate refusals within one kind stay, now under WFST-FR-00077 for stories and WFST-FR-00078 for tasks, per RCR-3.
+  - The duplicate refusals within one kind stay, now under WFST-FR-00077 for stories and WFST-FR-00078 for tasks, per Change-request-3.
   - A requirement ID that already exists updates the status instead, WFST-FR-00079, so no duplicate refusal applies to requirements.
 - At the product owner's request, example and test IDs now use readable prefixes: `Story-1`, `Task-1`, `Req-1`, `Inc-1`, and `Q-1`.
 - Code impact: `increments` in `src/derive.rs` orders increments by the current first story, while WFST-FR-00114 needs the first time any story named the increment, so the order must be stored.
@@ -121,7 +121,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - 1: a missing state file is an empty plan; the first accepted change creates the file; read-only commands work on the empty plan; WFST-AR-00016 to WFST-AR-00018.
   - 2: a state file that cannot be read is refused for every command, with no automatic repair, and the message names the line number and the problem; WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023.
   - 3: the status report content and its order; WFST-AR-00024, with the item order within each part in WFST-AR-00025.
-- Design choices of the main session, recorded as decisions in DESIGN.md, with requirements per RCR-3:
+- Design choices of the main session, recorded as decisions in DESIGN.md, with requirements per Change-request-3:
   - 4: symbolic links refused, DD-009, WFST-AR-00039.
   - 5: commands serialized by an exclusive lock on the `docs` directory, DD-008, WFST-AR-00026 and WFST-AR-00027.
   - 6: items stored in the order added, increments in the order first named, plan approval derived from the answers; DD-001 corrected; WFST-AR-00028 and WFST-AR-00029.
@@ -135,12 +135,12 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Lock time limit, by the product owner: none; DD-008 records why.
   - Consistency of answers, questions, and every other check the reader in `src/store.rs` makes, by the main session: WFST-AR-00041, and the format checks added to WFST-AR-00019.
 - Lock scope corrected on 2026-11-29 by the main session: only commands that change the state take the lock, because every write replaces both files by rename; WFST-AR-00026 and DD-008 changed in place.
-- Added on 2026-11-30 from the persistence test pass, under the product owner's broken file decision and RCR-3, after commit 317e3ae, as siblings because the existing IDs are committed:
+- Added on 2026-11-30 from the persistence test pass, under the product owner's broken file decision and Change-request-3, after commit 317e3ae, as siblings because the existing IDs are committed:
   - WFST-AR-00044 and WFST-AR-00045: the reader accepts only the exact form the writer produces, for example fields in the fixed order and numbers without a sign or a leading zero, and names the first differing line.
   - WFST-AR-00046: symbolic links are refused when the workspace opens, before any read or write; DD-009 adjusted.
-- RCR-A, product owner decision of 2026-11-30, from the persistence review: free text in the status report escapes `<`, `>`, and `&` as entities, and `[`, `]`, and backtick with a backslash, after the escaping of WFST-AR-00038, so that a Markdown viewer shows the text as typed and no text hides or links parts of the report; WFST-AR-00047 sits beside WFST-AR-00038.
+- Change-request-escaping, product owner decision of 2026-11-30, from the persistence review: free text in the status report escapes `<`, `>`, and `&` as entities, and `[`, `]`, and backtick with a backslash, after the escaping of WFST-AR-00038, so that a Markdown viewer shows the text as typed and no text hides or links parts of the report; WFST-AR-00047 sits beside WFST-AR-00038.
   - WFST-AR-00047 edited in place on 2026-11-30: the backslash and line feed escaping of WFST-AR-00038 applies first to every field it lists, so that typed text such as `\[` shows as typed.
-- RCR-B, main session decision of 2026-11-30 under the broken file decision and RCR-3: the reader refuses a task dependency cycle and a story dependency cycle, which no command can create; WFST-AR-00048 extends the list of WFST-AR-00041.
+- Change-request-cycles, main session decision of 2026-11-30 under the broken file decision and Change-request-3: the reader refuses a task dependency cycle and a story dependency cycle, which no command can create; WFST-AR-00048 extends the list of WFST-AR-00041.
   - A replacement ID whose requirement is no longer approved is a valid state, because the replacement can be superseded or retired later, so the reader does not check it.
 - Commit check on 2026-11-30: WFST-AR-00044 to WFST-AR-00048 do not appear at git `HEAD`, so they are still uncommitted.
 - Resolved on 2026-11-29 by the main session: DD-001 now follows the record type order of `src/store.rs`: increments, requirements, stories, tasks, questions, answers.
@@ -151,31 +151,31 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Scope: WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00029, WFST-AR-00038 to WFST-AR-00043, and the persistence part of WFST-AR-00030.
 - Tests: `tests/persistence.rs` and `tests/status_report.rs`; the security review round trip with a hostile answer text passes.
 - Defects found, each with an ignored test that fails:
-  - DEF-1: `Workspace::save` writes the state file before it refuses a linked status report, so a refused command changes the state file; WFST-AR-00013 and WFST-AR-00039.
-  - DEF-2: a read through `Workspace::for_reading` loads the state while the status report is a symbolic link; WFST-AR-00039.
-  - DEF-3: the reader accepts fields in any order and numbers with a plus sign or a leading zero, and such a file does not write back byte-identical; WFST-AR-00040.
+  - Defect-1: `Workspace::save` writes the state file before it refuses a linked status report, so a refused command changes the state file; WFST-AR-00013 and WFST-AR-00039.
+  - Defect-2: a read through `Workspace::for_reading` loads the state while the status report is a symbolic link; WFST-AR-00039.
+  - Defect-3: the reader accepts fields in any order and numbers with a plus sign or a leading zero, and such a file does not write back byte-identical; WFST-AR-00040.
 - Not testable in process: a power loss or a kill during the write of WFST-AR-00012; the tests cover a stale temporary file, a failed write, and readers during repeated saves.
 
 ## Persistence Review Fixes
 
-- Fixed on 2026-11-30: DEF-1 to DEF-3 from the persistence test pass; the defect tests run as regression tests, without the ignore marker.
+- Fixed on 2026-11-30: Defect-1 to Defect-3 from the persistence test pass; the defect tests run as regression tests, without the ignore marker.
 - Fixed on 2026-11-30 from the persistence review:
-  - B-1: `save` writes and syncs both temporary files before the first rename, so a failure before that rename leaves both files unchanged.
-  - M-1: `save` refuses a `docs` path that no longer names the locked directory.
-  - M-3: a state file or status report that is not a regular file is refused, so a FIFO cannot block a command that holds the lock.
-  - m-1: a state file that is not valid UTF-8 is refused with the line number.
-  - n-3: a replaced file keeps its permissions.
+  - Blocker-1: `save` writes and syncs both temporary files before the first rename, so a failure before that rename leaves both files unchanged.
+  - Major-1: `save` refuses a `docs` path that no longer names the locked directory.
+  - Major-3: a state file or status report that is not a regular file is refused, so a FIFO cannot block a command that holds the lock.
+  - Minor-1: a state file that is not valid UTF-8 is refused with the line number.
+  - Nit-3: a replaced file keeps its permissions.
 - Accepted risk, recorded in DD-009: a `docs` directory swapped between the last check and a rename is not detected, because the standard library has no rename relative to a directory handle.
 
 ## Test Pass of Persistence Review Fixes
 
 - Date: 2026-11-30.
-- Scope: WFST-AR-00044 to WFST-AR-00048, and the review fixes B-1, M-1, M-3, m-1, and n-3 under WFST-AR-00012, WFST-AR-00013, WFST-AR-00023, and WFST-AR-00030.
-- DEF-1 to DEF-3 are fixed; their tests run as regression tests.
+- Scope: WFST-AR-00044 to WFST-AR-00048, and the review fixes Blocker-1, Major-1, Major-3, Minor-1, and Nit-3 under WFST-AR-00012, WFST-AR-00013, WFST-AR-00023, and WFST-AR-00030.
+- Defect-1 to Defect-3 are fixed; their tests run as regression tests.
 - No defect found.
 - Not tested: `StateSavedReportFailed`, because no failure after the state rename can be caused in process without a race.
 - Observation: a failed report staging left `.PLAN_STATE.txt.tmp` behind until the next save removed it; no requirement covers it.
-  - Fixed on 2026-11-30: `save` removes the staged files when it fails before the state rename, and the B-1 test checks that the staged state file is gone.
+  - Fixed on 2026-11-30: `save` removes the staged files when it fails before the state rename, and the Blocker-1 test checks that the staged state file is gone.
 
 ## Command Line Requirements
 
@@ -195,18 +195,25 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - 3: `task state` sets changed files with summaries and open findings; WFST-FR-00135 to WFST-FR-00138; accepted on every target state, DD-011.
   - 4: a question needs an option, and its default must be one of them; WFST-FR-00139 and WFST-FR-00140.
   - 5: the request log grows by one record per change; accepted, no removal.
-  - 6: WFST-AR-00068 and WFST-AR-00069 for M-3 and m-1.
+  - 6: WFST-AR-00068 and WFST-AR-00069 for Major-3 and Minor-1.
 - No command cleared the open findings of a task, because a repeated flag cannot give an empty list.
   - Decided on 2026-11-30 by the product owner: `task state` gets a `--clear-findings` switch, refused together with `--finding` with status 400; WFST-FR-00141 and WFST-FR-00142, DD-011.
 - Aligned on 2026-11-30 with the code and the README, from the command line test pass:
-  - RCR-1: DD-011 follows `command_flags` in `src/cli.rs` and is Accepted, because the product owner accepted the plan on 2026-11-30.
-  - RCR-2: WFST-AR-00051 maps 403 also to a file that is not a regular file and to a replaced `docs` directory; WFST-AR-00070 gives the replaced `docs` check its own ID, RCR-3; a task increment that no story names is 404.
-  - RCR-3: WFST-AR-00062 exempts the bare signals `Plan waiting` and `Plan complete` and the Markdown output of `report`.
+  - Change-request-1: DD-011 follows `command_flags` in `src/cli.rs` and is Accepted, because the product owner accepted the plan on 2026-11-30.
+  - Change-request-2: WFST-AR-00051 maps 403 also to a file that is not a regular file and to a replaced `docs` directory; WFST-AR-00070 gives the replaced `docs` check its own ID, Change-request-3; a task increment that no story names is 404.
+  - Change-request-3: WFST-AR-00062 exempts the bare signals `Plan waiting` and `Plan complete` and the Markdown output of `report`.
   - The normalized command is built from the parsed flags: the command words, then each flag in the order given with its value, without `--app`; `--request` stays in.
-  - CLI-1 to CLI-4 from the command line test pass are fixed.
-- From the command line review on 2026-11-30, under RCR-3:
+  - Defect-4 to Defect-7 from the command line test pass are fixed.
+- From the command line review on 2026-11-30, under Change-request-3:
   - WFST-AR-00073 refuses an empty `--app` value with 400, because an empty path names the current directory, so a caller passing an unset variable would change an unrelated application.
   - Product owner request of 2026-11-30: `version` and `help` commands; WFST-AR-00074 replaces the committed WFST-AR-00002, because neither command takes an application directory; WFST-AR-00075 to WFST-AR-00080; WFST-AR-00062 edited in place to exempt the help text; DD-011.
+  - Product owner decision of 2026-11-30: WFST-AR-00081 replaces the committed WFST-AR-00020; only scenarios that use a tool command need an automated test of those commands.
+    - The scenario table of the state machine draft has a Tool commands column; scenarios u, v, y2, z2, z3, z6, and z7 hold none and are tested in the agent integration work item; n and r wait for the migration and findings work items.
+    - Corrected on 2026-11-30: z4 and z5 change a requirement status, so they use `req status`; z4 goes approved, draft, approved, and z5 returns a rejected change from draft to approved or discards a new draft that is never planned.
+  - Product owner decision of 2026-11-30: a `task update` command for re-plan scenarios d, p, z10, and z11; WFST-AR-00082 replaces the committed WFST-AR-00060; WFST-FR-00143 to WFST-FR-00151; DD-011.
+    - Product owner decision of 2026-11-30, from finding Finding-1 of the scenario test pass, scenarios c and i1: `task update` also takes `--changed-file` with `--summary`, `--finding`, and `--clear-findings`, with the rules of `task state`; WFST-FR-00152; WFST-FR-00147 edited in place, because an update with only task work is valid; a done or retired task still cannot be updated, WFST-FR-00148.
+    - Defect-10 fixed on 2026-11-30: a task that depends on itself is a dependency cycle, WFST-FR-00150, refused with 409.
+    - Architect choices: an empty list is given by `--clear-depends`, `--clear-done-when`, and `--clear-covers`, as with `--clear-findings`; an update that names no list is refused, WFST-FR-00147.
   - WFST-AR-00036 is committed, so WFST-AR-00071 and WFST-AR-00072 replace it: refusal messages show a path in full, escaped by WFST-AR-00035; a cut path is hard to act on, and a Linux path is at most 4096 bytes.
 - Gaps raised to the product owner on 2026-11-30, before the answers above:
   - Replay of a request whose first run exited 2: the stored output is printed, but nothing rewrites the stale status report until the next change.
@@ -214,7 +221,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - No command sets the changed files, summaries, or open findings of WFST-FR-00009.
   - `question add` has no rule that the default is one of the options, and no minimum number of options.
   - The request log grows by one record per change, with no removal.
-  - The review fixes M-3, a state file or status report that is not a regular file, and m-1, a state file that is not valid UTF-8, are checks without a requirement ID, RCR-3.
+  - The review fixes Major-3, a state file or status report that is not a regular file, and Minor-1, a state file that is not valid UTF-8, are checks without a requirement ID, Change-request-3.
 
 ## Test Pass of the Command Line
 
@@ -223,22 +230,22 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Tests: `tests/command_line.rs`, `tests/command_replay.rs`, and `tests/command_binary.rs`, with helpers in `tests/cli_support/mod.rs`.
 - Exit status 2 is caused in process: the test holds the lock while it takes the read permission of `docs`, so only the final directory sync fails.
 - Defects found, each with an ignored test that fails:
-  - CLI-1: the normalized command drops any argument equal to `--app` or `--request` together with the next argument, even when it is a flag value, so two different commands share one normalized command and replay each other; WFST-FR-00004 and WFST-AR-00049.
-  - CLI-2: the application path goes into refusal messages unescaped, so a line feed in `--app` adds a line to standard error; WFST-AR-00050 and WFST-AR-00035.
-  - CLI-3: a new task whose increment no story names gives 409, while DD-010 and WFST-AR-00051 give 404 for a named item that does not exist.
-  - CLI-4: the normalized command also drops `--request` and its value, while the vocabulary drops only `--app`.
+  - Defect-4: the normalized command drops any argument equal to `--app` or `--request` together with the next argument, even when it is a flag value, so two different commands share one normalized command and replay each other; WFST-FR-00004 and WFST-AR-00049.
+  - Defect-5: the application path goes into refusal messages unescaped, so a line feed in `--app` adds a line to standard error; WFST-AR-00050 and WFST-AR-00035.
+  - Defect-6: a new task whose increment no story names gives 409, while DD-010 and WFST-AR-00051 give 404 for a named item that does not exist.
+  - Defect-7: the normalized command also drops `--request` and its value, while the vocabulary drops only `--app`.
 - Conflicts between DD-011 and the code, raised to the architect: flag names, and `--done-when` required in DD-011 but optional in the code.
 - Requirement questions raised to the architect: the status code of WFST-AR-00068 and of a replaced `docs` directory, and whether the bare signal lines of WFST-FR-00110 and the Markdown output of WFST-FR-00130 meet WFST-AR-00062.
 
 ## Command Line Review Fixes
 
 - Fixed on 2026-11-30 from the command line review:
-  - C-1: an empty `--app` is refused with 400, because an empty path would name the current directory.
-  - C-3 and C-4: comments on the request record and on output items corrected.
-  - T-1: the exit 2 test waits for the command to hold its own handle on `docs`, read from `/proc/self/fd`, instead of a fixed pause.
-  - D-1: the README example uses `mktemp -d`.
-- Kept on 2026-11-30, C-2: refusal messages repeat a path in full, escaped but not cut at 64 characters, because a cut path is hard to act on and a Linux path is at most 4096 bytes.
-- Note on T-2: as root, the permission-based tests for WFST-AR-00007, WFST-AR-00009, WFST-AR-00052, and WFST-AR-00053 skip themselves, so these IDs are verified only by a run as a normal user.
+  - Code-finding-1: an empty `--app` is refused with 400, because an empty path would name the current directory.
+  - Code-finding-3 and Code-finding-4: comments on the request record and on output items corrected.
+  - Test-finding-1: the exit 2 test waits for the command to hold its own handle on `docs`, read from `/proc/self/fd`, instead of a fixed pause.
+  - Deferred-1: the README example uses `mktemp -d`.
+- Kept on 2026-11-30, Code-finding-2: refusal messages repeat a path in full, escaped but not cut at 64 characters, because a cut path is hard to act on and a Linux path is at most 4096 bytes.
+- Note on Test-finding-2: as root, the permission-based tests for WFST-AR-00007, WFST-AR-00009, WFST-AR-00052, and WFST-AR-00053 skip themselves, so these IDs are verified only by a run as a normal user.
 
 ## Test Pass of Help and Version
 
@@ -246,5 +253,16 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Scope: WFST-AR-00062 as changed, and WFST-AR-00074 to WFST-AR-00080; tests in `tests/command_help.rs`.
 - WFST-AR-00080 is tested from the help text itself: each listed command runs with its listed flags without an unknown command or flag refusal, every other word pair is refused as an unknown command, and every flag outside the line of a command is refused.
 - Defects found, each with an ignored test that fails:
-  - CLI-5: the help text lists `help` and `version` as commands, but `help help` and `help version` are refused with 404; WFST-AR-00077 and WFST-AR-00078.
-  - CLI-6: the tool accepts `--help`, `-h`, and `--version` given alone, but the help text does not list them; WFST-AR-00080.
+  - Defect-8: the help text lists `help` and `version` as commands, but `help help` and `help version` are refused with 404; WFST-AR-00077 and WFST-AR-00078.
+  - Defect-9: the tool accepts `--help`, `-h`, and `--version` given alone, but the help text does not list them; WFST-AR-00080.
+
+## Test Pass of Task Update and Scenarios
+
+- Date: 2026-11-30.
+- Scope: WFST-FR-00143 to WFST-FR-00151 and WFST-AR-00082 in `tests/task_update.rs`; WFST-AR-00081 in `tests/scenarios.rs`, one test per scenario with tool commands.
+- Scenarios without a test: n and r, later work items; u, v, y2, z2, z3, z6, and z7, agent integration.
+- Defect Defect-10, with an ignored test that fails: a task update with a dependency on itself is refused with 404 and the message that the task is not a task of this application; DD-010 and WFST-AR-00051 give 409 for a dependency rule.
+- Finding Finding-1, for the architect: scenario c keeps a task in progress after a tester defect, and scenario i1 restarts the developer with the open findings, but no command records open findings without a state change, because `task state` refuses a change from in progress to in progress.
+- Follow-up on 2026-11-30: Defect-10 is fixed and its test runs as a regression test; Finding-1 is resolved by `task update` task work, WFST-FR-00152.
+  - Scenario c records the tester defect with `task update --finding` while the task stays in progress; scenario i1 shows findings from a reviewer round and a tester round.
+  - Task work on `task update` is tested under WFST-FR-00152 and WFST-FR-00147; the tests that need the changed WFST-FR-00147 text use the current ID until the architect changes it.

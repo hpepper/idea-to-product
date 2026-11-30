@@ -38,7 +38,7 @@ fn new_task(task_id: &str, story_id: &str, depends_on: &[&str]) -> NewTask {
         kind: TaskKind::Story,
         increment: id("MVP"),
         depends_on: depends_on.iter().map(|dep| id(dep)).collect(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: Vec::new(),
     }
 }
@@ -130,7 +130,7 @@ fn wfst_fr_00009_new_task_stores_every_field() {
         kind: TaskKind::Defect,
         increment: id("Inc-2"),
         depends_on: vec![id("Task-1")],
-        definition_of_done: vec![id("AC-1"), id("FR-1.2")],
+        definition_of_done: vec![id("Criterion-1"), id("FR-1.2")],
         covers: vec![id("Req-1")],
     })
     .unwrap();
@@ -143,7 +143,7 @@ fn wfst_fr_00009_new_task_stores_every_field() {
     assert_eq!(stored.depends_on, vec![id("Task-1")]);
     assert_eq!(
         stored.definition_of_done,
-        vec![id::<CriterionId>("AC-1"), id("FR-1.2")]
+        vec![id::<CriterionId>("Criterion-1"), id("FR-1.2")]
     );
     assert_eq!(stored.covers, vec![id("Req-1")]);
     assert_eq!(stored.state, Planned);
@@ -577,8 +577,8 @@ fn wfst_fr_00021_criterion_text_is_refused_as_identifier() {
         "User can save the file",
         "AC: save works",
         "GEDT-FR-00012 clause 2",
-        "\"AC-1\"",
-        "AC-1,AC-2",
+        "\"Criterion-1\"",
+        "Criterion-1,Criterion-2",
     ] {
         let refusal = value.parse::<CriterionId>().unwrap_err();
         assert!(
@@ -592,7 +592,11 @@ fn wfst_fr_00021_criterion_text_is_refused_as_identifier() {
             "{value:?}"
         );
     }
-    for value in ["AC-1", "GEDT-STORY-00004.AC-2", "GEDT-FR-00012.2"] {
+    for value in [
+        "Criterion-1",
+        "GEDT-STORY-00004.Criterion-2",
+        "GEDT-FR-00012.2",
+    ] {
         assert_eq!(value.parse::<CriterionId>().unwrap().as_str(), value);
     }
 }
@@ -693,14 +697,20 @@ fn wfst_fr_00070_ids_differing_in_case_are_distinct() {
 #[test]
 fn wfst_fr_00072_refuses_definition_of_done_with_a_repeated_criterion() {
     let mut plan = approved_single_task_plan();
-    for criteria in [vec!["AC-1", "AC-1"], vec!["AC-1", "FR-1.2", "AC-1"]] {
+    for criteria in [
+        vec!["Criterion-1", "Criterion-1"],
+        vec!["Criterion-1", "FR-1.2", "Criterion-1"],
+    ] {
         let mut new = new_task("Task-2", "Story-1", &[]);
         new.definition_of_done = criteria.iter().map(|c| id(c)).collect();
         let refusal = assert_refused_unchanged(&mut plan, |plan| plan.add_task(new));
-        assert_eq!(refusal, duplicate("Task-2", "definition of done", "AC-1"));
+        assert_eq!(
+            refusal,
+            duplicate("Task-2", "definition of done", "Criterion-1")
+        );
     }
     let mut new = new_task("Task-2", "Story-1", &[]);
-    new.definition_of_done = vec![id("AC-1"), id("AC-2")];
+    new.definition_of_done = vec![id("Criterion-1"), id("Criterion-2")];
     plan.add_task(new).unwrap();
 }
 

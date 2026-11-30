@@ -62,11 +62,11 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00035, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071 to WFST-AR-00073, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00142 |
-| O2 Scenarios proven by automated tests | WFST-AR-00020 |
+| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00035, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071 to WFST-AR-00073, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152 |
+| O2 Scenarios proven by automated tests | WFST-AR-00081 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-FR-00043 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
-| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
-| O5 Defects in workflow state handling found by an audit | WFST-AR-00020, WFST-FR-00002 to WFST-FR-00007 |
+| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00059, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00082, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
+| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-FR-00002 to WFST-FR-00007 |
 
 ## Architecture and interface overview
 
@@ -123,7 +123,6 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00057 | The tool shall refuse a command without one of its required flags. | O4 | Critical | Test |
 | WFST-AR-00058 | The tool shall refuse a single-value flag given more than once. | O4 | Critical | Test |
 | WFST-AR-00059 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, and `question list`. | O4 | Critical | Test |
-| WFST-AR-00060 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | O4 | Critical | Test |
 | WFST-AR-00061 | The tool shall refuse a request ID on a command that does not change the state. | O4 | Value adding | Test |
 | WFST-AR-00062 | The tool shall write each output item on its own line, in the form `key: value`, other than the bare signal lines `Plan waiting` and `Plan complete`, the Markdown status report that the `report` command writes under WFST-FR-00130, and the plain text that the `help` command writes under WFST-AR-00076 and WFST-AR-00077. | O4 | Critical | Test |
 | WFST-AR-00063 | After an accepted command that changes the state, the tool shall write the gate lines, then the next work answer. | O4 | Critical | Test |
@@ -136,6 +135,8 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00078 | The tool shall refuse the `help` command followed by words that name no command, with the status `404 Not Found`. | O4 | Value adding | Test |
 | WFST-AR-00079 | The tool shall refuse a flag on the `version` command and on the `help` command, with the status `400 Bad Request`. | O4 | Value adding | Test |
 | WFST-AR-00080 | The help text shall list exactly the commands and flags that the tool accepts. | O4 | Value adding | Test |
+| WFST-AR-00082 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | O4; replaces WFST-AR-00060 | Critical | Test |
+
 ### Persistence
 
 | ID | Requirement | Traces to | Priority | Verification |
@@ -220,6 +221,16 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00138 | The tool shall refuse a task state change that gives the same changed file path more than once. | O1 | Value adding | Test |
 | WFST-FR-00141 | When a task state change asks to clear the open findings, the tool shall empty the open findings of the task. | O1 | Value adding | Test |
 | WFST-FR-00142 | The tool shall refuse a task state change that both gives open findings and asks to clear the open findings. | O1 | Value adding | Test |
+| WFST-FR-00143 | When a task update gives a list of dependencies, definition of done criteria, or covered requirements, the tool shall replace the stored list of the task with the given list. | O1 | Critical | Test |
+| WFST-FR-00144 | When a task update neither gives a list nor asks to clear it, the tool shall keep the stored list of the task. | O1 | Critical | Test |
+| WFST-FR-00145 | When a task update asks to clear the dependencies, the definition of done, or the covered requirements, the tool shall empty that list of the task. | O1 | Critical | Test |
+| WFST-FR-00146 | The tool shall refuse a task update that both gives a list and asks to clear the same list. | O1 | Value adding | Test |
+| WFST-FR-00147 | The tool shall refuse a task update that gives no list, asks to clear no list, gives no changed file, gives no open finding, and does not ask to clear the open findings. | O1 | Value adding | Test |
+| WFST-FR-00148 | The tool shall refuse a task update of a task whose state is done or retired. | O1 | Critical | Test |
+| WFST-FR-00149 | The tool shall refuse a task update whose lists break a rule that WFST-FR-00017, WFST-FR-00022, WFST-FR-00051, WFST-FR-00054, WFST-FR-00070, WFST-FR-00071, or WFST-FR-00072 states for a new task. | O1 | Critical | Test |
+| WFST-FR-00150 | The tool shall refuse a task update whose dependencies would make a cycle of task dependencies, including a dependency of the task on itself. | O1 | Critical | Test |
+| WFST-FR-00151 | The tool shall leave the task state unchanged on a task update. | O1 | Critical | Test |
+| WFST-FR-00152 | The tool shall apply WFST-FR-00135 to WFST-FR-00138, WFST-FR-00141, and WFST-FR-00142 to the changed files, summaries, and open findings of a task update as it applies them to a task state change. | O1 | Critical | Test |
 
 ### Story and increment state
 
@@ -353,7 +364,7 @@ Every requirement traces to a charter objective; none traces to a user story, so
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-AR-00020 | Each scenario in the scenario table of the state machine draft shall have an automated test that passes. | O2 | Critical | Test run |
+| WFST-AR-00081 | Each scenario in the scenario table of the state machine draft that uses a tool command shall have an automated test of those tool commands that passes. | O2; replaces WFST-AR-00020 | Critical | Test run |
 
 The repository-wide requirements GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053 apply to the tool.
 
@@ -365,7 +376,9 @@ Superseded IDs are never reused.
 | --- | --- | --- | --- | --- |
 | WFST-AR-00002 | The tool shall take the application directory as an argument of every command. | WFST-AR-00074 | 2026-11-30 | Product owner request of 2026-11-30: `version` and `help` take no application directory |
 | WFST-AR-00003 | The tool shall exit with status 0 after an accepted command, and with a non-zero status after a refused command. | WFST-AR-00006, WFST-AR-00007, WFST-AR-00008, WFST-AR-00009 | 2026-11-30 | Product owner decision 5 of 2026-11-30: exit status by HTTP status class |
-| WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | WFST-AR-00071, WFST-AR-00072 | 2026-11-30 | Command line review under RCR-3: a cut path is hard to act on, and a Linux path is at most 4096 bytes |
+| WFST-AR-00020 | Each scenario in the scenario table of the state machine draft shall have an automated test that passes. | WFST-AR-00081 | 2026-11-30 | Product owner decision of 2026-11-30: scenarios without a tool command are tested in the agent integration work item |
+| WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | WFST-AR-00071, WFST-AR-00072 | 2026-11-30 | Command line review under Change-request-3: a cut path is hard to act on, and a Linux path is at most 4096 bytes |
+| WFST-AR-00060 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | WFST-AR-00082 | 2026-11-30 | Product owner decision of 2026-11-30: `task update` for re-plans |
 | WFST-FR-00001 | When a state-changing command arrives with a request ID that the tool already applied, the tool shall leave the state unchanged and return the result of the first run. | WFST-FR-00003, WFST-FR-00004 | 2026-11-30 | Product owner decision 6 of 2026-11-30: replay only for the same normalized command |
 | WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | WFST-FR-00009 | 2026-11-29 | Product owner decision 3 of 2026-11-29: add covered requirements |
 | WFST-FR-00030 | The tool shall derive an increment as done when every story in it is done or retired and every cleanup task of its retired stories is done. | WFST-FR-00032 | 2026-11-29 | Product owner decision 1 of 2026-11-29: cleanup tasks belong to an active story |
@@ -404,7 +417,8 @@ Superseded IDs are never reused.
 ## Requirements to be tested
 
 - Every requirement in this document with Test or Test run as verification.
-- Every scenario in the scenario table of the state machine draft, through WFST-AR-00020.
+- Every scenario in the scenario table of the state machine draft that uses a tool command, through WFST-AR-00081.
+- Scenarios without a tool command are tested in the agent integration work item.
 
 ## Legacy test case updates
 

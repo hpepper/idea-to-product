@@ -47,7 +47,7 @@ fn add_task(plan: &mut Plan, task_id: &str, story_id: &str) {
         kind: TaskKind::Story,
         increment: id("MVP"),
         depends_on: Vec::new(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: Vec::new(),
     })
     .unwrap();
@@ -139,7 +139,7 @@ fn wfst_fr_00024_refuses_new_task_for_retired_story() {
             kind: TaskKind::Cleanup,
             increment: id("MVP"),
             depends_on: Vec::new(),
-            definition_of_done: vec![id("AC-1")],
+            definition_of_done: vec![id("Criterion-1")],
             covers: Vec::new(),
         })
     });
@@ -497,7 +497,7 @@ fn wfst_fr_00081_refused_task_keeps_acceptance() {
             kind: TaskKind::Rework,
             increment: id("MVP"),
             depends_on: vec![id("Task-404")],
-            definition_of_done: vec![id("AC-1")],
+            definition_of_done: vec![id("Criterion-1")],
             covers: Vec::new(),
         })
     });

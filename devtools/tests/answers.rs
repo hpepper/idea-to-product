@@ -73,7 +73,7 @@ fn new_task(task_id: &str, story_id: &str) -> NewTask {
         kind: TaskKind::Story,
         increment: id("MVP"),
         depends_on: Vec::new(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: Vec::new(),
     }
 }
@@ -498,7 +498,7 @@ fn wfst_fr_00128_accepts_ids_that_only_contain_plan() {
     // so each kind gets its own value.
     for prefix in ["plans", "plan-1", "plan.x", "xplan"] {
         let story = format!("{prefix}-STORY-1");
-        let task = format!("{prefix}-T-1");
+        let task = format!("{prefix}-Task-1");
         let requirement = format!("{prefix}-FR-1");
         plan.add_story(NewStory {
             id: id(&story),
@@ -652,7 +652,7 @@ fn task_named(plan: &mut Plan, task_id: &str) -> Result<(), Refusal> {
         kind: TaskKind::Story,
         increment: id("MVP"),
         depends_on: Vec::new(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: Vec::new(),
     })
 }

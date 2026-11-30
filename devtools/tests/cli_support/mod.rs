@@ -212,7 +212,7 @@ pub fn approved_plan(app: &App) {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
         "--covers",
         "Req-1",
         "--request",

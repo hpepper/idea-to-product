@@ -50,7 +50,7 @@ fn new_task(task_id: &str, story_id: &str, increment: &str, depends_on: &[&str])
         kind: TaskKind::Story,
         increment: id(increment),
         depends_on: depends_on.iter().map(|dep| id(dep)).collect(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: Vec::new(),
     }
 }
@@ -670,11 +670,11 @@ fn wfst_fr_00106_story_acceptance_carries_story_and_recheck_ids() {
 fn wfst_fr_00107_hand_off_carries_the_task_id() {
     let mut plan = Plan::default();
     add_story_in(&mut plan, "Story-1", "MVP");
-    add_task_in(&mut plan, "GEDT-T-42", "Story-1", "MVP");
+    add_task_in(&mut plan, "GEDT-Task-42", "Story-1", "MVP");
     approve_plan(&mut plan);
-    assert_eq!(plan.next_work(), developer("GEDT-T-42"));
-    move_task(&mut plan, "GEDT-T-42", Verified);
-    assert_eq!(plan.next_work(), tester("GEDT-T-42"));
+    assert_eq!(plan.next_work(), developer("GEDT-Task-42"));
+    move_task(&mut plan, "GEDT-Task-42", Verified);
+    assert_eq!(plan.next_work(), tester("GEDT-Task-42"));
 }
 
 // WFST-FR-00108 and WFST-FR-00109: the Plan waiting answer.

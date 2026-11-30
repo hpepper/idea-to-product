@@ -24,7 +24,7 @@ use crate::next::{
     Blocker, FAILED_ACCEPTANCE_DEFAULT, FAILED_ACCEPTANCE_OPTIONS, GateLine, NextWork,
     PLAN_APPROVAL_DEFAULT, PLAN_APPROVAL_OPTIONS, PLAN_APPROVAL_QUESTION, gate_lines,
 };
-use crate::plan::{NewQuestion, NewStory, NewTask, Plan};
+use crate::plan::{NewQuestion, NewStory, NewTask, Plan, TaskUpdate};
 use crate::refusal::{Refusal, shown};
 use crate::report;
 use crate::store::escape_line;
@@ -112,6 +112,8 @@ fn refusal_status(refusal: &Refusal) -> u16 {
         Refusal::DuplicateStory(_)
         | Refusal::DuplicateTask(_)
         | Refusal::RetiredDependency { .. }
+        | Refusal::TaskNotUpdatable { .. }
+        | Refusal::DependencyCycle { .. }
         | Refusal::SelfReplacement { .. }
         | Refusal::IdUsedByOtherKind { .. }
         | Refusal::DuplicateQuestion(_)
@@ -290,13 +292,19 @@ fn flag_refusal(name: &str, refusal: Refusal) -> Failure {
 }
 
 /// Flags that take no value.
-const SWITCHES: [&str; 2] = ["approves-plan", "clear-findings"];
+const SWITCHES: [&str; 5] = [
+    "approves-plan",
+    "clear-findings",
+    "clear-depends",
+    "clear-done-when",
+    "clear-covers",
+];
 
 const APP: (&str, Arity) = ("app", Arity::One);
 const REQUEST: (&str, Arity) = ("request", Arity::One);
 
 /// Every command, in the order `help` lists them.
-const COMMANDS: [&[&str]; 17] = [
+const COMMANDS: [&[&str]; 18] = [
     &["next"],
     &["report"],
     &["task", "show"],
@@ -309,6 +317,7 @@ const COMMANDS: [&[&str]; 17] = [
     &["story", "bring-back"],
     &["story", "reopen"],
     &["task", "add"],
+    &["task", "update"],
     &["task", "state"],
     &["acceptance", "record"],
     &["question", "add"],
@@ -436,6 +445,22 @@ fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
                 ("depends", Many),
                 ("done-when", Many),
                 ("covers", Many),
+            ],
+        ),
+        ["task", "update"] => (
+            true,
+            &[
+                ("id", One),
+                ("depends", Many),
+                ("clear-depends", Switch),
+                ("done-when", Many),
+                ("clear-done-when", Switch),
+                ("covers", Many),
+                ("clear-covers", Switch),
+                ("changed-file", Many),
+                ("summary", Many),
+                ("finding", Many),
+                ("clear-findings", Switch),
             ],
         ),
         ["task", "state"] => (
@@ -755,6 +780,54 @@ fn question_list(plan: &Plan) -> String {
 
 // Commands.
 
+/// A list that replaces a stored list:
+/// the repeated flag, an empty list for the clear switch,
+/// or None when neither is given, so the stored list stays as it is.
+fn replacement<T: FromStr<Err = Refusal>>(
+    parsed: &Parsed,
+    list: &str,
+    clear: &str,
+) -> Result<Option<Vec<T>>, Failure> {
+    match (parsed.flags.contains_key(list), parsed.switch(clear)) {
+        (true, true) => Err(bad_request(format!(
+            "--{list} and --{clear} cannot be given together"
+        ))),
+        (true, false) => parsed.many(list).map(Some),
+        (false, true) => Ok(Some(Vec::new())),
+        (false, false) => Ok(None),
+    }
+}
+
+/// The task work that `task state` and `task update` take:
+/// changed files paired with their summaries, and open findings, given or cleared.
+fn task_work(parsed: &Parsed) -> Result<(Vec<ChangedFile>, Option<Vec<Text>>), Failure> {
+    let paths: Vec<Text> = parsed.many("changed-file")?;
+    let summaries: Vec<Text> = parsed.many("summary")?;
+    if paths.len() != summaries.len() {
+        return Err(bad_request(
+            "every --changed-file needs one --summary, in the same order",
+        ));
+    }
+    if let Some(path) = paths
+        .iter()
+        .enumerate()
+        .find(|(index, path)| paths[..*index].contains(path))
+        .map(|(_, path)| path)
+    {
+        return Err(bad_request(format!(
+            "--changed-file {} is given more than once",
+            shown(path.as_str())
+        )));
+    }
+    let findings = replacement(parsed, "finding", "clear-findings")?;
+    let changed = paths
+        .into_iter()
+        .zip(summaries)
+        .map(|(path, summary)| ChangedFile { path, summary })
+        .collect();
+    Ok((changed, findings))
+}
+
 /// Applies one state-changing command to the plan.
 fn apply(plan: &mut Plan, words: &[&str], parsed: &Parsed, today: &str) -> Result<(), Failure> {
     match words {
@@ -780,49 +853,37 @@ fn apply(plan: &mut Plan, words: &[&str], parsed: &Parsed, today: &str) -> Resul
             definition_of_done: parsed.many("done-when")?,
             covers: parsed.many("covers")?,
         })?,
-        ["task", "state"] => {
+        ["task", "update"] => {
             let id = parsed.one("id")?;
-            let paths: Vec<Text> = parsed.many("changed-file")?;
-            let summaries: Vec<Text> = parsed.many("summary")?;
-            if paths.len() != summaries.len() {
+            let update = TaskUpdate {
+                depends_on: replacement(parsed, "depends", "clear-depends")?,
+                definition_of_done: replacement(parsed, "done-when", "clear-done-when")?,
+                covers: replacement(parsed, "covers", "clear-covers")?,
+            };
+            let (changed, findings) = task_work(parsed)?;
+            if update.depends_on.is_none()
+                && update.definition_of_done.is_none()
+                && update.covers.is_none()
+                && changed.is_empty()
+                && findings.is_none()
+            {
                 return Err(bad_request(
-                    "every --changed-file needs one --summary, in the same order",
+                    "task update needs at least one list to replace or clear, or task work",
                 ));
             }
-            if let Some(path) = paths
-                .iter()
-                .enumerate()
-                .find(|(index, path)| paths[..*index].contains(path))
-                .map(|(_, path)| path)
-            {
-                return Err(bad_request(format!(
-                    "--changed-file {} is given more than once",
-                    shown(path.as_str())
-                )));
-            }
-            let findings = match (
-                parsed.flags.contains_key("finding"),
-                parsed.switch("clear-findings"),
-            ) {
-                (true, true) => {
-                    return Err(bad_request(
-                        "--finding and --clear-findings cannot be given together",
-                    ));
-                }
-                (true, false) => Some(parsed.many("finding")?),
-                (false, true) => Some(Vec::new()),
-                (false, false) => None,
-            };
+            // The update refuses a done or retired task,
+            // so task work is never recorded on one either.
+            plan.update_task(&id, update)?;
+            plan.record_task_work(&id, changed, findings)?;
+        }
+        ["task", "state"] => {
+            let id = parsed.one("id")?;
+            let (changed, findings) = task_work(parsed)?;
             plan.change_task_state(
                 &id,
                 parsed.one::<TaskState>("to")?,
                 parsed.optional::<Text>("reason")?,
             )?;
-            let changed = paths
-                .into_iter()
-                .zip(summaries)
-                .map(|(path, summary)| ChangedFile { path, summary })
-                .collect();
             plan.record_task_work(&id, changed, findings)?;
         }
         ["acceptance", "record"] => {
@@ -1007,8 +1068,7 @@ fn run_checked(args: &[OsString], today: &str) -> Result<Outcome, Failure> {
     }
     parsed.check(&allowed)?;
     // An empty path would name the current directory,
-    // so a caller that passes an unset variable
-    // would change whichever application it happens to run in.
+    // so a caller that passes an unset variable would change another application.
     let app = match parsed.raw("app") {
         Some(app) if !app.is_empty() => PathBuf::from(app),
         _ => {

@@ -38,7 +38,7 @@ fn task_covering(task_id: &str, covers: &[&str]) -> NewTask {
         kind: TaskKind::Story,
         increment: id("MVP"),
         depends_on: Vec::new(),
-        definition_of_done: vec![id("AC-1")],
+        definition_of_done: vec![id("Criterion-1")],
         covers: covers.iter().map(|req| id(req)).collect(),
     }
 }

@@ -47,7 +47,7 @@ fn fixture(app: &App) {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
     ]);
     app.change(&[
         "task",
@@ -61,7 +61,7 @@ fn fixture(app: &App) {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
         "--depends",
         "Task-1",
     ]);
@@ -133,7 +133,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ],
@@ -294,7 +294,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             "--covers",
             "Req-9",
             R,
@@ -334,7 +334,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             "--depends",
             "Task-9",
             R,
@@ -357,7 +357,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ],
@@ -444,7 +444,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ],
@@ -465,7 +465,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             "--depends",
             "Task-2",
             R,
@@ -562,7 +562,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ],
@@ -619,7 +619,7 @@ const STATUS_CASES: &[Case] = &[
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             "--covers",
             "Req-2",
             R,
@@ -762,7 +762,7 @@ fn wfst_ar_00051_each_refusal_kind_maps_to_its_status() {
     }
 }
 
-/// Regression test for CLI-3:
+/// Regression test for Defect-6:
 /// a task increment that no story names is an item that does not exist,
 /// so the tool answers 404, DD-010 and WFST-AR-00051.
 #[test]
@@ -782,7 +782,7 @@ fn wfst_ar_00051_unknown_increment_of_a_new_task_is_not_found() {
             "--increment",
             "Inc-9",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ],
@@ -981,15 +981,15 @@ fn wfst_ar_00054_list_items_come_from_repeated_flags() {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
         "--done-when",
-        "AC-2",
+        "Criterion-2",
         "--depends",
         "Task-1",
     ]);
     let shown = app.ok(&["task", "show", "--id", "Task-2"]);
     assert!(
-        shown.contains("Done when: AC-1\nDone when: AC-2\n"),
+        shown.contains("Done when: Criterion-1\nDone when: Criterion-2\n"),
         "{shown}"
     );
     // A comma does not split a value into list items.
@@ -1006,7 +1006,7 @@ fn wfst_ar_00054_list_items_come_from_repeated_flags() {
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1,AC-2",
+            "Criterion-1,Criterion-2",
             R,
             "Probe-1",
         ],
@@ -1159,7 +1159,7 @@ fn wfst_ar_00057_missing_required_flag_is_refused() {
             "--kind",
             "story",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
             R,
             "Probe-1",
         ][..],
@@ -1615,9 +1615,9 @@ fn wfst_fr_00132_task_show_writes_every_task_field() {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
         "--done-when",
-        "AC-2",
+        "Criterion-2",
         "--depends",
         "Task-1",
         "--covers",
@@ -1648,7 +1648,7 @@ fn wfst_fr_00132_task_show_writes_every_task_field() {
     assert_eq!(
         app.ok(&["task", "show", "--id", "Task-2"]),
         "Task: Task-2\nStory: Story-1\nKind: defect\nIncrement: Inc-1\nState: waiting\n\
-         Wait reason: Blocked by Q-1\nDepends on: Task-1\nDone when: AC-1\nDone when: AC-2\n\
+         Wait reason: Blocked by Q-1\nDepends on: Task-1\nDone when: Criterion-1\nDone when: Criterion-2\n\
          Covers: Req-1\nChanged file: src/a.rs\tsummary: Adds a\n\
          Changed file: src/b.rs\tsummary: Fixes b\nOpen finding: Finding one\n\
          Open finding: Finding two\n"
@@ -1681,7 +1681,7 @@ fn wfst_fr_00133_story_show_writes_every_story_field_and_state() {
         "--increment",
         "Inc-1",
         "--done-when",
-        "AC-1",
+        "Criterion-1",
     ]);
     app.change(&["task", "state", "--id", "Task-2", "--to", "retired"]);
     app.change(&[
@@ -2091,7 +2091,7 @@ fn wfst_ar_00014_every_change_regenerates_the_report() {
             "--increment",
             "Inc-1",
             "--done-when",
-            "AC-1",
+            "Criterion-1",
         ][..],
         &[
             "question",
@@ -2247,7 +2247,7 @@ fn wfst_ar_00065_shell_text_is_stored_verbatim_and_never_run() {
     );
 }
 
-/// Regression test for CLI-2:
+/// Regression test for Defect-5:
 /// a path from `--app` is escaped in the refusal message,
 /// so a line feed in it cannot add a status line, WFST-AR-00050 and WFST-AR-00035.
 #[test]
