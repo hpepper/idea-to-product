@@ -27,7 +27,7 @@ fn accepted(args: &[&str]) -> String {
     outcome.stdout
 }
 
-/// The 23 commands of WFST-AR-00083 and WFST-AR-00084.
+/// The 24 commands of WFST-AR-00083 and WFST-AR-00093.
 const READ_COMMANDS: [&str; 8] = [
     "next",
     "report",
@@ -38,7 +38,7 @@ const READ_COMMANDS: [&str; 8] = [
     "finding find",
     "finding list",
 ];
-const CHANGE_COMMANDS: [&str; 15] = [
+const CHANGE_COMMANDS: [&str; 16] = [
     "story add",
     "story defer",
     "story retire",
@@ -54,6 +54,7 @@ const CHANGE_COMMANDS: [&str; 15] = [
     "finding record",
     "finding close",
     "finding reopen",
+    "import",
 ];
 
 /// The command lines of the help text: words, then flag usages.
@@ -317,8 +318,8 @@ fn unknown_to_parser(outcome: &Outcome) -> bool {
 fn wfst_ar_00080_every_help_line_is_accepted_by_the_parser() {
     let app = App::new("help_lines_accepted");
     let lines = help_lines();
-    // 23 commands, plus `help` and `version`.
-    assert_eq!(lines.len(), 25, "{lines:#?}");
+    // 24 commands, plus `help` and `version`.
+    assert_eq!(lines.len(), 26, "{lines:#?}");
     for (index, line) in lines.iter().enumerate() {
         let words = words_of(line);
         if words.starts_with("help") || words == "version" {

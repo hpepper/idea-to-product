@@ -7,7 +7,6 @@
 //! Agent steps of the path are not tested; the test sends what the agent would send.
 //!
 //! Scenarios without a test, with the reason from the Tool commands column:
-//! - n: later work item, migration.
 //! - u, v, y2, z2, z3, z6, z7: none, agent integration.
 //!
 //! All data is synthetic.
@@ -663,6 +662,126 @@ fn scenario_m_story_already_satisfied_by_existing_code() {
         acceptance(&app, "Story-1", "passed"),
         "Story done: Story-1\nIncrement done: Inc-1\nPlan complete\n"
     );
+}
+
+#[test]
+fn scenario_n_first_session_migrates_an_existing_plan() {
+    let app = App::new("scenario_n");
+    // A small import that the planner prepared from an existing plan:
+    // one done task, and three tasks that wait with the reasons the plan recorded.
+    let rec = |fields: &[&str]| fields.join("\t");
+    let lines = [
+        "planstatemachine-state 1".to_owned(),
+        rec(&["increment", "id=Inc-1"]),
+        rec(&[
+            "story",
+            "id=Story-1",
+            "increment=Inc-1",
+            "placement=active",
+            "acceptance=pending",
+            "failed=0",
+        ]),
+        rec(&[
+            "story",
+            "id=Story-2",
+            "increment=Inc-1",
+            "placement=active",
+            "acceptance=pending",
+            "failed=0",
+        ]),
+        rec(&[
+            "task",
+            "id=Task-47",
+            "story=Story-1",
+            "kind=story",
+            "increment=Inc-1",
+            "state=done",
+        ]),
+        rec(&[
+            "task",
+            "id=Task-48",
+            "story=Story-1",
+            "kind=story",
+            "increment=Inc-1",
+            "depends=Task-47",
+            "state=waiting",
+            "wait=Waits for the font license",
+        ]),
+        rec(&[
+            "task",
+            "id=Task-53",
+            "story=Story-2",
+            "kind=story",
+            "increment=Inc-1",
+            "state=waiting",
+            "wait=Waits for the product owner to choose a layout",
+        ]),
+        rec(&[
+            "task",
+            "id=Task-61",
+            "story=Story-2",
+            "kind=defect",
+            "increment=Inc-1",
+            "state=waiting",
+            "wait=Waits for Task-53",
+        ]),
+        rec(&[
+            "answer",
+            "date=2025-06-01",
+            "agent=planner",
+            "item=plan",
+            "approves=yes",
+            "question=Approve the plan?",
+            "text=Approved in the existing plan.",
+        ]),
+    ];
+    let file = app.root.join("migration.txt");
+    std::fs::write(
+        &file,
+        lines
+            .iter()
+            .map(|line| format!("{line}\n"))
+            .collect::<String>(),
+    )
+    .unwrap();
+    let file_arg = file.display().to_string();
+    let output = app.ok(&["import", "--file", &file_arg, R, "Migration-1"]);
+    let expected_next = "Plan waiting\n\
+                         Blocked task: Task-48\twaits: Waits for the font license\n\
+                         Blocked task: Task-53\twaits: Waits for the product owner to choose a layout\n\
+                         Blocked task: Task-61\twaits: Waits for Task-53\n";
+    assert_eq!(
+        output,
+        format!(
+            "Imported: 2 stories, 4 tasks, 0 requirements, 1 answers, 0 questions, 0 findings\n\
+             {expected_next}"
+        )
+    );
+    // A later session reads the migrated state.
+    assert_eq!(app.ok(&["next"]), expected_next);
+    for (task, reason) in [
+        ("Task-48", "Waits for the font license"),
+        ("Task-53", "Waits for the product owner to choose a layout"),
+        ("Task-61", "Waits for Task-53"),
+    ] {
+        let shown = app.ok(&["task", "show", "--id", task]);
+        assert!(shown.contains("State: waiting\n"), "{shown}");
+        assert!(
+            shown.contains(&format!("Wait reason: {reason}\n")),
+            "{shown}"
+        );
+    }
+    assert!(
+        app.ok(&["task", "show", "--id", "Task-47"])
+            .contains("State: done\n")
+    );
+    // A restart of the migration with the same request ID changes nothing.
+    let state = app.state_text();
+    assert_eq!(
+        app.ok(&["import", "--file", &file_arg, R, "Migration-1"]),
+        output
+    );
+    assert_eq!(app.state_text(), state);
 }
 
 #[test]

@@ -36,7 +36,8 @@ Current status:
 - Built: task state changes, story and increment state, story acceptance, requirement coverage, product owner answers and questions, plan order, the next work answer, and gate lines.
 - Built as a library: the state file `docs/PLAN_STATE.txt` and the status report `docs/PLAN_STATUS.md`.
 - Built: the `planstatemachine` command line, with request IDs and HTTP-style exit status.
-- Not built yet: security findings, migration of an existing plan, and the guard hooks and agent prompt changes that let the agents use the tool.
+- Built: security findings and the import of an existing plan.
+- Not built yet: the guard hooks and agent prompt changes that let the agents use the tool.
 
 #### Repository map
 
@@ -149,6 +150,29 @@ Pass the requirement ID in lower case as a filter: `cargo test wfst_fr_00026`.
 
 Cargo runs every test whose name contains the filter, in all test files.
 Run the tests of one file with `cargo test --test story_state`.
+
+### How to move an existing plan into the tool
+
+The `import` command fills an empty plan from an import file.
+The import file uses the record format of `docs/PLAN_STATE.txt`, see DD-001 in [DESIGN.md](docs/DESIGN.md), with two reliefs: the fields of a record may come in any order, and empty fields may be left out.
+Each task gives its current state directly, for example `state=done` or `state=waiting` with `wait=<reason>`.
+
+```bash
+{
+  printf 'planstatemachine-state 1\n'
+  printf 'increment\tid=MVP\n'
+  printf 'story\tid=Story-1\tincrement=MVP\tplacement=active\tacceptance=pending\tfailed=0\n'
+  printf 'task\tid=Task-1\tstory=Story-1\tkind=story\tincrement=MVP\tstate=done\n'
+  printf 'task\tid=Task-2\tstory=Story-1\tkind=story\tincrement=MVP\tdepends=Task-1\tstate=waiting\twait=Upstream release\n'
+  printf 'answer\tdate=2026-11-20\tagent=planner\titem=plan\tapproves=yes\tquestion=Approve the plan?\ttext=Yes.\n'
+} > plan_import.txt
+planstatemachine import --file plan_import.txt --request r1 --app "$APP"
+```
+
+- Fields are separated by tab characters; `printf` writes them as `\t`, because a copy-paste of a literal tab often turns it into spaces, and the import is then refused at line 2.
+- The tool refuses an import into a plan that already has records, and every check of the state file applies, with the line number of the problem.
+- The tool writes the state file in its exact form, and the import file stays unchanged.
+- An import raises no `Story done` or `Increment done` gate lines, because it brings in finished work without finishing it now.
 
 ### How to see the refusal messages
 

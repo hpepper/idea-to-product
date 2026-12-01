@@ -14,7 +14,7 @@ use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
-use crate::files::{StoreError, Workspace};
+use crate::files::{self, StoreError, Workspace};
 use crate::id::{ItemKey, PLAN_KEY, RequestId, Text};
 use crate::model::{
     AcceptanceResult, Answer, ChangedFile, Finding, Question, RequestRecord, RequirementStatus,
@@ -146,11 +146,11 @@ impl From<Refusal> for Failure {
 impl From<StoreError> for Failure {
     fn from(error: StoreError) -> Self {
         let status = match &error {
-            StoreError::NoDocsDirectory(_) => 404,
+            StoreError::NoDocsDirectory(_) | StoreError::MissingFile(_) => 404,
             StoreError::SymbolicLink(_)
             | StoreError::NotRegularFile(_)
             | StoreError::DocsReplaced(_) => 403,
-            StoreError::Format(_) => 422,
+            StoreError::Format(_) | StoreError::ImportFormat(_) | StoreError::TooLarge(_) => 422,
             StoreError::Io { .. } | StoreError::StateSavedReportFailed(_) => 500,
         };
         Self::new(status, error.to_string())
@@ -308,7 +308,7 @@ const APP: (&str, Arity) = ("app", Arity::One);
 const REQUEST: (&str, Arity) = ("request", Arity::One);
 
 /// Every command, in the order `help` lists them.
-const COMMANDS: [&[&str]; 23] = [
+const COMMANDS: [&[&str]; 24] = [
     &["next"],
     &["report"],
     &["task", "show"],
@@ -332,6 +332,7 @@ const COMMANDS: [&[&str]; 23] = [
     &["finding", "record"],
     &["finding", "close"],
     &["finding", "reopen"],
+    &["import"],
 ];
 
 /// What a flag expects, for the help text: the allowed values where they are fixed.
@@ -339,6 +340,7 @@ fn placeholder(name: &str) -> String {
     let names = |all: &[&str]| all.join("|");
     match name {
         "app" => "<application directory>".to_owned(),
+        "file" => "<path>".to_owned(),
         "request" => "<request ID>".to_owned(),
         "to" => names(&TaskState::ALL.map(TaskState::name)),
         "kind" => names(&TaskKind::ALL.map(TaskKind::name)),
@@ -449,6 +451,7 @@ fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
             ],
         ),
         ["finding", "close"] | ["finding", "reopen"] => (true, &[("id", One), ("reason", One)]),
+        ["import"] => (true, &[("file", One)]),
         ["task", "show"] | ["story", "show"] => (false, &[("id", One)]),
         ["answer", "find"] => (false, &[("item", One)]),
         ["story", "add"] => (true, &[("id", One), ("increment", One), ("depends", Many)]),
@@ -936,6 +939,36 @@ fn apply(
                 .expect("the finding was just closed");
             return Ok(Some(finding_line(finding, None)));
         }
+        ["import"] => {
+            // Migration fills an empty plan only, so it never mixes with recorded work.
+            if *plan != Plan::default() {
+                return Err(Failure::new(
+                    409,
+                    "import needs an empty plan, and this application already has one",
+                ));
+            }
+            let path = match parsed.raw("file") {
+                Some(path) if !path.is_empty() => PathBuf::from(path),
+                _ => return Err(bad_request("flag --file needs a non-empty path")),
+            };
+            // The path goes into the request log, so it must pass the log's own rules.
+            if crate::id::has_hidden_characters(&path.to_string_lossy()) {
+                return Err(bad_request(format!(
+                    "flag --file: the path '{}' holds a control or invisible character",
+                    shown(&path.to_string_lossy())
+                )));
+            }
+            *plan = files::read_import(&path)?;
+            return Ok(Some(format!(
+                "Imported: {} stories, {} tasks, {} requirements, {} answers, {} questions, {} findings",
+                plan.stories().len(),
+                plan.tasks().len(),
+                plan.requirements().len(),
+                plan.answers().len(),
+                plan.questions().len(),
+                plan.findings().len()
+            )));
+        }
         ["finding", "reopen"] => {
             let id = parsed.one("id")?;
             plan.reopen_finding(&id, parsed.one("reason")?)?;
@@ -1086,6 +1119,16 @@ fn read_only(words: &[&str], parsed: &Parsed, app: &Path) -> Result<String, Fail
 fn change(words: &[&str], parsed: &Parsed, app: &Path, today: &str) -> Result<Outcome, Failure> {
     let request: RequestId = parsed.one("request")?;
     let command = logged_command(parsed);
+    // A command never saves a state file that its own reader would refuse,
+    // so every logged argument must pass the rules of the request log.
+    if let Some(problem) = command
+        .iter()
+        .find_map(|argument| crate::id::check_logged(argument).err())
+    {
+        return Err(bad_request(format!(
+            "an argument cannot be logged: {problem}"
+        )));
+    }
     let workspace = Workspace::for_change(app)?;
     let mut plan = workspace.load()?;
     if let Some(earlier) = plan.request(&request) {
@@ -1103,7 +1146,10 @@ fn change(words: &[&str], parsed: &Parsed, app: &Path, today: &str) -> Result<Ou
     let before = plan.clone();
     let lead = apply(&mut plan, words, parsed, today)?;
     let mut lines: Vec<String> = lead.into_iter().collect();
-    lines.extend(gate_lines(&before, &plan).iter().map(gate_line));
+    // An import brings in finished work without finishing it now, so it raises no gates.
+    if words != ["import"] {
+        lines.extend(gate_lines(&before, &plan).iter().map(gate_line));
+    }
     lines.extend(next_work_lines(&plan.next_work()));
     let output = finish(lines);
     plan.record_request(RequestRecord {

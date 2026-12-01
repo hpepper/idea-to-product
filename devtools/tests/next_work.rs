@@ -1,8 +1,8 @@
 //! Plan order, the next work answer, and the gate lines through the public library API.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-FR-00095, WFST-FR-00096, WFST-FR-00100 to WFST-FR-00112,
-//! and WFST-FR-00114 to WFST-FR-00117.
+//! WFST-FR-00095, WFST-FR-00096, WFST-FR-00100 to WFST-FR-00110,
+//! WFST-FR-00114 to WFST-FR-00117, WFST-FR-00191, and WFST-FR-00192.
 //! Each test name starts with the requirement ID it verifies.
 //! There is no command layer yet,
 //! so a gate line test clones the plan before an operation and compares the two plans.
@@ -838,10 +838,10 @@ fn wfst_fr_00110_plan_complete_carries_only_the_signal() {
     assert_eq!(work.signal(), "Plan complete");
 }
 
-// WFST-FR-00111 and WFST-FR-00112: gate lines from the plans before and after.
+// WFST-FR-00191 and WFST-FR-00192: gate lines from the plans before and after.
 
 #[test]
-fn wfst_fr_00111_story_done_line_when_acceptance_passes() {
+fn wfst_fr_00191_story_done_line_when_acceptance_passes() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "MVP");
     add_task_in(&mut plan, "Task-2", "Story-2", "MVP");
@@ -853,7 +853,7 @@ fn wfst_fr_00111_story_done_line_when_acceptance_passes() {
 }
 
 #[test]
-fn wfst_fr_00111_no_line_when_no_story_becomes_done() {
+fn wfst_fr_00191_no_line_when_no_story_becomes_done() {
     let mut plan = approved_one_task();
     assert!(gates_of(&mut plan, |p| move_task(p, "Task-1", Done)).is_empty());
     assert!(
@@ -877,7 +877,7 @@ fn wfst_fr_00111_no_line_when_no_story_becomes_done() {
 
 /// A story that was done before the command gives no second line.
 #[test]
-fn wfst_fr_00111_story_done_before_and_after_gives_no_line() {
+fn wfst_fr_00191_story_done_before_and_after_gives_no_line() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "Inc-2");
     move_task(&mut plan, "Task-1", Done);
@@ -888,7 +888,7 @@ fn wfst_fr_00111_story_done_before_and_after_gives_no_line() {
 
 /// A story that is done again after a re-opened acceptance gets a new line.
 #[test]
-fn wfst_fr_00111_story_done_again_after_reopen_gives_a_new_line() {
+fn wfst_fr_00191_story_done_again_after_reopen_gives_a_new_line() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "MVP");
     move_task(&mut plan, "Task-1", Done);
@@ -902,7 +902,7 @@ fn wfst_fr_00111_story_done_again_after_reopen_gives_a_new_line() {
 
 /// Several stories done between the two plans are listed in plan order, not added order.
 #[test]
-fn wfst_fr_00111_story_done_lines_follow_plan_order() {
+fn wfst_fr_00191_story_done_lines_follow_plan_order() {
     let mut plan = Plan::default();
     add_story_in(&mut plan, "Story-1", "Inc-1");
     add_story_in(&mut plan, "Story-2", "Inc-2");
@@ -926,7 +926,7 @@ fn wfst_fr_00111_story_done_lines_follow_plan_order() {
 }
 
 #[test]
-fn wfst_fr_00112_increment_done_line_after_story_done_line() {
+fn wfst_fr_00192_increment_done_line_after_story_done_line() {
     let mut plan = approved_one_task();
     move_task(&mut plan, "Task-1", Done);
     let lines = gates_of(&mut plan, |p| {
@@ -938,7 +938,7 @@ fn wfst_fr_00112_increment_done_line_after_story_done_line() {
 /// Every Story done line comes before every Increment done line,
 /// each group in plan order.
 #[test]
-fn wfst_fr_00112_increment_lines_follow_every_story_line_in_plan_order() {
+fn wfst_fr_00192_increment_lines_follow_every_story_line_in_plan_order() {
     let mut plan = Plan::default();
     add_story_in(&mut plan, "Story-1", "Inc-2");
     add_story_in(&mut plan, "Story-2", "Inc-1");
@@ -962,7 +962,7 @@ fn wfst_fr_00112_increment_lines_follow_every_story_line_in_plan_order() {
 }
 
 #[test]
-fn wfst_fr_00112_no_increment_line_while_a_story_in_it_is_open() {
+fn wfst_fr_00192_no_increment_line_while_a_story_in_it_is_open() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "MVP");
     move_task(&mut plan, "Task-1", Done);
@@ -974,7 +974,7 @@ fn wfst_fr_00112_no_increment_line_while_a_story_in_it_is_open() {
 
 /// Retiring the last open story makes the increment done without a Story done line.
 #[test]
-fn wfst_fr_00112_retiring_the_last_open_story_gives_increment_done() {
+fn wfst_fr_00192_retiring_the_last_open_story_gives_increment_done() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "MVP");
     add_task_in(&mut plan, "Task-2", "Story-2", "MVP");
@@ -986,7 +986,7 @@ fn wfst_fr_00112_retiring_the_last_open_story_gives_increment_done() {
 
 /// Deferring the last open story takes it out of the increment, which is then done.
 #[test]
-fn wfst_fr_00112_deferring_the_last_open_story_gives_increment_done() {
+fn wfst_fr_00192_deferring_the_last_open_story_gives_increment_done() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "MVP");
     add_task_in(&mut plan, "Task-2", "Story-2", "MVP");
@@ -997,7 +997,7 @@ fn wfst_fr_00112_deferring_the_last_open_story_gives_increment_done() {
 }
 
 #[test]
-fn wfst_fr_00112_no_line_for_an_increment_whose_stories_are_all_retired() {
+fn wfst_fr_00192_no_line_for_an_increment_whose_stories_are_all_retired() {
     let mut plan = approved_one_task();
     add_story_in(&mut plan, "Story-2", "Inc-2");
     add_story_in(&mut plan, "Story-3", "Inc-2");
@@ -1008,7 +1008,7 @@ fn wfst_fr_00112_no_line_for_an_increment_whose_stories_are_all_retired() {
 }
 
 #[test]
-fn wfst_fr_00112_increment_done_before_and_after_gives_no_line() {
+fn wfst_fr_00192_increment_done_before_and_after_gives_no_line() {
     let mut plan = approved_one_task();
     move_task(&mut plan, "Task-1", Done);
     accept(&mut plan, "Story-1", AcceptanceResult::Passed);
@@ -1022,7 +1022,7 @@ fn wfst_fr_00112_increment_done_before_and_after_gives_no_line() {
 
 /// An increment done again after it was re-opened gets a new line.
 #[test]
-fn wfst_fr_00112_increment_done_again_gives_a_new_line() {
+fn wfst_fr_00192_increment_done_again_gives_a_new_line() {
     let mut plan = approved_one_task();
     move_task(&mut plan, "Task-1", Done);
     accept(&mut plan, "Story-1", AcceptanceResult::Passed);

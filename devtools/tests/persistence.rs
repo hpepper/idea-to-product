@@ -4,7 +4,8 @@
 //! WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023,
 //! WFST-AR-00026 to WFST-AR-00029, WFST-AR-00037 and WFST-AR-00038 for the state file,
 //! WFST-AR-00039 to WFST-AR-00046, WFST-AR-00048,
-//! and the persistence part of WFST-AR-00030.
+//! WFST-AR-00068, WFST-AR-00070,
+//! and the persistence parts of WFST-AR-00089 and WFST-AR-00090.
 //! WFST-AR-00047 and the report part of WFST-AR-00038 are tested,
 //! in `tests/status_report.rs`.
 //! Design: DD-001, DD-007, DD-008, and DD-009 in `devtools/docs/DESIGN.md`.
@@ -1422,10 +1423,10 @@ fn wfst_ar_00029_increments_stay_in_first_named_order() {
     assert_eq!(reloaded.increment_order(), plan.increment_order());
 }
 
-// WFST-AR-00030: files only inside the application directory.
+// WFST-AR-00089 and WFST-AR-00090: files only inside the application directory.
 
 #[test]
-fn wfst_ar_00030_save_touches_only_the_two_files_in_docs() {
+fn wfst_ar_00089_save_touches_only_the_two_files_in_docs() {
     let dir = TestDir::with_docs("ar30_only_docs");
     fs::write(dir.outside("sibling.txt"), "sibling").unwrap();
     let plan = rich_plan();
@@ -1445,7 +1446,7 @@ fn wfst_ar_00030_save_touches_only_the_two_files_in_docs() {
 }
 
 #[test]
-fn wfst_ar_00030_linked_temporary_path_does_not_write_outside() {
+fn wfst_ar_00089_linked_temporary_path_does_not_write_outside() {
     let dir = TestDir::with_docs("ar30_tmp_link");
     let outside_state = dir.outside("outside_state.txt");
     let outside_report = dir.outside("outside_report.md");
@@ -1472,7 +1473,7 @@ fn wfst_ar_00030_linked_temporary_path_does_not_write_outside() {
 }
 
 #[test]
-fn wfst_ar_00030_linked_docs_directory_reads_and_writes_nothing_outside() {
+fn wfst_ar_00089_wfst_ar_00090_linked_docs_directory_reads_and_writes_nothing_outside() {
     let dir = TestDir::new("ar30_docs_link");
     let outside_docs = dir.outside("other_docs");
     fs::create_dir_all(&outside_docs).unwrap();
@@ -1942,7 +1943,7 @@ fn wfst_ar_00012_wfst_ar_00013_report_staging_failure_keeps_old_state_file() {
 // Major-1: a docs directory replaced after the workspace opened.
 
 #[test]
-fn wfst_ar_00030_replaced_docs_directory_is_refused_and_nothing_written() {
+fn wfst_ar_00070_replaced_docs_directory_is_refused_and_nothing_written() {
     let dir = TestDir::with_docs("ar30_docs_replaced");
     let old = rich_plan();
     save_plan(&dir.app(), &old);
@@ -1995,14 +1996,14 @@ fn assert_not_regular_without_blocking(app: PathBuf, expected: PathBuf) {
 }
 
 #[test]
-fn wfst_ar_00030_fifo_state_file_is_refused_without_blocking() {
+fn wfst_ar_00068_fifo_state_file_is_refused_without_blocking() {
     let dir = TestDir::with_docs("m3_fifo_state");
     make_fifo(&dir.state());
     assert_not_regular_without_blocking(dir.app(), dir.state());
 }
 
 #[test]
-fn wfst_ar_00030_fifo_report_is_refused_without_blocking() {
+fn wfst_ar_00068_fifo_report_is_refused_without_blocking() {
     let dir = TestDir::with_docs("m3_fifo_report");
     fs::write(dir.state(), base_text()).unwrap();
     make_fifo(&dir.report());
@@ -2011,7 +2012,7 @@ fn wfst_ar_00030_fifo_report_is_refused_without_blocking() {
 }
 
 #[test]
-fn wfst_ar_00030_directory_at_state_file_path_is_refused() {
+fn wfst_ar_00068_directory_at_state_file_path_is_refused() {
     let dir = TestDir::with_docs("m3_dir_state");
     fs::create_dir(dir.state()).unwrap();
     assert_not_regular_without_blocking(dir.app(), dir.state());
@@ -2046,7 +2047,7 @@ fn wfst_ar_00023_invalid_utf8_names_its_line() {
 // Nit-3: the replaced files keep their permissions.
 
 #[test]
-fn wfst_ar_00030_save_keeps_file_permissions() {
+fn wfst_ar_00089_save_keeps_file_permissions() {
     use std::os::unix::fs::PermissionsExt;
     let dir = TestDir::with_docs("n3_mode");
     let plan = rich_plan();

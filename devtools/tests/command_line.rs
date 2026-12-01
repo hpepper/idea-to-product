@@ -1246,10 +1246,11 @@ fn wfst_ar_00058_single_value_flag_given_twice_is_refused() {
     }
 }
 
-// WFST-AR-00059 to WFST-AR-00061, WFST-FR-00002: command sets and request IDs.
+// WFST-AR-00061, WFST-AR-00083, WFST-AR-00093, and WFST-FR-00002:
+// command sets and request IDs.
 
 #[test]
-fn wfst_ar_00059_wfst_ar_00060_every_command_is_offered() {
+fn wfst_ar_00083_wfst_ar_00093_every_command_is_offered() {
     let app = App::new("every_command");
     approved_plan(&app);
     app.change(&[
@@ -2255,7 +2256,7 @@ fn wfst_ar_00065_shell_text_is_stored_verbatim_and_never_run() {
 
 /// Regression test for Defect-5:
 /// a path from `--app` is escaped in the refusal message,
-/// so a line feed in it cannot add a status line, WFST-AR-00050 and WFST-AR-00035.
+/// so a line feed in it cannot add a status line, WFST-AR-00050 and WFST-AR-00098.
 #[test]
 fn wfst_ar_00050_application_path_cannot_add_a_status_line() {
     let app = App::bare("hostile_path");

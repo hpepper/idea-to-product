@@ -268,7 +268,13 @@ struct Fields<'a> {
 }
 
 impl<'a> Fields<'a> {
-    fn parse(line: usize, parts: &[&'a str], expected: &[&str]) -> Result<Self, FormatError> {
+    /// In lenient mode, for an import, a missing field counts as empty, WFST-FR-00181.
+    fn parse(
+        lenient: bool,
+        line: usize,
+        parts: &[&'a str],
+        expected: &[&str],
+    ) -> Result<Self, FormatError> {
         let mut values = Vec::new();
         for part in parts {
             let (key, value) = part
@@ -285,6 +291,7 @@ impl<'a> Fields<'a> {
         if let Some(missing) = expected
             .iter()
             .find(|key| !values.iter().any(|(seen, _)| seen == *key))
+            .filter(|_| !lenient)
         {
             return Err(error(line, format!("field {missing} is missing")));
         }
@@ -341,6 +348,18 @@ impl<'a> Fields<'a> {
             .collect()
     }
 
+    /// A date must be a real calendar date written as `YYYY-MM-DD`.
+    fn date(&self, key: &str) -> Result<Text, FormatError> {
+        let value: Text = self.one(key)?;
+        if !is_calendar_date(value.as_str()) {
+            return Err(error(
+                self.line,
+                format!("field {key} is not a calendar date written as YYYY-MM-DD"),
+            ));
+        }
+        Ok(value)
+    }
+
     /// Answer text keeps its own type, because only answer text may hold line feeds.
     fn answer_text(&self, key: &str) -> Result<AnswerText, FormatError> {
         self.one(key)
@@ -361,12 +380,48 @@ impl<'a> Fields<'a> {
     }
 }
 
+/// True for a real calendar date written as `YYYY-MM-DD`, leap years included.
+fn is_calendar_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    let digits = |range: std::ops::Range<usize>| bytes[range].iter().all(u8::is_ascii_digit);
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    if !(digits(0..4) && digits(5..7) && digits(8..10)) {
+        return false;
+    }
+    let number = |range: std::ops::Range<usize>| value[range].parse::<u32>().unwrap_or(0);
+    let (year, month, day) = (number(0..4), number(5..7), number(8..10));
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days_in_month).contains(&day)
+}
+
 fn shown(value: &str) -> String {
     crate::refusal::shown(value)
 }
 
 /// Reads a state file text into a plan, refusing any malformed or inconsistent content.
 pub fn read(text: &str) -> Result<Plan, FormatError> {
+    read_with(text, false)
+}
+
+/// Reads migration input, WFST-FR-00180 and WFST-FR-00181:
+/// the state file format with fields in any order and empty fields left out.
+/// Every value rule and consistency check of `read` applies,
+/// but not the exact-form check,
+/// and request log records are refused, because an import starts a fresh request log.
+pub fn read_import(text: &str) -> Result<Plan, FormatError> {
+    read_with(text, true)
+}
+
+fn read_with(text: &str, lenient: bool) -> Result<Plan, FormatError> {
     let mut lines = text.split_inclusive('\n').enumerate();
     match lines.next() {
         Some((_, line)) if line == format!("{HEADER}\n") => {}
@@ -410,12 +465,12 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
         last_rank = rank;
         match kind {
             "increment" => {
-                let f = Fields::parse(line, &fields, &["id"])?;
+                let f = Fields::parse(lenient, line, &fields, &["id"])?;
                 parts.increment_order.push(f.one("id")?);
                 lines_of.increments.push(line);
             }
             "requirement" => {
-                let f = Fields::parse(line, &fields, &["id", "status", "replaced-by"])?;
+                let f = Fields::parse(lenient, line, &fields, &["id", "status", "replaced-by"])?;
                 parts.requirements.push(Requirement {
                     id: f.one("id")?,
                     status: f.one::<RequirementStatus>("status")?,
@@ -425,6 +480,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
             }
             "story" => {
                 let f = Fields::parse(
+                    lenient,
                     line,
                     &fields,
                     &[
@@ -467,6 +523,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
             }
             "task" => {
                 let f = Fields::parse(
+                    lenient,
                     line,
                     &fields,
                     &[
@@ -512,8 +569,12 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                 lines_of.tasks.push(line);
             }
             "question" => {
-                let f =
-                    Fields::parse(line, &fields, &["id", "item", "text", "options", "default"])?;
+                let f = Fields::parse(
+                    lenient,
+                    line,
+                    &fields,
+                    &["id", "item", "text", "options", "default"],
+                )?;
                 parts.questions.push(Question {
                     id: f.one("id")?,
                     item_key: f.one("item")?,
@@ -525,6 +586,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
             }
             "finding" => {
                 let f = Fields::parse(
+                    lenient,
                     line,
                     &fields,
                     &[
@@ -546,7 +608,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                 }
                 parts.findings.push(Finding {
                     id: f.one("id")?,
-                    date: f.one("date")?,
+                    date: f.date("date")?,
                     agent: f.one("agent")?,
                     item_key: f.one("item")?,
                     location: f.one("location")?,
@@ -557,7 +619,13 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                 lines_of.findings.push(line);
             }
             "request" => {
-                let f = Fields::parse(line, &fields, &["id", "command", "output"])?;
+                if lenient {
+                    return Err(error(
+                        line,
+                        "an import starts with an empty request log, so it holds no request records",
+                    ));
+                }
+                let f = Fields::parse(lenient, line, &fields, &["id", "command", "output"])?;
                 let command = unescape_items(f.raw("command"), line, "command")?;
                 let [output] =
                     <[String; 1]>::try_from(unescape_items(f.raw("output"), line, "output")?)
@@ -578,6 +646,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
             }
             _ => {
                 let f = Fields::parse(
+                    lenient,
                     line,
                     &fields,
                     &[
@@ -591,7 +660,7 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
                     ],
                 )?;
                 parts.answers.push(Answer {
-                    date: f.one("date")?,
+                    date: f.date("date")?,
                     agent: f.one("agent")?,
                     item_key: f.one("item")?,
                     question_id: f.optional("question-id")?,
@@ -605,6 +674,9 @@ pub fn read(text: &str) -> Result<Plan, FormatError> {
     }
     check(&parts, &lines_of)?;
     let plan = Plan::from_checked_parts(parts);
+    if lenient {
+        return Ok(plan);
+    }
     // Only the form the tool writes is accepted,
     // so that a load and a save without a change keep the file byte-identical,
     // WFST-AR-00040.

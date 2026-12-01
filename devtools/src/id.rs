@@ -209,6 +209,32 @@ fn check_text(value: &str, allow_line_feed: bool) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// True when the value holds a control character or an invisible format character,
+/// which could hide text or forge a line in a message, a report, or the state file.
+pub fn has_hidden_characters(value: &str) -> bool {
+    value
+        .chars()
+        .any(|c| c.is_control() || is_invisible_format(c))
+}
+
+/// Escapes control characters, invisible format characters, and backslashes,
+/// and nothing else, so a value or path is shown as typed but cannot hide or add a line,
+/// WFST-AR-00098.
+pub fn escape_hidden(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for c in value.chars() {
+        match c {
+            '\\' => escaped.push_str("\\\\"),
+            '\n' => escaped.push_str("\\n"),
+            '\t' => escaped.push_str("\\t"),
+            '\r' => escaped.push_str("\\r"),
+            _ if c.is_control() || is_invisible_format(c) => escaped.extend(c.escape_unicode()),
+            _ => escaped.push(c),
+        }
+    }
+    escaped
+}
+
 /// Unicode format characters (category Cf) and the line and paragraph separators
 /// (Zl, Zp).
 /// `char::is_control` covers only category Cc,

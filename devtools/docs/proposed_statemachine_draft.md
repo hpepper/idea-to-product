@@ -76,7 +76,7 @@ The [charter](01_initial_charter.md) states the objectives, and [REQUIREMENTS.md
 | Acceptance | `acceptance record` | Record a story acceptance pass as passed or failed, with its test files. |
 | Answers | `answer record`, `answer find` | Record a product owner answer with its item key; find the answers that settle an item. |
 | Findings | `finding record`, `finding find`, `finding close`, `finding reopen`, `finding list` | Record a security finding for later; check whether a finding is already recorded; close or reopen a finding with a reason; list every finding. |
-| Migration | Later work item | Create the state of an existing plan from structured input the planner prepares. |
+| Migration | `import` | Create the state of an empty plan from an import file in the state file record format that the planner prepares. |
 | Next work | `next` | Answer the next work. |
 | Plan items | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update` | Create and change stories and tasks, with dependencies and definitions of done. |
 | Queries | `task show`, `story show`, `report` | Read one task or one story, or print the status report. |
@@ -135,7 +135,8 @@ High-level work, in order, to reach a working tool used by the agents:
 - Add the guard hooks for the orchestrator and the planner, and extend the architect hook.
 - Rewrite the agent definitions to use the tool, and remove the prose rules the tool now enforces.
   - The agent prompts give a security finding location as a file plus a function or section name, never a line number, so that a finding stays the same finding after an edit moves its line.
-- Move the `gui_editor` plan into the tool through the planner, and review the result with the product owner.
+- Add the `import` command for migration, WFST-FR-00180.
+- Move the `gui_editor` plan into the tool: the planner converts `gui_editor/docs/PLAN.md` into an import file, the product owner reviews it, and `import` loads it.
 - Run the workflow on one real story end to end, then run an independent audit of the agents and the tool.
 
 ### Open questions
@@ -679,7 +680,7 @@ A scenario with none (agent integration) is tested in the agent integration work
 | k | Trivial bug against a done story | Session start routes the bug to the business-analyst, defect mode adds a defect task, acceptance pending, approval question. | `task add`, `question add`, `answer record`, `next` | Fixed by proposal: no entry point while work was open |
 | l | Story flagged as a traceability gap | Flag stored in the `Requirements` field; planner asks once to defer or send back; answer recorded. | `question add`, `answer record`, `story defer` | Fixed by proposal: flag was lost |
 | m | Story already satisfied by existing code | No tasks, story ready for acceptance, acceptance pass, done. | `story add`, `next`, `acceptance record` | Passed |
-| n | First session on the existing `gui_editor/docs/PLAN.md` | Resume mode migrates in rounds of four questions; T-53, T-61, and T-48 become waiting with their recorded reasons. | later work item: migration | Fixed by proposal: waits could not be expressed |
+| n | First session on the existing `gui_editor/docs/PLAN.md` | Resume mode migrates in rounds of four questions; T-53, T-61, and T-48 become waiting with their recorded reasons. | `import`, `next`, `task show` | Fixed by proposal: waits could not be expressed |
 | o | Change request during an acceptance pass | Stop; on apply, re-plan either adds tasks or keeps the story ready for acceptance for a new pass. | `answer record`, `task add`, `next` | Open |
 | p | Loop limit on a task | Stop with re-plan task, accept findings, or stop; none of them repeats the failed round. | `answer record`, `task update`, `task state` | Fixed by proposal: continue repeated the failure |
 | q | Planner refuses a state update | `Refused`, stop. | `task state`, refused | Fixed by proposal: no refusal signal |

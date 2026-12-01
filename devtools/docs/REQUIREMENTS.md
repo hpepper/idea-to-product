@@ -63,10 +63,10 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00030 to WFST-AR-00035, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071 to WFST-AR-00073, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00112, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152 |
+| O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193 |
 | O2 Scenarios proven by automated tests | WFST-AR-00081 |
-| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00060, WFST-FR-00061 |
-| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00083, WFST-AR-00084, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
+| O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-AR-00095, WFST-AR-00096, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00061, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194 |
+| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00083, WFST-AR-00093, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
 | O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-FR-00002 to WFST-FR-00007 |
 
 ## Architecture and interface overview
@@ -136,7 +136,7 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00079 | The tool shall refuse a flag on the `version` command and on the `help` command, with the status `400 Bad Request`. | O4 | Value adding | Test |
 | WFST-AR-00080 | The help text shall list exactly the commands and flags that the tool accepts. | O4 | Value adding | Test |
 | WFST-AR-00083 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`. | O4; replaces WFST-AR-00059 | Critical | Test |
-| WFST-AR-00084 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, and `finding reopen`. | O4; replaces WFST-AR-00082 | Critical | Test |
+| WFST-AR-00093 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, `finding reopen`, and `import`. | O4; replaces WFST-AR-00084 | Critical | Test |
 
 ### Persistence
 
@@ -178,6 +178,8 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00086 | In the reporting agent, location, finding text, close reason, and reopen reason of each security finding, and in each open review finding of a task, that the status report shows, the tool shall escape the text as WFST-AR-00047 escapes the answer text. | O3 | Critical | Test |
 | WFST-AR-00087 | The state file shall hold security findings in the order the tool recorded them. | O3 | Critical | Test |
 | WFST-AR-00088 | The tool shall refuse every command when the state file holds a finding ID that is not `Finding-` followed by a number without a sign or a leading zero, a finding whose number differs from its position in the recording order, counted from 1, two findings with the same finding ID, a finding whose item is not a task or a story of the plan, a closed finding without a close reason, an open finding with a close reason, a closed finding with a reopen reason, or two findings with the same location and the same finding text. | O3 | Critical | Test |
+| WFST-AR-00095 | The tool shall refuse every command when the state file is larger than 10,485,760 bytes, before it reads the file, with a refusal message that names the file and the limit. | O3 | Critical | Test |
+| WFST-AR-00096 | The tool shall refuse every command when the state file holds a date that is not a valid calendar date written as `YYYY-MM-DD`. | O3 | Critical | Test |
 
 ### Restart safety
 
@@ -283,12 +285,13 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00108 | The `Plan waiting` answer shall name each task that is not done or retired, with its wait reason or the dependency that blocks it. | O1; replaces WFST-FR-00036 | Critical | Test |
 | WFST-FR-00109 | The `Plan waiting` answer shall name each story that is ready for acceptance and has a story dependency that is not done, with each such story dependency and its story state. | O1; replaces WFST-FR-00036 | Critical | Test |
 | WFST-FR-00110 | The `Plan complete` answer shall carry no data other than the signal. | O1 | Value adding | Test |
-| WFST-FR-00111 | After an accepted command, the tool shall write the gate line `Story done` with the story ID for each story, in plan order, whose state is done after the command and was not done before the command. | O1; replaces WFST-FR-00037 | Critical | Test |
-| WFST-FR-00112 | After an accepted command, the tool shall write the gate line `Increment done` with the increment ID, after every `Story done` line, for each increment, in plan order, that at least one story that is not retired names, that is done after the command, and that was not done before the command. | O1; replaces WFST-FR-00038 | Critical | Test |
 | WFST-FR-00114 | The tool shall order increments by the first time any story named each increment. | O1 | Critical | Test |
 | WFST-FR-00115 | The tool shall order stories by the order of their increments, then by the order in which the stories were added, with stories that name no increment last in the order in which they were added. | O1 | Critical | Test |
 | WFST-FR-00116 | The tool shall order tasks by the order of their increments, then by the order in which the tasks were added. | O1 | Critical | Test |
 | WFST-FR-00117 | The tool shall refuse a new task whose increment no story names. | O1 | Critical | Test |
+| WFST-FR-00191 | After an accepted command other than `import`, the tool shall write the gate line `Story done` with the story ID for each story, in plan order, whose state is done after the command and was not done before the command. | O1; replaces WFST-FR-00111 | Critical | Test |
+| WFST-FR-00192 | After an accepted command other than `import`, the tool shall write the gate line `Increment done` with the increment ID, after every `Story done` line, for each increment, in plan order, that at least one story that is not retired names, that is done after the command, and that was not done before the command. | O1; replaces WFST-FR-00112 | Critical | Test |
+| WFST-FR-00193 | The tool shall write no gate line after an `import` command, because an import brings in finished work without finishing it. | O1 | Critical | Test |
 
 ### Decisions and questions
 
@@ -351,8 +354,19 @@ Every requirement traces to a charter objective; none traces to a user story, so
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-FR-00060 | The tool shall create the state of an existing plan from structured input that lists its stories, tasks, dependencies, states, wait reasons, and recorded answers. | O3 | Critical | Test |
 | WFST-FR-00061 | The tool shall refuse migration input that holds a dependency on an ID that is not in the input. | O3 | Critical | Test |
+| WFST-FR-00180 | The `import` command shall create the state of an empty plan from an import file in the record format of the state file. | O3; replaces WFST-FR-00060 | Critical | Test |
+| WFST-FR-00181 | The tool shall accept the fields of a record in an import file in any order, and with empty fields left out. | O3 | Critical | Test |
+| WFST-FR-00182 | The tool shall refuse an import file without the format version line. | O3 | Critical | Test |
+| WFST-FR-00183 | The tool shall refuse an import file that breaks a rule that WFST-AR-00019, WFST-AR-00021, WFST-AR-00022, WFST-AR-00041, WFST-AR-00048, WFST-AR-00068, WFST-AR-00069, WFST-AR-00088, or WFST-AR-00096 states for the state file, other than the field order and the empty fields that WFST-FR-00181 allows. | O3 | Critical | Test |
+| WFST-FR-00184 | When the tool refuses an import file, the refusal message shall name the line number of the import file and the problem found on that line. | O3 | Critical | Test |
+| WFST-FR-00185 | The tool shall refuse an `import` command unless the state file is missing or holds no record. | O3 | Critical | Test |
+| WFST-FR-00186 | The tool shall refuse an import file that holds a request record. | O3 | Critical | Test |
+| WFST-FR-00187 | After an import, the request log shall hold only the request of the `import` command. | O3 | Critical | Test |
+| WFST-FR-00188 | The tool shall keep the dates of imported answers and imported findings. | O3 | Value adding | Test |
+| WFST-FR-00189 | After an import, the tool shall write `Imported:` with the number of stories, tasks, requirements, answers, questions, and findings it imported, before the next work answer. | O3 | Value adding | Test |
+| WFST-FR-00190 | The tool shall refuse an import file larger than 10,485,760 bytes, before it reads the file, with a refusal message that names the file and the limit. | O3 | Critical | Test |
+| WFST-FR-00194 | The tool shall refuse an import file path that holds a character of the Unicode categories Cc, Cf, Zl, or Zp. | O3 | Critical | Test |
 
 ### Duplicate identifiers
 
@@ -373,18 +387,22 @@ Every requirement traces to a charter objective; none traces to a user story, so
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-AR-00030 | The tool shall read and write files only inside the application directory given in the command. | O1 | Critical | Test |
 | WFST-AR-00031 | The tool shall treat every command argument as data and pass no argument to a shell or an interpreter. | O1 | Critical | Inspection, test |
 | WFST-AR-00032 | The tool shall open no network connection. | O1 | Critical | Inspection |
 | WFST-AR-00033 | The tool shall refuse an identifier argument that is not 1 to 64 characters long, endpoints included, from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`, with a letter or digit as its first character. | O1 | Critical | Test |
 | WFST-AR-00034 | The tool shall refuse a text argument that is not 1 to 2000 characters long, endpoints included, that holds only whitespace, or that holds a character of the Unicode categories Cc, Cf, Zl, or Zp other than the line feeds that WFST-AR-00037 allows. | O1 | Critical | Test |
-| WFST-AR-00035 | When a refusal message repeats a refused value, the tool shall escape the value. | O1 | Critical | Test |
 | WFST-AR-00037 | The tool shall accept line feed characters, U+000A, in the answer text of a product owner answer, so that the tool records the answer verbatim as WFST-FR-00125 requires. | O1 | Critical | Test |
 | WFST-AR-00039 | The tool shall refuse every command when the `docs` directory of the application, the state file, or the status report is a symbolic link. | O1 | Critical | Test |
 | WFST-AR-00046 | The tool shall check the `docs` directory, the state file, and the status report for symbolic links under WFST-AR-00039 before it reads or writes any file of the application. | O1 | Critical | Test |
 | WFST-AR-00071 | When a refusal message repeats a refused value that is not a path, the tool shall show at most the first 64 characters of the value. | O1; replaces WFST-AR-00036 | Critical | Test |
-| WFST-AR-00072 | When a refusal message repeats the path of the application directory, the `docs` directory, or a file of the application, the tool shall show the full path, so that the caller can act on it. | O1; replaces WFST-AR-00036 | Value adding | Test |
 | WFST-AR-00073 | The tool shall refuse an empty application directory value, so that a caller that passes an unset variable cannot change the application in the current directory. | O1 | Critical | Test |
+| WFST-AR-00089 | The tool shall write files only inside the application directory given in the command. | O1; replaces WFST-AR-00030 | Critical | Test |
+| WFST-AR-00090 | The tool shall read files only inside the application directory given in the command, other than the import file that an `import` command names. | O1; replaces WFST-AR-00030 | Critical | Test |
+| WFST-AR-00091 | The tool shall leave the import file unchanged. | O1 | Critical | Test |
+| WFST-AR-00092 | The tool shall refuse an `import` command whose import file is a symbolic link or is not a regular file. | O1 | Critical | Test |
+| WFST-AR-00094 | When a refusal message repeats the path of the application directory, the `docs` directory, a file of the application, or the import file, the tool shall show the full path, so that the caller can act on it. | O1; replaces WFST-AR-00072 | Value adding | Test |
+| WFST-AR-00097 | The tool shall refuse, before it saves the state, a command whose normalized command would break a rule that the tool applies to the request log of the state file, so that no command saves a state file that the tool refuses to read. | O1 | Critical | Test |
+| WFST-AR-00098 | When a refusal message repeats a refused value or a path, the tool shall escape each character of the Unicode categories Cc, Cf, Zl, and Zp and each backslash in it, and no other character, so that the value shows as typed and a literal escape sequence in the value cannot pass for an escaped character. | O1; replaces WFST-AR-00035 | Critical | Test |
 
 ### Build and quality
 
@@ -404,10 +422,14 @@ Superseded IDs are never reused.
 | WFST-AR-00003 | The tool shall exit with status 0 after an accepted command, and with a non-zero status after a refused command. | WFST-AR-00006, WFST-AR-00007, WFST-AR-00008, WFST-AR-00009 | 2026-11-30 | Product owner decision 5 of 2026-11-30: exit status by HTTP status class |
 | WFST-AR-00020 | Each scenario in the scenario table of the state machine draft shall have an automated test that passes. | WFST-AR-00081 | 2026-11-30 | Product owner decision of 2026-11-30: scenarios without a tool command are tested in the agent integration work item |
 | WFST-AR-00024 | The status report shall hold, in this order: the line of WFST-AR-00015, the next work answer, the pending questions, the increments with their done state, the stories with their story state, the tasks with their state, wait reason, and dependencies, the coverage of each approved requirement, and every product owner answer. | WFST-AR-00085 | 2026-12-01 | Security findings work item, product owner decision 4 of 2026-11-30: closed findings stay in the report |
+| WFST-AR-00030 | The tool shall read and write files only inside the application directory given in the command. | WFST-AR-00089, WFST-AR-00090 | 2026-12-01 | Migration work item, product owner decision 1 of 2026-12-01: `import` reads a file the caller names |
+| WFST-AR-00035 | When a refusal message repeats a refused value, the tool shall escape the value. | WFST-AR-00098 | 2026-12-01 | Migration test pass, Defect-13: only control and invisible characters are escaped, so a path shows as typed |
 | WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | WFST-AR-00071, WFST-AR-00072 | 2026-11-30 | Command line review under Change-request-3: a cut path is hard to act on, and a Linux path is at most 4096 bytes |
 | WFST-AR-00059 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, and `question list`. | WFST-AR-00083 | 2026-12-01 | Security findings work item: `finding find` and `finding list` |
 | WFST-AR-00060 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | WFST-AR-00082 | 2026-11-30 | Product owner decision of 2026-11-30: `task update` for re-plans |
 | WFST-AR-00082 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | WFST-AR-00084 | 2026-12-01 | Security findings work item: `finding record`, `finding close`, and `finding reopen` |
+| WFST-AR-00072 | When a refusal message repeats the path of the application directory, the `docs` directory, or a file of the application, the tool shall show the full path, so that the caller can act on it. | WFST-AR-00094 | 2026-12-01 | Product owner decision of 2026-12-01: the import file path is shown in full too |
+| WFST-AR-00084 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, and `finding reopen`. | WFST-AR-00093 | 2026-12-01 | Migration work item: `import` |
 | WFST-FR-00001 | When a state-changing command arrives with a request ID that the tool already applied, the tool shall leave the state unchanged and return the result of the first run. | WFST-FR-00003, WFST-FR-00004 | 2026-11-30 | Product owner decision 6 of 2026-11-30: replay only for the same normalized command |
 | WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | WFST-FR-00009 | 2026-11-29 | Product owner decision 3 of 2026-11-29: add covered requirements |
 | WFST-FR-00030 | The tool shall derive an increment as done when every story in it is done or retired and every cleanup task of its retired stories is done. | WFST-FR-00032 | 2026-11-29 | Product owner decision 1 of 2026-11-29: cleanup tasks belong to an active story |
@@ -420,12 +442,16 @@ Superseded IDs are never reused.
 | WFST-FR-00043 | The tool shall store security findings recorded for later, with the reporting agent, the task, and the date. | WFST-FR-00160 | 2026-12-01 | Product owner decisions 2 to 4 of 2026-11-30: finding IDs, a task or story item, closing with a reason |
 | WFST-FR-00044 | The tool shall answer, for a finding text and location, whether the same finding is already recorded. | WFST-FR-00161, WFST-FR-00162 | 2026-12-01 | Product owner decision 1 of 2026-11-30: same location and text, closed findings included |
 | WFST-FR-00053 | The tool shall derive, for each approved requirement, implemented when every task that covers it is done, and verified when every story that maps to it passed story acceptance. | WFST-FR-00045, WFST-FR-00046, WFST-FR-00047 | 2026-11-29 | Product owner decision 3 of 2026-11-29: coverage ignores retired tasks |
+| WFST-FR-00060 | The tool shall create the state of an existing plan from structured input that lists its stories, tasks, dependencies, states, wait reasons, and recorded answers. | WFST-FR-00180 | 2026-12-01 | Migration work item, product owner decision 1 of 2026-12-01: `import` in the state file record format |
+| WFST-FR-00111 | After an accepted command, the tool shall write the gate line `Story done` with the story ID for each story, in plan order, whose state is done after the command and was not done before the command. | WFST-FR-00191 | 2026-12-01 | Migration test pass, Defect-11: an import raises no gate lines |
+| WFST-FR-00112 | After an accepted command, the tool shall write the gate line `Increment done` with the increment ID, after every `Story done` line, for each increment, in plan order, that at least one story that is not retired names, that is done after the command, and that was not done before the command. | WFST-FR-00192 | 2026-12-01 | Migration test pass, Defect-11: an import raises no gate lines |
 
 ## Interfaces
 
 | Interface | Direction | Content | Error handling |
 | --- | --- | --- | --- |
 | Command line | Agent to tool | One command with named flags, the application directory, and a request ID for state-changing commands | Exit status 4 or 5 with an HTTP-style status line on standard error; exit status 2 when only the status report or directory sync failed |
+| Import file | Planner to tool, read only | Records in the state file format, read leniently, for an empty plan | `import` refused with the line number and the problem; state unchanged |
 | Standard output | Tool to agent | One `key: value` item per line: gate lines and the next work answer, or the requested data | None; written only for accepted commands |
 | State file | Tool only | Complete workflow state of one application | Unchanged after a refused or interrupted command |
 | Status report | Tool to agents and product owner | Human-readable view of the state file | Regenerated after every accepted state change |
@@ -433,7 +459,7 @@ Superseded IDs are never reused.
 ## Backwards compatibility
 
 - The existing `gui_editor/docs/PLAN.md` holds plan state in prose and tables.
-- WFST-FR-00060 moves that state into the tool from structured input that the planner agent prepares.
+- WFST-FR-00180 moves that state into the tool from an import file that the planner agent prepares and the product owner reviews, in a later step.
 - The tool does not read `PLAN.md`; the plan content in it stays with the planner agent.
 
 ## Feature interaction

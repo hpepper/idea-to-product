@@ -1,7 +1,7 @@
 //! Status report text, through the public API.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-AR-00015, WFST-AR-00024, WFST-AR-00025, WFST-AR-00038, and WFST-AR-00047.
+//! WFST-AR-00015, WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, and WFST-AR-00085.
 //! Design: DD-002 in `devtools/docs/DESIGN.md`.
 //! Each test name starts with the requirement ID it verifies.
 //! The tests need no files; WFST-AR-00014 is tested with files in `tests/persistence.rs`.
@@ -153,10 +153,10 @@ fn wfst_ar_00015_report_states_it_is_generated_and_not_edited_by_hand() {
     }
 }
 
-// WFST-AR-00024: report content and order.
+// WFST-AR-00085: report content and order.
 
 #[test]
-fn wfst_ar_00024_parts_follow_the_required_order() {
+fn wfst_ar_00085_parts_follow_the_required_order() {
     let text = report::write(&ordered_plan());
     let parts = [
         GENERATED_LINE,
@@ -177,7 +177,7 @@ fn wfst_ar_00024_parts_follow_the_required_order() {
 }
 
 #[test]
-fn wfst_ar_00024_next_work_is_the_answer_of_the_plan() {
+fn wfst_ar_00085_next_work_is_the_answer_of_the_plan() {
     let plan = ordered_plan();
     let text = report::write(&plan);
     let next = describe_next_work(&plan.next_work());
@@ -202,7 +202,7 @@ fn wfst_ar_00024_next_work_is_the_answer_of_the_plan() {
 }
 
 #[test]
-fn wfst_ar_00024_pending_questions_show_id_item_text_options_and_default() {
+fn wfst_ar_00085_pending_questions_show_id_item_text_options_and_default() {
     let text = report::write(&ordered_plan());
     let questions = section(&text, "Pending Questions");
     assert_eq!(
@@ -214,7 +214,7 @@ fn wfst_ar_00024_pending_questions_show_id_item_text_options_and_default() {
 }
 
 #[test]
-fn wfst_ar_00024_increments_show_done_state() {
+fn wfst_ar_00085_increments_show_done_state() {
     let mut plan = ordered_plan();
     let text = report::write(&plan);
     assert_eq!(
@@ -230,7 +230,7 @@ fn wfst_ar_00024_increments_show_done_state() {
 }
 
 #[test]
-fn wfst_ar_00024_stories_show_story_state() {
+fn wfst_ar_00085_stories_show_story_state() {
     let text = report::write(&ordered_plan());
     let stories = section(&text, "Stories");
     assert!(stories[0].starts_with("- Story-1: done, increment Inc-2"));
@@ -239,7 +239,7 @@ fn wfst_ar_00024_stories_show_story_state() {
 }
 
 #[test]
-fn wfst_ar_00024_tasks_show_state_wait_reason_and_dependencies() {
+fn wfst_ar_00085_tasks_show_state_wait_reason_and_dependencies() {
     let text = report::write(&ordered_plan());
     let tasks = section(&text, "Tasks");
     assert!(tasks[0].starts_with("- Task-1: done,"), "{}", tasks[0]);
@@ -255,7 +255,7 @@ fn wfst_ar_00024_tasks_show_state_wait_reason_and_dependencies() {
 }
 
 #[test]
-fn wfst_ar_00024_coverage_lists_only_approved_requirements() {
+fn wfst_ar_00085_coverage_lists_only_approved_requirements() {
     let text = report::write(&ordered_plan());
     assert_eq!(
         section(&text, "Requirement Coverage"),
@@ -268,7 +268,7 @@ fn wfst_ar_00024_coverage_lists_only_approved_requirements() {
 }
 
 #[test]
-fn wfst_ar_00024_every_answer_is_shown() {
+fn wfst_ar_00085_every_answer_is_shown() {
     let text = report::write(&ordered_plan());
     let answers = section(&text, "Answers");
     assert_eq!(answers.len(), 2);
@@ -285,7 +285,7 @@ fn wfst_ar_00024_every_answer_is_shown() {
 }
 
 #[test]
-fn wfst_ar_00024_empty_plan_report_has_every_part() {
+fn wfst_ar_00085_empty_plan_report_has_every_part() {
     let text = report::write(&Plan::default());
     for heading in [
         "Pending Questions",

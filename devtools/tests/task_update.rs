@@ -1,7 +1,7 @@
 //! Task update, through the library and the command line.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-FR-00143 to WFST-FR-00151, and WFST-AR-00082.
+//! WFST-FR-00143 to WFST-FR-00151, and WFST-AR-00093.
 //! Each test name starts with the requirement ID it verifies.
 //! Tests marked `ignore` prove an open defect; run them with `cargo test -- --ignored`.
 //! All data is synthetic.
@@ -309,7 +309,7 @@ fn cli_fixture(app: &App) {
 }
 
 #[test]
-fn wfst_ar_00082_task_update_is_a_changing_command() {
+fn wfst_ar_00093_task_update_is_a_changing_command() {
     let app = App::new("update_offered");
     cli_fixture(&app);
     let output = app.ok(&[

@@ -54,19 +54,20 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00027 | An ended process does not block the next command | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00028 | Items stored in the order recorded | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00029 | Increments stored in the order first named | [Persistence](REQUIREMENTS.md#persistence) |
-| WFST-AR-00030 | Files read and written only inside the application | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00031 | Arguments treated as data | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00033 | Identifier format and length | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00034 | Text length and character set | [Security](REQUIREMENTS.md#security) |
-| WFST-AR-00035 | Refused value escaped in refusal messages | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00039 | No symbolic link for the `docs` directory, the state file, or the status report | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00040 | Load and write without change gives a byte-identical file | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00049 | Request IDs stored with command and output | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00051 | HTTP-style status code by refusal kind | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00054 | Every value is a named flag | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00071 | Refused value that is not a path cut to 64 characters | [Security](REQUIREMENTS.md#security) |
-| WFST-AR-00072 | Paths shown in full in refusal messages | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00081 | Every scenario with a tool command has a passing automated test | [Build and quality](REQUIREMENTS.md#build-and-quality) |
+| WFST-AR-00089 | Files written only inside the application | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00090 | Files read only inside the application, other than the import file | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00094 | Paths shown in full in refusal messages, the import file included | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00098 | Only control and invisible characters escaped in refusal messages | [Security](REQUIREMENTS.md#security) |
 | WFST-FR-00003 | Repeated request ID with the same command changes nothing | [Restart safety](REQUIREMENTS.md#restart-safety) |
 | WFST-FR-00021 | Criteria and clauses referred to by stable IDs | [Task state](REQUIREMENTS.md#task-state) |
 
@@ -312,9 +313,9 @@ Story acceptance criteria and requirement clauses must be referred to by stable 
 - WFST-AR-00031
 - WFST-AR-00033
 - WFST-AR-00034
-- WFST-AR-00035
 - WFST-AR-00071
-- WFST-AR-00072
+- WFST-AR-00094
+- WFST-AR-00098
 - WFST-FR-00021
 
 ### DD-006 Options
@@ -336,8 +337,10 @@ Text without control characters cannot break a record or a report line.
 ### DD-006 Consequences
 
 - A definition of done holds criterion identifiers only, which meets WFST-FR-00021.
-- One shared function escapes and shortens a refused value for every refusal message, which meets WFST-AR-00035 and WFST-AR-00071.
-- A path in a refusal message is escaped but not shortened, WFST-AR-00072.
+- One shared function escapes and shortens a refused value for every refusal message, which meets WFST-AR-00071 and WFST-AR-00098.
+- The escape covers only control and invisible characters, Unicode categories Cc, Cf, Zl, and Zp, and the backslash, so quotes and apostrophes in a path show as typed.
+  - Line feed, tab, and carriage return are written `\n`, `\t`, and `\r`, other escaped characters `\u{...}`, and the backslash `\\`, so a value that holds the literal text `\u{1b}` cannot pass for an escaped character.
+- A path in a refusal message is escaped but not shortened, WFST-AR-00094.
 
 ## DD-007: Temporary File and Rename
 
@@ -352,7 +355,7 @@ A process can stop in the middle of a write.
 ### DD-007 Drivers
 
 - WFST-AR-00012
-- WFST-AR-00030
+- WFST-AR-00089
 
 ### DD-007 Options
 
@@ -431,15 +434,17 @@ A symbolic link at the `docs` directory, the state file, or the status report wo
 
 ### DD-009 Drivers
 
-- WFST-AR-00030
 - WFST-AR-00039
+- WFST-AR-00089
+- WFST-AR-00090
+- WFST-AR-00092
 
 ### DD-009 Options
 
 | Option | Pros | Cons |
 | --- | --- | --- |
 | Refuse a link, checked with `symlink_metadata`, then compare the device and inode of the opened handle with the path | Standard library only; detects a link swapped in between the check and the open | Two metadata reads per path |
-| Open with `O_NOFOLLOW` | One system call | Needs the `libc` crate or a hard-coded flag value |
+| Open with `O_NOFOLLOW` | One system call | Covers only the last path component, and adds nothing over the device and inode check, which already refuses a swapped link at no extra platform cost |
 | Resolve the link and check that the target is inside the application | Allows links that stay inside | More paths to check; a target can change after the check |
 
 ### DD-009 Decision
@@ -457,6 +462,10 @@ Refusing every link is simpler to test than judging link targets, and the second
 - `save` checks the `docs` directory against the locked handle again before it stages the new files and again before the first rename.
 - Accepted risk: a `docs` directory swapped between the last check of `save` and a rename is not detected, because the standard library has no rename relative to a directory handle.
 - The temporary files of DD-007 are created with `create_new`, so the tool never follows a link at their path.
+- `open_checked` in `src/files.rs` opens every file for reading, the import file included, with `O_NONBLOCK` through `OpenOptionsExt::custom_flags`.
+  - A FIFO swapped in between the regular-file check and the open opens at once, and the device and inode check then refuses it, so a hung open cannot keep the lock of DD-008 held.
+  - The flag value, 0o4000 on x86_64 Linux, is hard-coded, because the standard library names no constant and DD-001 allows no dependency.
+  - The hard-coded value is valid because Linux is the only supported platform, GEDT-AR-00049.
 
 ## DD-010: HTTP-Style Status Mapping
 
@@ -487,8 +496,8 @@ Map each refusal kind to one status code and one exit status.
 
 | Kind | Examples | Status line | Exit |
 | --- | --- | --- | --- |
-| Broken state file | WFST-AR-00019, WFST-AR-00021, WFST-AR-00022, WFST-AR-00041, WFST-AR-00044, WFST-AR-00048, WFST-AR-00067 | `422 Unprocessable Content` | 4 |
-| Invalid arguments | Unknown command, subcommand, or flag; missing required flag; repeated single-value flag; value that breaks WFST-AR-00033 or WFST-AR-00034; unknown kind, state, status, or result; duplicate list item, WFST-FR-00070 to WFST-FR-00074; missing request ID, WFST-FR-00002; request ID on a read-only command; approval marker on another key, WFST-FR-00127; ID `plan`, WFST-FR-00128; empty `--app` value, WFST-AR-00073 | `400 Bad Request` | 4 |
+| Broken state file or import file | WFST-AR-00019, WFST-AR-00021, WFST-AR-00022, WFST-AR-00041, WFST-AR-00044, WFST-AR-00048, WFST-AR-00067, WFST-AR-00095, WFST-AR-00096; import file content, WFST-FR-00183, WFST-FR-00186, WFST-FR-00190 | `422 Unprocessable Content` | 4 |
+| Invalid arguments | Unknown command, subcommand, or flag; missing required flag; repeated single-value flag; value that breaks WFST-AR-00033 or WFST-AR-00034; unknown kind, state, status, or result; duplicate list item, WFST-FR-00070 to WFST-FR-00074; missing request ID, WFST-FR-00002; request ID on a read-only command; approval marker on another key, WFST-FR-00127; ID `plan`, WFST-FR-00128; empty `--app` value, WFST-AR-00073; import file path with a control or invisible character, WFST-FR-00194; a normalized command that would break the request log, WFST-AR-00097 | `400 Bad Request` | 4 |
 | Item or path not found | Unknown story, task, requirement, or pending question named by the command or by one of its lists; a task increment that no story names, WFST-FR-00117; missing `docs` directory, WFST-AR-00042 | `404 Not Found` | 4 |
 | Rule of the state machine | Task transition, dependency or plan approval guard, ID already used, story or requirement state rule, item key mismatch, request ID clash, WFST-FR-00004 | `409 Conflict` | 4 |
 | Saved, report or sync failed | State file saved; status report write or directory sync failed | `202 Accepted` | 2 |
@@ -504,7 +513,7 @@ An agent needs to know whether to fix its arguments, fix the plan, ask the produ
 
 - Every refusal type in `src/refusal.rs` declares its kind, so the mapping lives in one place.
 - A refusal whose rule fits two kinds takes the first matching row in this order: 400, 404, 403, 422, 409.
-- The reason text after the status line names the rule and the item; every repeated value is escaped, WFST-AR-00035, a value that is not a path is cut at 64 characters, WFST-AR-00071, and a path is shown in full, WFST-AR-00072.
+- The reason text after the status line names the rule and the item; every repeated value is escaped, WFST-AR-00098, a value that is not a path is cut at 64 characters, WFST-AR-00071, and a path is shown in full, WFST-AR-00094.
 
 ## DD-011: Command Flags
 
@@ -543,6 +552,7 @@ A flag marked with `*` is a list and may repeat.
 | `finding record` | `--agent`, `--item`, `--location`, `--text` | None |
 | `finding reopen` | `--id`, `--reason` | None |
 | `help` | None, and no `--app` | Command words, for example `help task add` |
+| `import` | `--file` | None |
 | `next` | None | None |
 | `question add` | `--id`, `--item`, `--text`, `--option`* at least once, WFST-FR-00139, `--default` | None |
 | `question list` | None | None |
@@ -579,6 +589,11 @@ One flag name per field keeps the command readable in a request log and in an ag
 - Closing or reopening an unknown finding is `404 Not Found`; closing a closed finding or reopening an open finding is `409 Conflict`, DD-010.
 - `finding reopen` sets the status to open, drops the close reason, and stores the reopen reason; a later `finding close` drops the reopen reason, WFST-FR-00168 and WFST-FR-00174.
 - `task show` and the status report label the open findings of a task `open review findings`; the flags `--finding` and `--clear-findings` keep their names, WFST-FR-00178.
+- `import --file <path>` reads any regular file the caller names, inside or outside the application, and never writes it, WFST-AR-00090 to WFST-AR-00092.
+  - The file uses the record format of DD-001, read leniently: fields in any order, empty fields left out, format version line required, WFST-FR-00181 and WFST-FR-00182.
+  - The tool then writes the state file in its exact form and the status report; the plan approval follows from the imported answers, as on load.
+  - A non-empty plan is `409 Conflict`; a missing import file is `404 Not Found`; a linked or irregular import file is `403 Forbidden`; any content problem, request records included, is `422 Unprocessable Content`, DD-010.
+  - The output is `Imported: <n> stories, <n> tasks, <n> requirements, <n> answers, <n> questions, <n> findings`, then the next work answer.
 - `help <command words>` writes only the usage line of that command, without the general usage line, WFST-AR-00077.
 - The help text is generated from `command_flags`, the table the parser uses, so the help cannot drift from the commands, WFST-AR-00080.
 - `--changed-file`, `--summary`, and `--finding` are accepted on every target state of `task state`, so one rule covers every transition.

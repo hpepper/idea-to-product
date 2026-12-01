@@ -1,4 +1,4 @@
-//! The status report, `<app>/docs/PLAN_STATUS.md`, WFST-AR-00015, WFST-AR-00024,
+//! The status report, `<app>/docs/PLAN_STATUS.md`, WFST-AR-00015, WFST-AR-00085,
 //! WFST-AR-00025, and WFST-AR-00038.
 //!
 //! Every item is one line,

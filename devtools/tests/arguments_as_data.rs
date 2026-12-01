@@ -1,4 +1,4 @@
-//! WFST-AR-00031, WFST-AR-00033 to WFST-AR-00035, and WFST-AR-00071:
+//! WFST-AR-00031, WFST-AR-00033, WFST-AR-00034, WFST-AR-00071, and WFST-AR-00098:
 //! arguments are validated data.
 //!
 //! WFST-AR-00031: no argument is passed to a shell or interpreter.
@@ -145,8 +145,8 @@ fn refusals_repeating(value: &str) -> [Refusal; 4] {
 }
 
 #[test]
-fn wfst_ar_00035_refusal_message_escapes_the_value() {
-    let value = "a\u{1b}[2J\u{202e}\u{2028}\n'\"\\";
+fn wfst_ar_00098_refusal_message_escapes_the_value() {
+    let value = "a\u{1b}[2J\u{202e}\u{2028}\n'\"é";
     for refusal in refusals_repeating(value) {
         let message = refusal.to_string();
         assert!(
@@ -156,9 +156,20 @@ fn wfst_ar_00035_refusal_message_escapes_the_value() {
             "{message:?}"
         );
         assert!(
-            message.contains(r#"a\u{1b}[2J\u{202e}\u{2028}\n\'\"\\"#),
+            message.contains(r#"a\u{1b}[2J\u{202e}\u{2028}\n'"é"#),
             "{message}"
         );
+    }
+}
+
+/// A backslash is doubled, so that a typed `\n` cannot pass for an escaped line feed,
+/// as Change-request-6 resolved in WFST-AR-00098.
+#[test]
+fn wfst_ar_00098_backslash_is_doubled() {
+    let value = r"C:\new";
+    for refusal in refusals_repeating(value) {
+        let message = refusal.to_string();
+        assert!(message.contains(r"C:\\new"), "{message}");
     }
 }
 

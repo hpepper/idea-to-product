@@ -3,17 +3,25 @@
 //! Design decisions in `devtools/docs/DESIGN.md`:
 //! DD-007 for the temporary files and renames, DD-008 for the lock,
 //! and DD-009 for the refusal of symbolic links.
-//! The tool touches only fixed file names inside `<app>/docs`, WFST-AR-00030.
+//! The tool writes only fixed file names inside `<app>/docs`, WFST-AR-00089,
+//! and reads only those and the import file that an `import` command names,
+//! WFST-AR-00090.
 
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use crate::plan::Plan;
 use crate::report;
 use crate::store::{self, FormatError};
+
+/// `O_NONBLOCK` on x86_64 Linux, the only supported platform, GEDT-AR-00049.
+/// The standard library names no such constant,
+/// and the crate takes no dependency, DD-001.
+/// On a regular file or a directory the flag has no effect.
+const O_NONBLOCK: i32 = 0o4000;
 
 pub const STATE_FILE: &str = "PLAN_STATE.txt";
 pub const REPORT_FILE: &str = "PLAN_STATUS.md";
@@ -22,6 +30,10 @@ pub const REPORT_FILE: &str = "PLAN_STATUS.md";
 pub enum StoreError {
     /// `<app>/docs` is missing or is not a directory, WFST-AR-00042.
     NoDocsDirectory(PathBuf),
+    /// A file the caller named does not exist.
+    MissingFile(PathBuf),
+    /// A state file or import file larger than `MAX_FILE_BYTES`.
+    TooLarge(PathBuf),
     /// A path the tool uses is a symbolic link, DD-009.
     SymbolicLink(PathBuf),
     /// A path the tool uses exists but is not a regular file, for example a FIFO,
@@ -35,6 +47,9 @@ pub enum StoreError {
         source: io::Error,
     },
     Format(FormatError),
+    /// A migration input that cannot be read,
+    /// named as the import file, not the state file.
+    ImportFormat(FormatError),
     /// The new state file is in place, and the state change is complete,
     /// but renaming the status report or syncing the directory failed afterwards.
     StateSavedReportFailed(Box<StoreError>),
@@ -46,6 +61,12 @@ impl fmt::Display for StoreError {
             Self::NoDocsDirectory(path) => {
                 write!(f, "{} is not a directory", escaped(path))
             }
+            Self::MissingFile(path) => write!(f, "{} does not exist", escaped(path)),
+            Self::TooLarge(path) => write!(
+                f,
+                "{} is larger than {MAX_FILE_BYTES} bytes, the limit the tool reads",
+                escaped(path)
+            ),
             Self::SymbolicLink(path) => write!(
                 f,
                 "{} is a symbolic link; the tool does not follow links",
@@ -65,6 +86,9 @@ impl fmt::Display for StoreError {
                 source,
             } => write!(f, "cannot {action} {}: {source}", escaped(path)),
             Self::Format(error) => error.fmt(f),
+            Self::ImportFormat(error) => {
+                write!(f, "import file line {}: {}", error.line, error.problem)
+            }
             Self::StateSavedReportFailed(error) => write!(
                 f,
                 "the state was saved, but the status report or the directory sync failed: {error}"
@@ -76,9 +100,9 @@ impl fmt::Display for StoreError {
 impl std::error::Error for StoreError {}
 
 /// A path as a refusal message shows it, with control characters escaped,
-/// so that a path cannot add a line to standard error, WFST-AR-00035.
+/// so that a path cannot add a line to standard error, WFST-AR-00098.
 fn escaped(path: &Path) -> String {
-    path.display().to_string().escape_debug().to_string()
+    crate::id::escape_hidden(&path.display().to_string())
 }
 
 fn io_error(action: &'static str, path: &Path) -> impl FnOnce(io::Error) -> StoreError {
@@ -120,13 +144,43 @@ fn same_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
 /// Opens a path that was inspected,
 /// and confirms that the opened file is the inspected file.
 /// A link swapped in between the inspection and the open is refused, DD-009.
+/// The open never blocks: a FIFO swapped in after the inspection opens at once,
+/// and the device and inode check below then refuses it, so a hung open cannot keep
+/// the lock held, WFST-AR-00092.
 fn open_checked(path: &Path, inspected: &fs::Metadata) -> Result<File, StoreError> {
-    let file = File::open(path).map_err(io_error("open", path))?;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(O_NONBLOCK)
+        .open(path)
+        .map_err(io_error("open", path))?;
     let opened = file.metadata().map_err(io_error("inspect", path))?;
     if !same_file(&opened, inspected) {
         return Err(StoreError::SymbolicLink(path.to_path_buf()));
     }
     Ok(file)
+}
+
+/// Largest state file or import file the tool reads, 10 MB.
+/// A plan of thousands of tasks stays far below it,
+/// so a larger file is a wrong file, for example a disk image named by mistake.
+pub const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
+
+/// Reads a whole file, refusing it when it is larger than `MAX_FILE_BYTES`.
+/// The size is checked before the first byte is read, WFST-AR-00095 and WFST-FR-00190.
+/// The read itself also stops one byte past the limit,
+/// so a file that grows after its size was checked cannot fill the memory.
+fn read_limited(file: File, path: &Path, inspected: &fs::Metadata) -> Result<Vec<u8>, StoreError> {
+    if inspected.len() > MAX_FILE_BYTES {
+        return Err(StoreError::TooLarge(path.to_path_buf()));
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_FILE_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(io_error("read", path))?;
+    if bytes.len() as u64 > MAX_FILE_BYTES {
+        return Err(StoreError::TooLarge(path.to_path_buf()));
+    }
+    Ok(bytes)
 }
 
 /// Turns the bytes of a state file into text,
@@ -211,10 +265,8 @@ impl Workspace {
         let Some(inspected) = refuse_unless_regular(&path)? else {
             return Ok(Plan::default());
         };
-        let mut file = open_checked(&path, &inspected)?;
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes)
-            .map_err(io_error("read", &path))?;
+        let file = open_checked(&path, &inspected)?;
+        let bytes = read_limited(file, &path, &inspected)?;
         let text = state_text(bytes).map_err(StoreError::Format)?;
         store::read(&text).map_err(StoreError::Format)
     }
@@ -305,4 +357,17 @@ impl Workspace {
         file.sync_all().map_err(io_error("sync", &temporary))?;
         Ok(Staged { temporary, target })
     }
+}
+
+/// Reads a migration input file, WFST-FR-00180.
+/// The file may lie outside the application, because the caller names it;
+/// the tool only reads it, with the same link and regular-file checks as the state file.
+pub fn read_import(path: &Path) -> Result<Plan, StoreError> {
+    let Some(inspected) = refuse_unless_regular(path)? else {
+        return Err(StoreError::MissingFile(path.to_path_buf()));
+    };
+    let file = open_checked(path, &inspected)?;
+    let bytes = read_limited(file, path, &inspected)?;
+    let text = state_text(bytes).map_err(StoreError::ImportFormat)?;
+    store::read_import(&text).map_err(StoreError::ImportFormat)
 }

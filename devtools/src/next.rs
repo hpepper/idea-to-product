@@ -208,7 +208,7 @@ impl Plan {
     }
 }
 
-/// Gate lines for one accepted command, WFST-FR-00111 and WFST-FR-00112:
+/// Gate lines for one accepted command, WFST-FR-00191 and WFST-FR-00192:
 /// every `Story done` line in plan order, then every `Increment done` line in plan order.
 /// `before` is the plan before the command and `after` the plan after it.
 pub fn gate_lines(before: &Plan, after: &Plan) -> Vec<GateLine> {

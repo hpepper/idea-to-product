@@ -1,7 +1,8 @@
 //! Security findings, through the command line and the library.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-FR-00160 to WFST-FR-00178, and WFST-AR-00083 to WFST-AR-00088.
+//! WFST-FR-00160 to WFST-FR-00178, WFST-AR-00083, WFST-AR-00085 to WFST-AR-00088,
+//! and WFST-AR-00093.
 //! Design: DD-001 for the finding record, DD-011 for the commands.
 //! Each test name starts with the requirement ID it verifies.
 //! Tests marked `ignore` prove an open defect; run them with `cargo test -- --ignored`.
@@ -566,7 +567,7 @@ fn wfst_fr_00178_status_report_labels_open_review_findings() {
     );
 }
 
-// WFST-AR-00083 and WFST-AR-00084: command sets.
+// WFST-AR-00083 and WFST-AR-00093: command sets.
 
 #[test]
 fn wfst_ar_00083_finding_find_and_list_do_not_change_the_state() {
@@ -595,7 +596,7 @@ fn wfst_ar_00083_finding_find_and_list_do_not_change_the_state() {
 }
 
 #[test]
-fn wfst_ar_00084_finding_record_close_and_reopen_change_the_state() {
+fn wfst_ar_00093_finding_record_close_and_reopen_change_the_state() {
     let app = App::new("change_commands");
     fixture(&app);
     for args in [

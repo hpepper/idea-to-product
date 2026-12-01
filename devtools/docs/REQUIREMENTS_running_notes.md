@@ -307,3 +307,46 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Change-request-5, for the architect: the reader refuses finding IDs out of sequence, for example `Finding-1` then `Finding-3`, a check that WFST-AR-00088 does not list; the rule keeps WFST-FR-00163 sound, so it needs a requirement ID.
 - Note: the superseded entry of WFST-AR-00082 names `finding record` and `finding close` but not `finding reopen`, which WFST-AR-00084 adds too.
 - Resolved on 2026-12-01: Change-request-4, because the task lines of the status report now show each open review finding with its label, and WFST-AR-00085 and WFST-AR-00086 were updated; Change-request-5, because WFST-AR-00088 now lists the finding ID sequence rule.
+
+## Migration Requirements
+
+- Date: 2026-12-01.
+- Every earlier requirement is committed, at e032a4a, so changed IDs are superseded.
+- Product owner decisions of 2026-12-01:
+  - 1: `import --file <path>` reads the state file record format leniently, with every value and consistency check of a normal load; WFST-FR-00180 replaces WFST-FR-00060; WFST-FR-00181 to WFST-FR-00184; WFST-FR-00061 stays.
+  - 2: this work item builds the command only; the planner converts `gui_editor/docs/PLAN.md` in a later step, reviewed by the product owner; draft work items.
+- Main session design, written as requirements per Change-request-3:
+  - `import` only on an empty plan, WFST-FR-00185.
+  - The import file may lie outside the application; WFST-AR-00089 and WFST-AR-00090 replace WFST-AR-00030, because reading that file broke WFST-AR-00030; the tool never writes it, WFST-AR-00091; links and irregular files refused, WFST-AR-00092.
+  - Request records in the import file refused, WFST-FR-00186; the request log then holds only the import request, WFST-FR-00187.
+  - Imported answer and finding dates kept, WFST-FR-00188; plan approval derived from the imported answers as on load, DD-001.
+  - `Imported:` output line, WFST-FR-00189; `import` in the command list, WFST-AR-00093 replaces WFST-AR-00084; DD-011.
+  - Scenario n uses `import`, `next`, and `task show`.
+- Architect choices: every content problem of the import file, request records included, is `422 Unprocessable Content`; WFST-FR-00188 also keeps the dates of imported findings.
+- Gaps answered on 2026-12-01 by the product owner:
+  - 1: already met by the code; WFST-AR-00094 replaces the committed WFST-AR-00072 and names the import file.
+  - 2: a state file or import file larger than 10,485,760 bytes is refused with 422 before it is read; WFST-AR-00095 and WFST-FR-00190.
+  - 3: a date that is not a valid calendar date written as `YYYY-MM-DD` is refused in the state file and in an import file; WFST-AR-00096, and WFST-FR-00183 edited in place to apply it to import files.
+  - 4: no undo command for an import, because the product owner reviews the import file before it is loaded, and git keeps the earlier state.
+- From the migration test pass on 2026-12-01:
+  - Defect-11: an import raises no gate lines, because it brings in finished work without finishing it; WFST-FR-00191 and WFST-FR-00192 replace the committed WFST-FR-00111 and WFST-FR-00112; WFST-FR-00193.
+  - Defect-12: an import file path with a control or invisible character is refused with 400, WFST-FR-00194; any command whose normalized command would break the request log is refused with 400 before saving, WFST-AR-00097.
+  - Defect-13: refusal messages escape only control and invisible characters, so a path shows as typed; WFST-AR-00098 replaces the committed WFST-AR-00035.
+- Gaps raised to the product owner on 2026-12-01, before the answers above:
+  - The import file path in a refusal message is cut at 64 characters, because WFST-AR-00072 shows in full only paths of the application.
+  - No size limit on the import file.
+  - No requirement checks the form of a date value in the state file or the import file.
+  - An import cannot be undone by a command; the state file must be removed by hand.
+
+## Test Pass of Migration
+
+- Date: 2026-12-01.
+- Scope: WFST-FR-00061, WFST-FR-00180 to WFST-FR-00190, and WFST-AR-00089 to WFST-AR-00096 in `tests/migration.rs`; scenario n in `tests/scenarios.rs`.
+- Defects found, each with an ignored test that fails:
+  - Defect-11: `import` writes no gate lines, though WFST-FR-00111 and WFST-FR-00112 ask for them after every accepted command; if the omission is intended, the architect exempts `import` in both requirements.
+  - Defect-12: the import file path goes into the request log unchecked, so a control or format character in the path, a legal file name, saves a state file that every later command refuses with 422.
+  - Defect-13: refusal messages escape paths with `escape_debug`, which also escapes quotes and apostrophes, so such a path is not shown as it is, WFST-AR-00094.
+- Not tested: that the tool reads no other file outside the application, WFST-AR-00090; inspection only.
+- Follow-up on 2026-12-01: Defect-12 and Defect-13 are fixed and run as regression tests; Defect-11 is resolved by WFST-FR-00191 to WFST-FR-00193, and its test now checks that an import writes no gate line.
+  - New tests for WFST-FR-00194 and WFST-AR-00097; tests of superseded IDs renamed to WFST-AR-00068, WFST-AR-00070, WFST-AR-00083, WFST-AR-00085, WFST-AR-00089, WFST-AR-00090, WFST-AR-00093, WFST-AR-00098, WFST-FR-00191, and WFST-FR-00192.
+  - Change-request-6, for the architect: WFST-AR-00098 escapes only Cc, Cf, Zl, and Zp "and no other character", but the tool also doubles each backslash, which keeps a typed `\n` apart from a line feed; an ignored test states the requirement as written.
