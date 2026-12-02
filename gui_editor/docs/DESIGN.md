@@ -12,7 +12,7 @@ Readers are the product owner, the architect, the planner, and the developers.
 - Baseline: Content of a file as the editor last loaded or saved the file.
 - Core: Project model, XML reader, XML writer, and in-memory project store.
 - External change: Change to a file on disk by any program other than the editor, for example `git pull`, `aws2xml`, or a text editor.
-- INC-1: First increment after the MVP in `PLAN.md`.
+- Inc-1: First increment after the MVP in `PLAN.md`.
 - Included file: SAD XML file named by an `<Include>` element of the including project file.
 - Main file: Project file the user selects; the file that holds the `<Include>` elements.
 - SAD: Software Architecture Documentation.
@@ -163,7 +163,7 @@ Accepted on 2026-11-25 by the product owner: option a, prompt for each changed i
 
 ### DD-001 Context
 
-A save writes the Component elements of an included file, GEDT-FR-00043, from task T-51 in INC-1 onward, under GEDT-STORY-00026.
+A save writes the Component elements of an included file, GEDT-FR-00043, from task Task-51 in Inc-1 onward, under GEDT-STORY-00026.
 The save keeps every other element of that file as on disk, GEDT-FR-00044.
 Another program can change the included file between load and save.
 The decision states what the save does with such a file.
@@ -359,14 +359,14 @@ Behaviour shared by all options:
 
 - GEDT-FR-00009 already covers every file, so option a is the literal reading of the approved requirement and needs no change.
 - The user sees the same dialog and the same rule as for the main file, and nothing is lost without a prompt.
-- Option a costs the least in T-51, which is already size L.
+- Option a costs the least in Task-51, which is already size L.
 
 ### DD-001 Consequences
 
 - Overwrite drops components changed or added outside the editor; the dialog text says so.
 - If included files often change during a session, for example through a team `git pull` workflow, option e is the upgrade path in a later increment.
 - The architect closed open question 13 in [REQUIREMENTS.md](REQUIREMENTS.md#open-questions); no requirement changes.
-- T-51 implements option a under GEDT-STORY-00026.
+- Task-51 implements option a under GEDT-STORY-00026.
 
 ## DD-002: In-memory SQLite through sad_xml_sql
 
@@ -685,7 +685,7 @@ Data stays on the local machine, GEDT-AR-00009 and GEDT-AR-00015.
 
 Decided on 2026-11-27 by the product owner: "Please record the design decission behind going with trixie and not alpine".
 
-- The developer first chose Debian trixie during T-02 and T-54 without a recorded reason.
+- The developer first chose Debian trixie during Task-2 and Task-54 without a recorded reason.
 
 ### DD-011 Context
 
@@ -731,7 +731,7 @@ Debian trixie, full variant.
 
 ### DD-012 Status
 
-Accepted on 2026-11-25; the product owner approved the T-01 definition of done, quoted in [NOTES.md](NOTES.md): "cargo audit and cargo deny run, and the build fails on any finding not explicitly ignored."
+Accepted on 2026-11-25; the product owner approved the Task-1 definition of done, quoted in [NOTES.md](NOTES.md): "cargo audit and cargo deny run, and the build fails on any finding not explicitly ignored."
 
 ### DD-012 Context
 
@@ -745,8 +745,8 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| `cargo-audit` and `cargo-deny`, installed in the tool image (chosen) | Version-pinned once per image; named in the approved T-01 definition of done. | Two tools whose advisory checks overlap. |
-| Install the tools at each run | No tool image. | Network fetch and build of the tools in every run; rejected in the `PLAN.md` row "Build container tool image, T-02 follow-up". |
+| `cargo-audit` and `cargo-deny`, installed in the tool image (chosen) | Version-pinned once per image; named in the approved Task-1 definition of done. | Two tools whose advisory checks overlap. |
+| Install the tools at each run | No tool image. | Network fetch and build of the tools in every run; rejected in the `PLAN.md` row "Build container tool image, Task-2 follow-up". |
 
 ### DD-012 Decision
 
@@ -757,8 +757,8 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 
 ### DD-012 Rationale
 
-- The tool names come from the T-01 definition of done that the product owner approved.
-- The image install replaces a per-run install, `PLAN.md` row "Build container tool image, T-02 follow-up".
+- The tool names come from the Task-1 definition of done that the product owner approved.
+- The image install replaces a per-run install, `PLAN.md` row "Build container tool image, Task-2 follow-up".
 - No reason is recorded for the versions 0.23.0 and 0.22.0, or for running both tools despite the overlap.
 
 ### DD-012 Consequences
@@ -769,7 +769,7 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 
 ### DD-013 Status
 
-Accepted on 2026-11-25, `PLAN.md` row "rustfmt in CI, T-02 follow-up".
+Accepted on 2026-11-25, `PLAN.md` row "rustfmt in CI, Task-2 follow-up".
 
 ### DD-013 Context
 
@@ -831,7 +831,7 @@ The gate runs `/usr/bin/shellcheck --norc` over all checked scripts in one run.
 
 - Open question 28, quoted: "a: pinned Debian pkg", option text "apt installs one exact trixie version, signature-checked by the archive the base already uses."
 - Open question 29, quoted: "Why the pick pin it when it is part of the debian std packages, just use the fucking version the debian release provides..."
-- `--norc`: product owner answer "a: keep --norc", `PLAN.md` row "T-60 norc option, developer question".
+- `--norc`: product owner answer "a: keep --norc", `PLAN.md` row "Task-60 norc option, developer question".
 
 ### DD-014 Consequences
 
@@ -843,7 +843,7 @@ The gate runs `/usr/bin/shellcheck --norc` over all checked scripts in one run.
 
 ### DD-015 Status
 
-Accepted on 2026-11-25 by the product owner, T-54 question 1, "1a", with the follow-up "Folder + change tests".
+Accepted on 2026-11-25 by the product owner, Task-54 question 1, "1a", with the follow-up "Folder + change tests".
 
 ### DD-015 Context
 
@@ -859,7 +859,7 @@ Code in the build container could rewrite host scripts, security defect D-T54-04
 | --- | --- | --- |
 | Three writable paths, everything else read-only (chosen) | Container cannot rewrite host scripts. | Tests that wrote into the crate root move. |
 
-The other options of T-54 question 1 are not recorded in REQUIREMENTS.md or PLAN.md.
+The other options of Task-54 question 1 are not recorded in REQUIREMENTS.md or PLAN.md.
 
 ### DD-015 Decision
 
@@ -870,7 +870,7 @@ The other options of T-54 question 1 are not recorded in REQUIREMENTS.md or PLAN
 
 ### DD-015 Rationale
 
-Security defect D-T54-04, High, `PLAN.md` row "Writable paths, T-54 follow-up".
+Security defect D-T54-04, High, `PLAN.md` row "Writable paths, Task-54 follow-up".
 
 ### DD-015 Consequences
 
@@ -880,7 +880,7 @@ Security defect D-T54-04, High, `PLAN.md` row "Writable paths, T-54 follow-up".
 
 ### DD-016 Status
 
-Accepted on 2026-11-25 by the product owner, T-54 R-T54-01, "B: fresh DB per run".
+Accepted on 2026-11-25 by the product owner, Task-54 R-T54-01, "B: fresh DB per run".
 
 ### DD-016 Context
 
@@ -903,7 +903,7 @@ Fetch both databases in each run into `/tmp/advisory-dbs` in the container, name
 
 ### DD-016 Rationale
 
-Finding R-T54-01, `PLAN.md` row "Advisory databases, T-54 follow-up".
+Finding R-T54-01, `PLAN.md` row "Advisory databases, Task-54 follow-up".
 
 ### DD-016 Consequences
 

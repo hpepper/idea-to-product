@@ -124,10 +124,10 @@ Traceability gaps:
   - No story asks for GEDT-AR-00036; the product owner mandates the requirement as a process parameter.
 - Secondary: GEDT-AR-00037, zero lint warnings in the four crates.
   - No story asks for GEDT-AR-00037; the product owner mandates the requirement as a process parameter.
-  - `PLAN.md` task T-44 implements GEDT-AR-00037; T-44 traced provisionally to GEDT-AR-00030 before.
+  - `PLAN.md` task Task-44 implements GEDT-AR-00037; Task-44 traced provisionally to GEDT-AR-00030 before.
 - Secondary: GEDT-AR-00038, standard formatting in the four crates.
   - No story asks for GEDT-AR-00038; the product owner mandates the requirement as a process parameter.
-  - `PLAN.md` task T-44 implements GEDT-AR-00038.
+  - `PLAN.md` task Task-44 implements GEDT-AR-00038.
 - Secondary: GEDT-AR-00039 to GEDT-AR-00048, build and supply-chain policy.
   - No story asks for GEDT-AR-00039 to GEDT-AR-00048; product owner answers on 2026-11-24 and 2026-11-25 mandate the requirements, see [Build and supply chain](#build-and-supply-chain).
 - Secondary: GEDT-AR-00049 and GEDT-AR-00050, x86_64 Linux as the only supported platform for build and run.
@@ -231,7 +231,7 @@ Included files:
 - GEDT-FR-00042 follows the product owner answer to open question 5.
   The implementation is [DD-008](DESIGN.md#dd-008-editor-only-reader-option-for-included-files).
 - GEDT-FR-00043 depends on GEDT-AR-00014 and GEDT-AR-00035.
-  `PLAN.md` task T-07 adds the include path check; a later save task writes included files.
+  `PLAN.md` task Task-7 adds the include path check; a later save task writes included files.
   Until then, a save writes no included file.
 - GEDT-FR-00044 follows the product owner answer to open question 6.
   The SAD DTD requires `ViewPacket+` in every file, so a file with only Component elements fails the DTD rules.
@@ -269,9 +269,9 @@ Save failures:
 - Source: tester finding in `tui_editor/src/work.rs` line 314.
   Product owner decision: a new task under GEDT-STORY-00002 fixes the silent save failure.
 - Product owner decision, open question 10: `tui_editor` keeps the save target `tui_out.xml`.
-  `PLAN.md` task T-48, which changes the `tui_editor` save target to the loaded project file, is deferred and unscheduled.
-  T-48 is a `tui_editor` task outside the `gui_editor` scope, with no GEDT story or requirement.
-- GEDT-FR-00049 follows a product owner answer on 2026-11-26 to a developer question during `PLAN.md` task T-47.
+  `PLAN.md` task Task-48, which changes the `tui_editor` save target to the loaded project file, is deferred and unscheduled.
+  Task-48 is a `tui_editor` task outside the `gui_editor` scope, with no GEDT story or requirement.
+- GEDT-FR-00049 follows a product owner answer on 2026-11-26 to a developer question during `PLAN.md` task Task-47.
   - Question, quoted: "After the failed save, should tui_editor go back to the previous pane, as it always has, or stay in the editor pane so you can press F7 again right away?"
   - Product owner answer, quoted: "b: stay in editor".
   - Option b, quoted: "A failed F7 keeps the editor pane open so you can retry at once; the developer changes the F7 handler and tests."
@@ -302,7 +302,7 @@ in the answer to open question 8.
 | ViewPacket `DiagramKey` | Yes: each viewpacket and each ComponentRelation stays, but a relation whose `Key` matches only a dropped `DiagramKey` no longer belongs to any viewpacket diagram. | GEDT-FR-00005. |
 | XML comments, in any file | None. | None; the SAD DTD defines no comments, so GEDT-FR-00005 does not cover comments. |
 
-Behavior `DiagramKey` is not a loss: `PLAN.md` task T-40, reviewed and approved, writes Behavior `DiagramKey` back exactly as in the source.
+Behavior `DiagramKey` is not a loss: `PLAN.md` task Task-40, reviewed and approved, writes Behavior `DiagramKey` back exactly as in the source.
 The accepted loss is ViewPacket `DiagramKey` only, which the `sad_xml_sql` reader never reads.
 
 Consequences of the accepted losses:
@@ -420,7 +420,7 @@ The answer replaces the earlier "b: add exception now" answer.
 - Priority Critical: GEDT-AR-00053 supports the Critical GEDT-AR-00032; reconsider GEDT-AR-00053 if GEDT-AR-00032 changes.
 
 Rationale for GEDT-AR-00054: a check that recognises Bash by program name passes an interpreter line that names an untracked program called `bash`.
-The developer raised the gap during `PLAN.md` task T-55, and the tester raised the same gap, quoted: "the check recognises Bash by program name only, so '#!./bash' or '#!/opt/x/bash' passes even if that file is not Bash (needs an untracked program named bash)."
+The developer raised the gap during `PLAN.md` task Task-55, and the tester raised the same gap, quoted: "the check recognises Bash by program name only, so '#!./bash' or '#!/opt/x/bash' passes even if that file is not Bash (needs an untracked program named bash)."
 The product owner answered on 2026-11-26, quoted: "a: restrict paths".
 The chosen option text, quoted: "Only /bin/bash, /usr/bin/bash and /usr/bin/env are accepted; any other path fails."
 - A new ID, not a change to GEDT-AR-00033, because the answer adds a constraint that GEDT-AR-00033 does not state.
@@ -549,17 +549,17 @@ The web app architecture is decided with the product owner when the web release 
 Sources, each a product owner answer quoted verbatim:
 
 - GEDT-AR-00039 and GEDT-AR-00040: question 20, "Upgrades only": remove duplicates only by upgrading crates, never by skipping them.
-  - T-02 question "Duplicates", "a: targets + own policy", revises question 20 for `gui_editor`: the `gui_editor` duplicates that eframe 0.37 forces stay exempt until eframe moves to a newer winit.
+  - Task-2 question "Duplicates", "a: targets + own policy", revises question 20 for `gui_editor`: the `gui_editor` duplicates that eframe 0.37 forces stay exempt until eframe moves to a newer winit.
   - The `[graph] targets` part of the same answer sets the target of the checked dependency graph.
-- GEDT-AR-00041 and GEDT-AR-00042: T-42, Zlib and Unicode-3.0 allowed; T-02, "Allow ISC"; T-02, "Exception, one crate" for OFL-1.1 and Ubuntu-font-1.0 in `epaint_default_fonts`.
-  - Apache-2.0 and MIT come from the committed policy of T-01.
-- GEDT-AR-00043: T-54 question 1, "1a", with the follow-up "Folder + change tests"; the directory names are [DD-015](DESIGN.md#dd-015-writable-host-paths).
-- GEDT-AR-00044: T-54 question 2, "2a": refuse the file when the file is untracked.
+- GEDT-AR-00041 and GEDT-AR-00042: Task-42, Zlib and Unicode-3.0 allowed; Task-2, "Allow ISC"; Task-2, "Exception, one crate" for OFL-1.1 and Ubuntu-font-1.0 in `epaint_default_fonts`.
+  - Apache-2.0 and MIT come from the committed policy of Task-1.
+- GEDT-AR-00043: Task-54 question 1, "1a", with the follow-up "Folder + change tests"; the directory names are [DD-015](DESIGN.md#dd-015-writable-host-paths).
+- GEDT-AR-00044: Task-54 question 2, "2a": refuse the file when the file is untracked.
   - Question 22, "c": no extra check on tracked files; a change to a tracked file goes through review.
-- GEDT-AR-00045: T-54 question 2, option A, as recorded in the `PLAN.md` row "Cargo config check, T-54 follow-up".
-- GEDT-AR-00046: T-54 R-T54-01, "B: fresh DB per run"; the storage location is [DD-016](DESIGN.md#dd-016-advisory-database-location).
-- GEDT-AR-00047: T-52 question, "Add and fix".
-- GEDT-AR-00048: T-54 CI image, "Build each run".
+- GEDT-AR-00045: Task-54 question 2, option A, as recorded in the `PLAN.md` row "Cargo config check, Task-54 follow-up".
+- GEDT-AR-00046: Task-54 R-T54-01, "B: fresh DB per run"; the storage location is [DD-016](DESIGN.md#dd-016-advisory-database-location).
+- GEDT-AR-00047: Task-52 question, "Add and fix".
+- GEDT-AR-00048: Task-54 CI image, "Build each run".
 - GEDT-AR-00051: product owner request on 2026-11-25, "Please create an AR that the docker containers have to run rootless and the create a plan for how to implement it and make that the top priority".
   - Plan approval answer on 2026-11-26 replaces the build-run check: "That requirement is wrong, running a verification is useless and time wasting. The requirement is: The devaccount must only have access to rootles container engine."
   - Plan open question 29 answer on 2026-11-26, on the CI container engine: "There is no specifica requirement to the pipeline, whatever is available."
@@ -570,7 +570,7 @@ Sources, each a product owner answer quoted verbatim:
 Rationale and notes:
 
 - GEDT-AR-00039 to GEDT-AR-00048 and GEDT-AR-00057 support the Critical GEDT-AR-00025; reconsider them if GEDT-AR-00025 changes.
-- GEDT-AR-00040 has Stability Low: `PLAN.md` task T-43 removes the exemptions when eframe moves to a newer winit, and the architect then retires GEDT-AR-00040.
+- GEDT-AR-00040 has Stability Low: `PLAN.md` task Task-43 removes the exemptions when eframe moves to a newer winit, and the architect then retires GEDT-AR-00040.
 - GEDT-AR-00057 exempts `hashbrown` 0.12.3, which `simple-xml-builder` 1.1.0 pulls in, until 2026-12-28; the architect then retires GEDT-AR-00057.
 - GEDT-AR-00043 keeps code in the container from rewriting host scripts, security defect D-T54-04, High.
 - GEDT-AR-00044 and GEDT-AR-00045 keep an unreviewed cargo configuration from redirecting the build, for example to another registry or runner.
@@ -635,7 +635,7 @@ A requirement in this document states the need only; DESIGN.md holds the product
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| Account on the development machine reaches a rootful container engine without being root, so every process of the account holds root-equivalent access to the host. | Medium | High | GEDT-AR-00051; `PLAN.md` task T-56 sets up rootless Docker for the dev account; inspection confirms that no rootful engine stays reachable. |
+| Account on the development machine reaches a rootful container engine without being root, so every process of the account holds root-equivalent access to the host. | Medium | High | GEDT-AR-00051; `PLAN.md` task Task-56 sets up rootless Docker for the dev account; inspection confirms that no rootful engine stays reachable. |
 | Account on the development machine starts a rootful container engine through `sudo`, so the account holds root access to the host despite GEDT-AR-00051. | Medium | High | GEDT-AR-00052; inspection of the development machine confirms that the dev account has no `sudo` access. |
 | Address parts that are not numbers silently become 0 in `convert_from_address_to_id`. | High | High | GEDT-AR-00013. |
 | Autosave overwrites a file changed by `aws2xml` or a hand edit. | Medium | High | GEDT-FR-00009. |
@@ -644,9 +644,9 @@ A requirement in this document states the need only; DESIGN.md holds the product
 | CI pipeline runs build containers on whatever container engine the runner offers, for example rootful Docker on GitHub-hosted runners, where the runner account also has passwordless sudo, so a container escape reaches root on the runner. | Low | Medium | Accepted by product owner answer to plan open question 29, "There is no specifica requirement to the pipeline, whatever is available."; the runner is discarded after each job. |
 | Component reorder on first save produces large git diffs in existing files. | Medium | Low | One-time reorder commit before first use. |
 | Dependencies used only by the web app escape the duplicate and licence checks, because the checked dependency graph covers `x86_64-unknown-linux-gnu` only. | Medium | Medium | Review the target of GEDT-AR-00039 and GEDT-AR-00041 when the web release starts. |
-| Dump in `sad_xml_sql` drops DTD-defined items on save. | Certain | High | T-40 restores Include elements, ViewPacket `TeamId`, and Behavior `DiagramKey`; T-03 lists the remaining gaps; GEDT-FR-00005 golden-file round-trip tests; the rest is in [Known save limitations](#known-save-limitations). |
-| Dump in `sad_xml_sql` regresses to the root attribute `version="0.1.1"`, fixed by T-40; the DTD requires `Version`. | Low | High | GEDT-FR-00006; round-trip tests. |
-| Dump in `sad_xml_sql` regresses to writing elements out of DTD order, fixed by T-40. | Low | High | GEDT-FR-00006; round-trip tests. |
+| Dump in `sad_xml_sql` drops DTD-defined items on save. | Certain | High | Task-40 restores Include elements, ViewPacket `TeamId`, and Behavior `DiagramKey`; Task-3 lists the remaining gaps; GEDT-FR-00005 golden-file round-trip tests; the rest is in [Known save limitations](#known-save-limitations). |
+| Dump in `sad_xml_sql` regresses to the root attribute `version="0.1.1"`, fixed by Task-40; the DTD requires `Version`. | Low | High | GEDT-FR-00006; round-trip tests. |
+| Dump in `sad_xml_sql` regresses to writing elements out of DTD order, fixed by Task-40. | Low | High | GEDT-FR-00006; round-trip tests. |
 | Duplicate `hashbrown` 0.12.3 and 0.17.2 in `sad2md`, `sad_xml_sql`, and `tui_editor` pass the duplicate-version check through 2026-12-28, so the three crates build two `hashbrown` versions and a further duplicate change in `hashbrown` gets no gate signal. | Certain | Low | Accepted by product owner instruction on 2026-11-28, quoted: "Accept the discrepensy for the next month"; GEDT-AR-00057 limits the exemption to `hashbrown` 0.12 and to the end date; GEDT-AR-00025 advisory checks still cover both versions. |
 | Edits to components of an included file are lost, because no save writes included files yet. | High | Medium | GEDT-FR-00045 warns on each explicit Save or exit; a later save task writes included files. |
 | Edits to teams of an included file are lost, because no save writes Team elements to an included file. | High | Medium | GEDT-FR-00045 warns on each explicit Save or exit. |
@@ -663,12 +663,12 @@ A requirement in this document states the need only; DESIGN.md holds the product
 | Repository-root `build.sh` uses the unpinned `rust:latest` image, and `build_in_docker.sh` pins `rust:1.98` without a digest. | Medium | Medium | None; the product owner keeps the root scripts unchanged, plan open question 10; the scripts do not build `gui_editor`. |
 | Restricting the shared reader to Component and Team elements removes the external viewpacket links that `sad2md` writes for included files. | Low | Medium | GEDT-FR-00042 with an editor-only reader option; GEDT-AR-00030. |
 | Save in `tui_editor/src/work.rs` line 314 discards the `Result` of `dump_db_to_xml`, so a failed save is silent and the user loses edits. | Certain | High | GEDT-FR-00046 to GEDT-FR-00048; new task under GEDT-STORY-00002. |
-| Save in `tui_editor/src/work.rs` line 314 writes to the fixed relative path `tui_out.xml` in the working directory, not to the loaded project file. | Certain | Medium | GEDT-FR-00004 for the editor; for `tui_editor`, the product owner keeps `tui_out.xml`, open question 10, so `PLAN.md` task T-48 is deferred and unscheduled. |
+| Save in `tui_editor/src/work.rs` line 314 writes to the fixed relative path `tui_out.xml` in the working directory, not to the loaded project file. | Certain | Medium | GEDT-FR-00004 for the editor; for `tui_editor`, the product owner keeps `tui_out.xml`, open question 10, so `PLAN.md` task Task-48 is deferred and unscheduled. |
 | Shellcheck tool in the tool image comes from outside the cargo registry, so GEDT-AR-00025 `cargo audit` and `cargo deny` do not check the tool, and a compromised shellcheck release or package runs in every build run with write access to the GEDT-AR-00043 paths `target/`, `.cargo-home`, and the test output directories. | Low | High | GEDT-AR-00034 takes shellcheck from the package archive of the base with the archive signature check on, see [DD-014](DESIGN.md#dd-014-shellcheck-source); GEDT-AR-00043 bounds the writable host paths. |
 | Shellcheck version inside the tool image can differ between two image builds with the same tag, because the tag of `gui_editor/container/tool_image.sh` is a sha256 over the Containerfile and the base reference, and GEDT-AR-00034 takes shellcheck and its runtime libraries at the version that the package archive of the base holds at image build time. | Medium | Low | Accepted by the product owner answer to open question 29; a security update of `shellcheck` reaches the next image build. |
 | Symlink swap between load and save redirects a write of an included file outside the project directory. | Low | High | GEDT-AR-00035. |
 | Template `template_sad.xml` uses IDs such as `1101`, which the loader rejects. | High | Medium | Open question 1; update the template. |
-| Tool version check in `gui_editor/container/tool_image.sh` has no pinned `shellcheck` version to compare against, because GEDT-AR-00034 sets no `shellcheck` version pin. | Certain | Low | Accepted by product owner answer "b: reduce", see the `PLAN.md` row "T-60 scope reduction, 2026-11-28". |
+| Tool version check in `gui_editor/container/tool_image.sh` has no pinned `shellcheck` version to compare against, because GEDT-AR-00034 sets no `shellcheck` version pin. | Certain | Low | Accepted by product owner answer "b: reduce", see the `PLAN.md` row "Task-60 scope reduction, 2026-11-28". |
 | Web API reached by DNS rebinding or a cross-site page. | Medium | High | GEDT-AR-00018, GEDT-AR-00019, GEDT-AR-00020. |
 
 ## Backwards compatibility
@@ -732,17 +732,17 @@ No open question blocks the GEDT-AR-00055 and GEDT-AR-00056 shellcheck gate or t
 - 7: Answered: allow edits and warn on save, see GEDT-FR-00045.
 - 8: Answered: accept the losses, see [Known save limitations](#known-save-limitations).
 - 9: Answered: a save writes only Component elements to an included file, see GEDT-FR-00043.
-- 10: Answered: `tui_editor` keeps `tui_out.xml`; task T-48 is deferred and unscheduled, see [Save failures](#storage).
+- 10: Answered: `tui_editor` keeps `tui_out.xml`; task Task-48 is deferred and unscheduled, see [Save failures](#storage).
 - 11: Answered: warn when the user selects Save, directly or through exit, see GEDT-FR-00045.
 - 12: Answered: a non-modal warning on direct Save; on exit, a modal warning that lets the user cancel the exit, see GEDT-FR-00045.
 - 13: Answered on 2026-11-25: option a, a prompt for each changed included file with an option to overwrite; no requirement changes, see [DD-001](DESIGN.md#dd-001-external-change-of-an-included-file).
 - 14: Answered on 2026-11-25: the build may run in a tool image derived from the digest-pinned `docker.io/library/rust` base, see GEDT-AR-00034.
-  The product owner chose option A of `PLAN.md` open question 21, for task T-54.
+  The product owner chose option A of `PLAN.md` open question 21, for task Task-54.
 - 15: Answered on 2026-11-25, product owner decision: a `Containerfile` is a configuration format, not a script, for GEDT-AR-00032 and GEDT-AR-00033.
 - 16: Answered on 2026-11-25: `aws2xml` stays out of GEDT-AR-00037 and GEDT-AR-00038, because `aws2xml` is still a proof of concept.
-- 17: Answered on 2026-11-25: option a of `PLAN.md` open question 26, T-43 removes the `tui_editor` `syn` duplicate by upgrade or pin; GEDT-AR-00039 and GEDT-AR-00040 are unchanged.
+- 17: Answered on 2026-11-25: option a of `PLAN.md` open question 26, Task-43 removes the `tui_editor` `syn` duplicate by upgrade or pin; GEDT-AR-00039 and GEDT-AR-00040 are unchanged.
   - Product owner answer, quoted: "Q26a".
-- 18: Answered on 2026-11-25: option a of `PLAN.md` open question 27, GEDT-AR-00035 traces to GEDT-STORY-00021 and GEDT-STORY-00026, with the plan recording delivery in INC-1 by T-51; no requirement or trace changes.
+- 18: Answered on 2026-11-25: option a of `PLAN.md` open question 27, GEDT-AR-00035 traces to GEDT-STORY-00021 and GEDT-STORY-00026, with the plan recording delivery in Inc-1 by Task-51; no requirement or trace changes.
   - Product owner answer, quoted: "q27a."
 - 19: Answered on 2026-11-25: option a, GEDT-AR-00049 and GEDT-AR-00050 name x86_64; GEDT-AR-00039 and GEDT-AR-00041 are unchanged.
   - Product owner answer, quoted: "q19a".
@@ -769,7 +769,7 @@ No open question blocks the GEDT-AR-00055 and GEDT-AR-00056 shellcheck gate or t
   - Product owner answer, quoted: "a: three exact lines".
   - Chosen option text, quoted: "Only '#!/bin/bash', '#!/usr/bin/bash' or '#!/usr/bin/env bash', nothing after. Simplest check; the developer removes the flag, env-option and locale rules. Scripts set bash options in the body."
   - GEDT-AR-00054 now requires the interpreter line to equal one of the three lines, with no further character before the line end.
-  - `PLAN.md` task T-55 replaces the interpreter line grammar with a comparison against the three lines.
+  - `PLAN.md` task Task-55 replaces the interpreter line grammar with a comparison against the three lines.
 - 26: Answered on 2026-11-27: the question asked whether the product owner requests a requirement that committed Bash scripts pass shellcheck, and for which scripts.
   - Product owner answer, quoted: "b: checked crates only".
   - Chosen option text, quoted: "Zero shellcheck findings for scripts under gui_editor, sad2md, sad_xml_sql and tui_editor; root scripts and aws2xml stay unchecked."

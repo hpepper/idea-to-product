@@ -201,7 +201,7 @@ Never summarize away requirement IDs, acceptance criteria, or security requireme
 
 - When the product owner updated the opportunity assessment or the charter, or brings a new request or bug, start the business-analyst with the handoff content above.
 - Take `<app>` from the product owner input, or ask when it is not clear.
-- Otherwise, check with `Glob` which of `<app>/docs/PLAN_STATE.txt` and `<app>/docs/PLAN.md` exist, before running any tool command:
+- Otherwise, check with `Read` which of `<app>/docs/PLAN_STATE.txt` and `<app>/docs/PLAN.md` exist, before running any tool command; a missing file gives an error:
   - Both exist: start the planner in resume mode, which completes an interrupted run, then follow the planner.
   - Only the state file exists: the chain stopped before the first plan; start the business-analyst again with the opportunity assessment and the charter.
     Each stage repeats nothing it already did.
