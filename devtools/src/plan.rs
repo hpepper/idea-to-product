@@ -308,7 +308,8 @@ impl Plan {
     /// Refusals: WFST-FR-00123, WFST-FR-00124, and WFST-FR-00127.
     /// Effects: the answered question is removed, WFST-FR-00122;
     /// the plan approval is recorded, WFST-FR-00126;
-    /// and an answer about a story resets its failed acceptance passes, WFST-FR-00097.
+    /// and the answer to the failed acceptance question of a story resets its count,
+    /// WFST-FR-00199.
     pub fn record_answer(&mut self, answer: Answer) -> Result<(), Refusal> {
         if answer.approves_plan && answer.item_key.as_str() != PLAN_KEY {
             return Err(Refusal::ApprovalMarkerNotPlan(answer.item_key));
@@ -332,10 +333,14 @@ impl Plan {
         if answer.approves_plan {
             self.plan_approved = true;
         }
-        if let Some(story) = self
-            .stories
-            .iter_mut()
-            .find(|story| story.id.as_str() == answer.item_key.as_str())
+        // The failed acceptance question has no question ID,
+        // and the tool asks it only from the limit on,
+        // so a planner question or a gate answer about the story leaves the count alone.
+        if answer.question_id.is_none()
+            && let Some(story) = self.stories.iter_mut().find(|story| {
+                story.id.as_str() == answer.item_key.as_str()
+                    && story.failed_acceptance_passes >= crate::next::FAILED_PASS_LIMIT
+            })
         {
             story.failed_acceptance_passes = 0;
         }
@@ -939,7 +944,7 @@ impl Plan {
     }
 }
 
-/// The kinds of item that share one ID space, WFST-FR-00075.
+/// The kinds of item that share one ID space, WFST-FR-00200.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ItemKind {
     Story,

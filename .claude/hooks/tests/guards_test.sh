@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests of the agent guard hooks, DD-013 in devtools/docs/DESIGN.md.
-# Requirement: WFST-AR-00127,
-# with cases for WFST-AR-00119 to WFST-AR-00126 and WFST-AR-00128 to WFST-AR-00133.
+# Requirement: WFST-AR-00136,
+# with cases for WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126,
+# and WFST-AR-00128 to WFST-AR-00135.
 #
 #   .claude/hooks/tests/guards_test.sh
 #
@@ -83,13 +84,8 @@ for role in orchestrator planner; do
     allowed "${role}" "${tool}  task show  --id Task-1 --app gui_editor"
     allowed "${role}" "${tool} task state --id Task-1 --to done --request ${role}-r7 --by ${role} --app gui_editor"
     allowed "${role}" "${tool} task state --id Task-1 --to waiting --reason 'Waits for the product owner' --request ${role}-r8 --by ${role} --app gui_editor"
-    allowed "${role}" "${tool} answer record --item plan --agent ${role} --question 'Approve the plan?' --answer 'Yes, it'\''s fine.' --request ${role}-r9 --by ${role} --app gui_editor"
-    allowed "${role}" "${tool} answer record --item plan --agent ${role} --question 'Why?' --answer 'Line one.
-Line two; with \$HOME, \`date\`, | and > kept literal.' --request ${role}-r10 --by ${role} --app gui_editor"
-    allowed "${role}" "${tool} import --file gui_editor/docs/plan_import.txt --request ${role}-r0 --by ${role} --app gui_editor"
     allowed "${role}" "${tool} task show --id '' --app gui_editor"
     allowed "${role}" "${tool} task show --id Task-1 --app ./gui_editor/"
-    allowed "${role}" "${tool} task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when FEAT-STORY-00001-Criterion-1 --covers GEDT-FR-00012 --request ${role}-r1 --by ${role} --app gui_editor"
 done
 allowed architect "${tool} req status --id GEDT-FR-00012 --status approved --request architect-r3 --by architect --app gui_editor"
 allowed architect "${tool} revision --app gui_editor"
@@ -98,6 +94,44 @@ allowed architect "${tool} task show --id Task-1 --app gui_editor"
 allowed architect "${tool} help"
 allowed planner "'${tool}' next --app gui_editor"
 allowed architect "git show HEAD:gui_editor/docs/REQUIREMENTS.md"
+allowed orchestrator "${tool} answer record --item plan --agent orchestrator --question 'Approve the plan?' --answer 'Yes, it'\''s fine.' --request orchestrator-r9 --by orchestrator --app gui_editor"
+allowed orchestrator "${tool} answer record --item plan --agent orchestrator --question 'Why?' --answer 'Line one.
+Line two; with \$HOME, \`date\`, | and > kept literal.' --request orchestrator-r10 --by orchestrator --app gui_editor"
+allowed planner "${tool} import --file gui_editor/docs/plan_import.txt --request planner-r0 --by planner --app gui_editor"
+allowed planner "${tool} task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when FEAT-STORY-00001-Criterion-1 --covers GEDT-FR-00012 --request planner-r1 --by planner --app gui_editor"
+
+# Each role runs only its own changes, so that no agent passes a product owner gate alone,
+# WFST-AR-00124, WFST-AR-00134, and WFST-AR-00135.
+# The three lists are read through an indirect name below.
+# shellcheck disable=SC2034
+orchestrator_changes=("task state" "task update" "answer record" "finding record" "acceptance record")
+# shellcheck disable=SC2034
+planner_changes=("story add" "story defer" "story retire" "story bring-back" "story reopen"
+    "task add" "task update" "task state" "question add" "import")
+# shellcheck disable=SC2034
+architect_changes=("req status")
+all_changes=("story add" "story defer" "story retire" "story bring-back" "story reopen"
+    "task add" "task update" "task state" "acceptance record" "question add" "answer record"
+    "req status" "finding record" "finding close" "finding reopen" "import")
+for role in orchestrator planner architect; do
+    own_name="${role}_changes[@]"
+    own=("${!own_name}")
+    for command in "${all_changes[@]}"; do
+        text="${tool} ${command} --id Task-1 --request ${role}-r1 --by ${role} --app gui_editor"
+        is_own=false
+        for own_command in "${own[@]}"; do
+            [[ "${own_command}" == "${command}" ]] && is_own=true
+        done
+        if [[ "${is_own}" == true ]]; then
+            allowed "${role}" "${text}"
+        else
+            blocked "${role}" "${text}"
+        fi
+    done
+done
+blocked planner "${tool} answer record --item plan --agent planner --question 'Approve the plan?' --answer approve --approves-plan --request planner-r9 --by planner --app gui_editor"
+blocked planner "${tool} req status --id GEDT-FR-00012 --status approved --request planner-r3 --by planner --app gui_editor"
+blocked orchestrator "${tool} req status --id GEDT-FR-00012 --status approved --request orchestrator-r3 --by orchestrator --app gui_editor"
 
 # Another program, or the tool by another path.
 for role in orchestrator planner architect; do
@@ -150,6 +184,11 @@ for command in "task state --id Task-1 --to done" "story add --id Story-1 --incr
     "import --file x" "answer record --item plan" "finding record --item Task-1" "req" "req status2" \
     "help task state" "--help" "--version" ""; do
     blocked architect "${tool} ${command} --request architect-r1 --by architect --app gui_editor"
+done
+# Every role gets the plain help only.
+for role in orchestrator planner architect; do
+    blocked "${role}" "${tool} help task state"
+    blocked "${role}" "${tool} --help"
 done
 
 # A missing or malformed hook environment fails closed.
@@ -922,7 +961,7 @@ if command -v zsh >/dev/null 2>&1; then
     shells+=("zsh -f -o rcquotes -o magicequalsubst -o equals -o extendedglob -o kshglob -c")
 elif [[ -n "${CI:-}" ]]; then
     # CI installs zsh, so a missing zsh there would drop coverage unnoticed,
-    # WFST-AR-00127.
+    # WFST-AR-00136.
     cases=$((cases + 1))
     failures=$((failures + 1))
     echo "FAIL: zsh is not installed in CI, so the zsh part of the shell differential cannot run."

@@ -1,7 +1,7 @@
 //! Product owner answers, pending questions, and plan approval, through the public API.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-FR-00041, WFST-FR-00097, WFST-FR-00120 to WFST-FR-00129,
+//! WFST-FR-00041, WFST-FR-00199, WFST-FR-00120 to WFST-FR-00129,
 //! and the in-memory part of WFST-AR-00013 for each refusal.
 //! Each test name starts with the requirement ID it verifies.
 //! All data is synthetic.
@@ -146,7 +146,7 @@ fn wfst_fr_00041_answer_that_settles_a_question_is_answered_for_its_item_key() {
 }
 
 #[test]
-fn wfst_fr_00097_answer_about_a_story_resets_its_failed_passes() {
+fn wfst_fr_00199_answer_to_the_failed_acceptance_question_resets_its_failed_passes() {
     let mut plan = Plan::default();
     add_story(&mut plan, "Story-1");
     add_story(&mut plan, "Story-2");
@@ -162,19 +162,31 @@ fn wfst_fr_00097_answer_about_a_story_resets_its_failed_passes() {
     );
 }
 
+/// A planner question about the story is not the failed acceptance question.
 #[test]
-fn wfst_fr_00097_answer_through_a_question_resets_failed_passes() {
+fn wfst_fr_00199_answer_through_a_question_keeps_failed_passes() {
     let mut plan = Plan::default();
     add_story(&mut plan, "Story-1");
     fail_acceptance(&mut plan, "Story-1", 4);
     ask(&mut plan, "Q-1", "Story-1");
     plan.record_answer(answer("Story-1", Some("Q-1"), false))
         .unwrap();
-    assert_eq!(failed_passes(&plan, "Story-1"), 0);
+    assert_eq!(failed_passes(&plan, "Story-1"), 4);
+}
+
+/// Below the limit the tool asks no failed acceptance question,
+/// so a gate answer keeps the count.
+#[test]
+fn wfst_fr_00199_answer_below_the_limit_keeps_failed_passes() {
+    let mut plan = Plan::default();
+    add_story(&mut plan, "Story-1");
+    fail_acceptance(&mut plan, "Story-1", 2);
+    plan.record_answer(answer("Story-1", None, false)).unwrap();
+    assert_eq!(failed_passes(&plan, "Story-1"), 2);
 }
 
 #[test]
-fn wfst_fr_00097_answer_about_other_items_keeps_failed_passes() {
+fn wfst_fr_00199_answer_about_other_items_keeps_failed_passes() {
     let mut plan = Plan::default();
     add_story(&mut plan, "Story-1");
     plan.add_task(new_task("Task-1", "Story-1")).unwrap();
@@ -189,9 +201,44 @@ fn wfst_fr_00097_answer_about_other_items_keeps_failed_passes() {
     }
 }
 
+/// The limit is reached at three passes, so a count above it resets too.
+#[test]
+fn wfst_fr_00199_answer_above_the_limit_resets_failed_passes() {
+    let mut plan = Plan::default();
+    add_story(&mut plan, "Story-1");
+    fail_acceptance(&mut plan, "Story-1", 5);
+    plan.record_answer(answer("Story-1", None, false)).unwrap();
+    assert_eq!(failed_passes(&plan, "Story-1"), 0);
+}
+
+/// A defect decision keyed on the story, answered through its question,
+/// leaves the failed acceptance question as the next work.
+#[test]
+fn wfst_fr_00199_failed_acceptance_question_stays_after_a_story_question_answer() {
+    let mut plan = Plan::default();
+    add_story(&mut plan, "Story-1");
+    approve_plan(&mut plan);
+    fail_acceptance(&mut plan, "Story-1", 3);
+    ask(&mut plan, "Q-1", "Story-1");
+    plan.record_answer(answer("Story-1", Some("Q-1"), false))
+        .unwrap();
+    assert_eq!(
+        plan.next_work(),
+        NextWork::FailedAcceptance {
+            story: id("Story-1"),
+            failed_passes: 3,
+        }
+    );
+    plan.record_answer(answer("Story-1", None, false)).unwrap();
+    assert!(
+        !matches!(plan.next_work(), NextWork::FailedAcceptance { .. }),
+        "the answer to the failed acceptance question clears it"
+    );
+}
+
 /// A refused answer about a story must not reset the count, WFST-AR-00013.
 #[test]
-fn wfst_fr_00097_refused_answer_keeps_failed_passes() {
+fn wfst_fr_00199_refused_answer_keeps_failed_passes() {
     let mut plan = Plan::default();
     add_story(&mut plan, "Story-1");
     fail_acceptance(&mut plan, "Story-1", 3);
@@ -674,7 +721,7 @@ type NewItem = fn(&mut Plan, &str) -> Result<(), Refusal>;
 
 /// Every pair of kinds: a new item of one kind reuses the ID of an item of another kind.
 #[test]
-fn wfst_fr_00075_refuses_id_of_an_item_of_another_kind() {
+fn wfst_fr_00200_refuses_id_of_an_item_of_another_kind() {
     let cases: [(&str, NewItem, &str); 6] = [
         ("story over task", story_named, "Task-1"),
         ("story over requirement", story_named, "Req-1"),
@@ -695,7 +742,7 @@ fn wfst_fr_00075_refuses_id_of_an_item_of_another_kind() {
 
 /// IDs that differ only in case are different IDs.
 #[test]
-fn wfst_fr_00075_ids_differing_in_case_are_distinct() {
+fn wfst_fr_00200_ids_differing_in_case_are_distinct() {
     let mut plan = one_of_each_kind();
     story_named(&mut plan, "task-1").unwrap();
     task_named(&mut plan, "req-1").unwrap();
@@ -703,7 +750,7 @@ fn wfst_fr_00075_ids_differing_in_case_are_distinct() {
 }
 
 #[test]
-fn wfst_fr_00076_refusal_names_kind_and_id_of_existing_item() {
+fn wfst_fr_00201_refusal_names_kind_and_id_of_existing_item() {
     for (add, existing, kind) in [
         (story_named as NewItem, "Task-1", "task"),
         (task_named, "Req-1", "requirement"),

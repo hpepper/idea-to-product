@@ -664,7 +664,7 @@ A separate workflow meets WFST-AR-00109 without touching a structure that other 
 - The workflow runs on pushes and pull requests that change `devtools/**`, the tool image files, the shared policy files, or the workflow itself.
 - A weekly schedule runs the workflow too, so a new advisory is reported without a devtools change, WFST-AR-00113.
 - The version step checks out the full history, so the base branch is available, and passes the base branch through the environment, never into script text, WFST-AR-00114.
-- The package version is 0.2.0 on 2026-12-02.
+- The package version is 0.4.0 after Change-request-18 of 2026-12-02.
 - `devtools/tests/build_workflow.rs` guards the conventions of `devtools.yml`: pinned actions, read-only permissions, no persisted credentials, the 60 minute timeout, and no expression in a run step, WFST-AR-00115.
 - Actions are pinned by SHA, permissions are read-only, the checkout persists no credentials, and the job stops after 60 minutes.
 - `devtools/Cargo.toml` declares `license = "Apache-2.0"`, so the cargo-deny license check passes, WFST-AR-00104.
@@ -685,7 +685,9 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
 
 - GEDT-AR-00032
 - GEDT-AR-00033
-- WFST-AR-00119 to WFST-AR-00133
+- WFST-AR-00119 to WFST-AR-00122
+- WFST-AR-00124 to WFST-AR-00126
+- WFST-AR-00128 to WFST-AR-00136
 
 ### DD-013 Options
 
@@ -708,7 +710,11 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
     - `=` is blocked outside quotes, because bash `set -k` moves an unquoted `NAME=value` word into the program environment, and the zsh option `magicequalsubst` expands `=word`; a value that holds `=` is single-quoted.
   - The tokenizer also blocks a single quote directly after a closing single quote, as in `'a''b'`, because the zsh option `rcquotes` joins them into an apostrophe.
   - The values of `--app` and `--file` are paths, so the guard refuses one that is empty, absolute, starts with `-`, or has a `..` component, WFST-AR-00133; the Bash tool keeps the working directory inside the project, so a relative path stays inside it.
-  - The orchestrator and the planner may run every tool command; the architect only `help`, `version`, the read-only commands, `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`.
+  - Each role may run only its own tool commands, plus `help`, `version`, and the read-only commands `next`, `revision`, `report`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`:
+    - Orchestrator: `task state`, `task update`, `answer record`, `finding record`, and `acceptance record`, WFST-AR-00134.
+    - Planner: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `question add`, and `import`, WFST-AR-00135.
+    - Architect: `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`, WFST-AR-00124.
+    - The per-role lists keep the product owner gates: the planner cannot approve a requirement with `req status` or the plan with `answer record --approves-plan`, Change-request-20.
   - Every `--by` word must be followed by the role name of the hook, which binds `--by` to the real agent for these three agents.
 - `.claude/hooks/plan_state_write_guard.sh` runs as a PreToolUse hook on Write, Edit, and NotebookEdit for every agent with those tools, and checks `file_path` and `notebook_path`, WFST-AR-00126, WFST-AR-00130, and WFST-AR-00131.
   - The guard resolves each path and the project directory with `realpath -m`, Linux per GEDT-AR-00049, to an absolute path without `.`, `..`, or repeated slashes, following the symbolic links of existing parts, so `devtools/./target`, `devtools//target`, and `devtools/src/../target` resolve before the match.

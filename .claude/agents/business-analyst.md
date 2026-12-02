@@ -80,7 +80,7 @@ Stop at the first stage that has unresolved gaps and clarify before moving on.
   Record unanswered items as open questions with your proposed assumption.
 - You never ask the product owner directly; return the questions with `Ask product owner`, and the orchestrator relays them.
 - Decide every question before you write any file, so that a restart with the answers repeats nothing.
-- Before asking, read the decision log in `<app>/docs/PLAN.md` when the file exists; a product owner answer there is binding, and you never ask what it settles.
+- Before asking, read the answers in the status report `<app>/docs/PLAN_STATUS.md` when the file exists; a product owner answer there is binding, and you never ask what it settles.
 - An answer in your input is binding for the item it answers.
 
 ## Security and compliance

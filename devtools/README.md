@@ -40,7 +40,9 @@ Current status:
 - Built: the guard hooks in `../.claude/hooks`, DD-013: the orchestrator and the planner may run only the release build of the tool, the architect only `help`, `version`, its read-only commands, `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`; agents edit only files inside the project, never the state file, the status report, `.claude`, `.git`, or `devtools/target`, and the business-analyst, the architect, and the planner only Markdown and text files under `<app>/docs`.
   - The guards work only when Claude Code registers the frontmatter hooks: trust the project folder, and leave `disableAllHooks` unset; `claude --debug` logs `Registered N frontmatter hook(s)` for each agent, see DD-013 for the other cases.
   - The agents run `target/release/planstatemachine`; build it with `cargo build --release` before a session.
-- Not built yet: the agent prompt changes that let the agents use the tool.
+- Built: the agent prompts that use the tool, and the `planstatemachine` skill in `../.claude/skills/planstatemachine/SKILL.md`, which tells every agent how to run the tool, quote values, and build request IDs.
+  - The orchestrator records task states, answers, story acceptance results, and findings recorded for later, and routes the next work; the planner enters stories, tasks, and questions; the architect sets requirement status after the product owner approves at the requirement approval gate; the developer, the tester, and the reviewer run only read-only commands.
+- Not built yet: the reviewer requirement review and the quality pass, and the move of `gui_editor/docs/PLAN.md` into the tool.
 
 #### Repository map
 

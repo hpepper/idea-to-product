@@ -747,7 +747,7 @@ fn check(parts: &PlanParts, lines: &Lines) -> Result<(), FormatError> {
         }
     }
 
-    // IDs are unique within and across stories, tasks, and requirements, WFST-FR-00075.
+    // IDs are unique within and across stories, tasks, and requirements, WFST-FR-00200.
     let mut ids: HashSet<&str> = HashSet::new();
     let all_ids = parts
         .requirements

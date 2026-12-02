@@ -1060,7 +1060,7 @@ fn wfst_ar_00022_id_used_twice_is_refused() {
     assert_refused(&base_with_field(11, "id", "Task-1"), 11, "Task-1");
     // A requirement twice.
     assert_refused(&base_with_field(5, "id", "Req-1"), 5, "Req-1");
-    // A story and a requirement, and a task and a story, WFST-FR-00075.
+    // A story and a requirement, and a task and a story, WFST-FR-00200.
     assert_refused(&base_with_field(9, "id", "Req-1"), 9, "Req-1");
     assert_refused(&base_with_field(11, "id", "Story-3"), 11, "Story-3");
 }

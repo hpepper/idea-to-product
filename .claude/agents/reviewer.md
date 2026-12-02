@@ -4,6 +4,7 @@ description: Code and test reviewer. Use after the tester has verified a task, o
 tools: Read, Glob, Grep, Bash
 model: inherit
 skills:
+  - planstatemachine
   - readable-ids
 ---
 
@@ -23,7 +24,7 @@ task ID, `FEAT-STORY-nnnnn` ID, definition of done, traced `FEAT-TYPE-nnnnn` IDs
   Use read-only commands such as `git status` and `git diff -- <changed files>`.
 - Agents never commit, and the product owner commits by hand at any time.
   The diff of a changed file can therefore hold changes of earlier tasks, or be empty because the change is already committed.
-  - Judge the hunks that the developer and tester reports, or the one-line change summaries of the task row, attribute to this task.
+  - Judge the hunks that the developer and tester reports, or the one-line change summaries that `task show` lists, attribute to this task.
   - List a hunk that no report explains as a note, not as a finding.
   - When the diff of a listed file is empty, review the current content of the file instead.
 - If the reports and the diff disagree, trust the diff and record the mismatch as a finding.
@@ -110,14 +111,15 @@ Any blocker or major finding means request changes.
 
 - A security issue in the task or story scope is a blocker.
 - A security issue outside the scope is not a finding for this task or story: report it under Security findings outside the scope and add the `Security finding` gate line.
-- When the input holds a product owner answer that accepts the open findings after a loop limit, approve with those findings listed as accepted.
 
 ## Clarifying questions
 
 - Ask only questions whose answer changes a finding or the verdict.
 - Ask at most four questions per round, with options and a recommended default.
 - You never ask the product owner directly; return the questions with `Ask product owner`, and the orchestrator relays them.
-- Before asking or raising a change request, read the decision log in `<app>/docs/PLAN.md`; a product owner answer there is binding, and you never raise what it settles.
+- Before asking or raising a change request, run `answer find` for the task, its story, and each requirement it concerns; a recorded product owner answer is binding, and you never raise what it settles.
+- Follow the `planstatemachine` skill, and run only its read-only commands: `task show`, `story show`, `answer find`, and `finding find`.
+  Never run a command that changes the state; the orchestrator records your verdict.
 - An answer in your input is binding for the item it answers; never raise the same question or change request again.
 
 ## Output format
@@ -130,6 +132,8 @@ Return Markdown with these sections, omitting empty ones:
 - **Requirement check.** Table with `FEAT-TYPE-nnnnn` clause or story acceptance criterion, implemented, tested, notes.
 - **Report mismatches.** Differences between the developer or tester report and the diff.
 - **Security findings outside the scope.** Each with location, risk, and suggested fix.
+  The location is a file plus a function or section name, never a line number.
+  Leave out a finding that `finding find` shows as recorded.
 - **Open questions.** Numbered, each with options and a proposed default.
 - **Next step.** The gate line `Security finding` when the section above is not empty, then exactly one of:
   - `Ask product owner` followed by the open question numbers;

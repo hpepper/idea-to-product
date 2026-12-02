@@ -635,7 +635,7 @@ fn wfst_fr_00105_failed_acceptance_carries_story_passes_options_and_default() {
     assert_eq!(FAILED_ACCEPTANCE_DEFAULT, "continue");
 }
 
-/// WFST-FR-00097 through the next work: the answer about the story clears the question.
+/// WFST-FR-00199 through the next work: the answer about the story clears the question.
 #[test]
 fn wfst_fr_00105_answer_about_the_story_clears_the_failed_acceptance_question() {
     let mut plan = Plan::default();

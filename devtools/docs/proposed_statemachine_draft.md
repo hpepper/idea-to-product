@@ -10,12 +10,12 @@ It covers the current agent files in `.claude/agents/` plus the fixes proposed a
 ### Vocabulary
 
 - Acceptance pass: Tester and reviewer run over a whole story after its last task is done.
-- Approved requirement: Requirement that passed requirement review and, for a substantive change, product owner approval; the only kind the planner plans from.
+- Approved requirement: Requirement that the product owner approved at the requirement approval gate, decided on 2026-12-02; the only kind the planner plans from.
 - Binding answer: Product owner answer that overrides an agent rule for the item it answers.
 - Charter: Product owner document `<app>/docs/01_initial_charter.md` with the vision, mission, scope, and objectives of an application.
 - Committed requirement: Requirement whose ID appears in `REQUIREMENTS.md` at git `HEAD`.
 - Definition of done: Task field that names the story acceptance criteria and requirement clauses the task covers.
-- Draft requirement: New or substantively changed requirement that has not passed requirement review and approval.
+- Draft requirement: New or substantively changed requirement that the product owner has not yet approved at the requirement approval gate.
 - Editorial change: Requirement change that keeps the meaning, for example wording or a typo; never changes a number, boundary, actor, or interface.
 - Event: Agent output signal, read from its Next step line, together with the sender and mode.
 - Gate: Point where the orchestrator asks the product owner to decide before the chain continues.
@@ -34,7 +34,7 @@ It covers the current agent files in `.claude/agents/` plus the fixes proposed a
 - [01_initial_charter.md](01_initial_charter.md): charter of the workflow state tool.
 - [REQUIREMENTS.md](REQUIREMENTS.md): requirements of the workflow state tool.
 - [orchestrator.md](../../.claude/agents/orchestrator.md): routing, event table, stops, gates, session start.
-- [planner.md](../../.claude/agents/planner.md): modes, state transitions, Next work rule, `PLAN.md` structure.
+- [planner.md](../../.claude/agents/planner.md): modes, plan entry into the tool, `PLAN.md` structure.
 - [requirements-writing skill](../../.claude/skills/requirements-writing/SKILL.md): requirement IDs and identifier changes.
 - [USER_STORIES_template.md](../../.claude/doc_templates/USER_STORIES_template.md): story fields.
 - [gui_editor/docs/PLAN.md](../../gui_editor/docs/PLAN.md): existing plan used for the migration scenario.
@@ -77,12 +77,12 @@ The [charter](01_initial_charter.md) states the objectives, and [REQUIREMENTS.md
 | Answers | `answer record`, `answer find` | Record a product owner answer with its item key; find the answers that settle an item. |
 | Findings | `finding record`, `finding find`, `finding close`, `finding reopen`, `finding list` | Record a security finding for later; check whether a finding is already recorded; close or reopen a finding with a reason; list every finding. |
 | Migration | `import` | Create the state of an empty plan from an import file in the state file record format that the planner prepares. |
-| Next work | `next` | Answer the next work. |
+| Next work | `next`, `revision` | Answer the next work; print the plan revision for request IDs. |
 | Plan items | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update` | Create and change stories and tasks, with dependencies and definitions of done. |
 | Queries | `task show`, `story show`, `report` | Read one task or one story, or print the status report. |
 | Questions | `question add`, `question list` | Store pending product owner questions; list them. |
 | Requirements | `req status` | Set the status of a requirement: draft, approved, superseded, or retired. |
-| Task state | `task state` | Change a task state, with a wait reason for waiting. |
+| Task state | `task state` | Change a task state, with a wait reason for waiting, changed files with summaries, and open review findings. |
 
 ### Output
 
@@ -104,17 +104,23 @@ flowchart LR
 
 | Agent | Commands | When | Access |
 | --- | --- | --- | --- |
-| architect | `req status` | After requirement review and approval, to set draft, approved, superseded, or retired. | Existing guard hook, extended to allow `planstatemachine req`. |
-| business-analyst | None; reads the status report | Before asking, to find recorded answers. | Read only. |
-| developer | `task show`, `answer find`, `finding find` | At the start of a task, and before raising a question, a change request, or a security finding. | Existing Bash. |
-| orchestrator | `task state`, `answer record`, `finding record`, `acceptance record`, `next` | At every task state change, after every product owner answer, and to pick the next action. | New guarded Bash that allows only `planstatemachine`. |
-| planner | `story`, `task`, `question`, `answer record`, `import`, `next` | In plan, re-plan, defect, decision, and migration modes. | New guarded Bash that allows only `planstatemachine`. |
-| reviewer | `task show`, `story show`, `answer find`, `finding find` | At the start of a review, and before reporting a finding again. | Existing Bash. |
-| tester | `task show`, `story show`, `answer find`, `finding find` | At the start of a test round or acceptance pass, and before reporting a finding again. | Existing Bash. |
+| architect | `req status`, and the read-only commands | Approval mode, after the requirement approval gate: approved, then superseded with `--replaced-by`, retired; on reject, retired for new drafts. | Bash guard of DD-013, role architect: `req status`, `help`, `version`, read-only commands, and `git show HEAD:<app>/docs/REQUIREMENTS.md`. |
+| business-analyst | None; reads the status report | Before asking, to find recorded answers. | No Bash; edits only `<app>/docs`. |
+| developer | `task show`, `answer find`, `finding find` | At the start of a task, and before raising a question, a change request, or a security finding. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
+| orchestrator | `task state`, `task update`, `answer record`, `finding record`, `acceptance record`, and the read-only commands | At every task state change, for tester defects on a task in progress, after every product owner answer, after a story acceptance pass, for a finding recorded for later, and to route the next work. | Bash guard of DD-013, role orchestrator: these commands, `help`, and `version`, WFST-AR-00134. |
+| planner | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `question add`, `import`, and the read-only commands | In plan, re-plan, defect, decision, resume, and migration modes. | Bash guard of DD-013, role planner: these commands, `help`, and `version`, WFST-AR-00135; edits only `<app>/docs`. |
+| reviewer | `task show`, `story show`, `answer find`, `finding find` | At the start of a review, and before reporting a finding again. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
+| tester | `task show`, `story show`, `answer find`, `finding find` | At the start of a test round or acceptance pass, and before reporting a finding again. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
 
-- The orchestrator calls the tool directly for task state changes and recorded answers, so the planner no longer runs for them.
-- The planner state update mode and record mode disappear; the planner keeps writing plan content in `PLAN.md`.
-- The orchestrator acts on the tool output in one fixed order: record the answer or state, run the gate lines, then take the next action.
+- The orchestrator runs `task state` itself: in-progress when it hands off a planned task, verified with the changed files and summaries, done with `--clear-findings`, and in-progress with one `--finding` per defect or code finding.
+- The orchestrator records every product owner answer with `answer record`, with `--question-id` for a tool question and `--approves-plan` for the plan approval, and records story acceptance results and findings recorded for later.
+- The orchestrator routes the next work answer of the tool itself; the planner state update mode, record mode, story acceptance record mode, and Next work rule are gone.
+- The orchestrator records tester defects on a task that stays in progress with `task update --finding`, WFST-FR-00152.
+- The planner enters stories, tasks, and its questions, writes only plan content in `PLAN.md`, and ends with `Plan entered`, `Hand off to architect`, `Ask product owner` in migration mode, `Refused`, or `Blocked`.
+- The planner cannot approve a requirement or the plan: the guard allows it no `req status` and no `answer record`, WFST-AR-00135.
+- The orchestrator records the plan approval of the product owner with `answer record --approves-plan`, and has no `req status`, WFST-AR-00134; that it records only an approval the product owner gave rests on its prompt.
+- The orchestrator acts on the tool output in one fixed order: record the answer or state, run the gate lines, then route the next work.
+- Every agent follows the `planstatemachine` skill for running the tool, quoting values, and request IDs.
 
 ### Work items
 
@@ -135,8 +141,11 @@ High-level work, in order, to reach a working tool used by the agents:
   - Done on 2026-12-02: a separate CI workflow, [DD-012](DESIGN.md#dd-012-separate-ci-workflow), WFST-AR-00099 to WFST-AR-00109.
   - Done on 2026-12-02: the version rule of `gui_editor` applies to devtools, checked on every pull request, WFST-AR-00110 to WFST-AR-00112.
 - Add the guard hooks for the orchestrator and the planner, and extend the architect hook.
+  - Done on 2026-12-02: one Bash guard for the orchestrator, the planner, and the architect, and a write guard for every agent, [DD-013](DESIGN.md#dd-013-allow-list-guard-hooks), WFST-AR-00119 to WFST-AR-00133.
 - Rewrite the agent definitions to use the tool, and remove the prose rules the tool now enforces.
   - The agent prompts give a security finding location as a file plus a function or section name, never a line number, so that a finding stays the same finding after an edit moves its line.
+  - Done on 2026-12-02: the agent prompts and the `planstatemachine` skill in `.claude/skills/planstatemachine/SKILL.md`; the requirement approval gate with the architect approval mode.
+  - Proposed for a later step: the reviewer requirement review mode and the quality pass.
 - Add the `import` command for migration, WFST-FR-00180.
 - Move the `gui_editor` plan into the tool: the planner converts `gui_editor/docs/PLAN.md` into an import file, the product owner reviews it, and `import` loads it.
 - Run the workflow on one real story end to end, then run an independent audit of the agents and the tool.
@@ -207,13 +216,12 @@ flowchart LR
     subgraph REQ["Stories and requirements"]
         BA["business-analyst"]
         ARC["architect, story or change request mode"]
-        REVR["reviewer, requirement review"]
-        REVQ["reviewer, quality pass"]
         ARCA["architect, approval mode"]
     end
 
     subgraph WORK["Planning and work"]
         PLN["planner"]
+        NW["tool: next work, routed by the orchestrator"]
         DEV["developer"]
         TST["tester, task mode"]
         REV["reviewer, task mode"]
@@ -224,44 +232,40 @@ flowchart LR
 
     START -->|"opportunity assessment or charter updated"| BA
     START -->|"direct request or bug"| BA
-    START -->|"improve a named requirement"| ARC
-    START -->|"review the requirements"| REVQ
-    START -->|"continue"| PLN
+    START -->|"continue"| NW
 
     BA -->|"Hand off to architect: new, changed, retired stories"| ARC
     BA -->|"Hand off to planner for defect"| PLN
     ARC -->|"Hand off to business-analyst: story gaps"| BA
-    ARC -->|"Hand off to reviewer for requirement review"| REVR
-    REVR -->|"request changes"| ARC
-    REVR -->|"approve, substantive"| APPROVE
-    REVR -->|"approve, editorial only"| ARCA
-    REVQ -->|"findings"| SELECT
-    SELECT -->|"selected findings as change request"| ARC
+    ARC -->|"Hand off to planner, or for re-plan"| APPROVE
     APPROVE -->|"approve or reject"| ARCA
-    ARCA -->|"Hand off to planner, or for re-plan"| PLN
-    ARCA -->|"No requirement change, or rejected: restart requesting agent"| DEV
-    ARCA -->|"No requirement change, or rejected: restart requesting agent"| TST
-    ARCA -->|"No requirement change, or rejected: restart requesting agent"| REV
+    ARCA -->|"Requirements approved"| PLN
+    ARCA -->|"Requirements rejected: restart requesting agent"| DEV
+    ARC -->|"No requirement change: restart requesting agent"| DEV
 
-    PLN -->|"Ask product owner"| PLANOK
-    PLANOK -->|"decision mode"| PLN
-    PLN -->|"Hand off to developer"| DEV
-    PLN -->|"Story acceptance"| TSTA
-    PLN -->|"Story done, Increment done"| GATES
-    GATES -->|"continue"| PLN
-    PLN -->|"Plan complete"| DONE
+    PLN -->|"Plan entered"| NW
+    NW -->|"Ask product owner"| PLANOK
+    PLANOK -->|"approved"| NW
+    PLANOK -->|"not approved, or questions answered: decision mode"| PLN
+    NW -->|"Hand off to developer"| DEV
+    NW -->|"Hand off to tester"| TST
+    NW -->|"Story acceptance"| TSTA
+    NW -->|"Story done, Increment done"| GATES
+    GATES -->|"continue"| NW
+    NW -->|"Plan complete"| DONE
 
     DEV -->|"Hand off to tester"| TST
-    TST -->|"Hand off to developer: defects"| DEV
-    TST -->|"Hand off to reviewer"| REV
-    REV -->|"code findings"| DEV
+    TST -->|"Hand off to developer: defects, task state"| DEV
+    TST -->|"Hand off to reviewer: task verified"| REV
+    REV -->|"code findings, task state"| DEV
     REV -->|"test findings"| TST
-    REV -->|"approve: task done"| PLN
+    REV -->|"approve: task done"| NW
 
     TSTA -->|"Story accepted"| REVA
-    TSTA -->|"Story acceptance failed"| PLN
+    TSTA -->|"Story acceptance failed: acceptance recorded, defect mode"| PLN
     REVA -->|"test findings"| TSTA
-    REVA -->|"approve, or code findings"| PLN
+    REVA -->|"approve: acceptance recorded"| NW
+    REVA -->|"code findings: acceptance recorded, defect mode"| PLN
 
     PLN -->|"Hand off to architect: change request"| CRSTOP
     DEV -->|"Hand off to architect: change request"| CRSTOP
@@ -278,20 +282,25 @@ flowchart LR
     TST -->|"Blocked, loop limit, security finding"| OTHERSTOP
     REV -->|"Blocked, loop limit, security finding"| OTHERSTOP
     OTHERSTOP -->|"Continue, Re-plan task, Record for later"| PLN
+    SELECT -.->|"proposed: quality pass"| ARC
 ```
 
 - A problem with a requirement or a story found by the developer, tester, or reviewer, in task or acceptance mode, or by the planner, always goes to the change request stop.
   - Apply starts the architect in change request mode.
-  - A requirement problem then follows the requirement review and approval path.
+  - A requirement problem then follows the requirement approval gate.
   - A story problem makes the architect return `Hand off to business-analyst` with the story gap, and the business-analyst hands the corrected story back to the architect.
   - Reject and continue restarts the requesting agent with the binding answer; the diagram draws this edge only to the developer, tester, and reviewer, but it applies to the planner and the acceptance modes too.
 - `Ask product owner` from any agent other than the planner relays the question and restarts the same agent; the diagram leaves out these self-loops.
 - Stop, as an option at every product owner decision, halts the chain; the diagram leaves out these edges.
 - The orchestrator routes every output through its event table and never edits files.
-- The workflow state tool answers every accepted state change and every `next` command with the next step: a product owner question, an acceptance pass, the next task, a waiting report, or plan complete.
-  - The diagram draws these next-step signals from the planner box; the orchestrator reads them from the tool output.
-- Story done and increment done are gates; the tool writes them as gate lines before its next step.
-- Every requirement change passes requirement review before the planner sees it; see [Requirement changes](#requirement-changes).
+- The workflow state tool answers every accepted state change and every `next` command with the next work: a product owner question, an acceptance pass, the next task, a waiting report, or plan complete; the orchestrator routes it.
+- Story done and increment done are gates; the tool writes them as gate lines before its next work.
+- Every requirement change passes the requirement approval gate before the planner sees it; see [Requirement changes](#requirement-changes).
+  - Decided on 2026-12-02 by the product owner: after each architect run that hands off to the planner, the orchestrator asks once to approve or reject the new, changed, superseded, and retired requirement IDs, records the answer per requirement ID, and starts the architect in approval mode.
+  - In approval mode, the architect sets the statuses with `req status`, approved, then superseded with `--replaced-by`, then retired, and writes `Requirements approved`; on reject, the architect restores the previous text, retires new drafts, and writes `Requirements rejected`.
+  - The reviewer requirement review and the quality pass, `SELECT` in the diagram, stay proposed for a later step.
+- A failed story acceptance pass: the orchestrator records it with `acceptance record`, and the planner adds defect tasks in defect mode; a waiver is a recorded product owner answer, because the tool has no waiver command.
+- The developer, the tester, and the reviewer run only read-only tool commands, and run `finding find` before they report a security finding.
 
 ## Signals
 
@@ -299,7 +308,7 @@ flowchart LR
 | --- | --- | --- |
 | Approve, approve with nits, request changes | reviewer | Verdict on a task, an acceptance pass, or a requirement review, with findings split by area. |
 | `Ask product owner` | any agent, workflow state tool | Questions for the product owner; the tool stores pending questions with their question ID, item key, options, and default. |
-| `Blocked` | developer, reviewer, tester | Work cannot continue for a reason no agent can fix. |
+| `Blocked` | developer, planner, reviewer, tester | Work cannot continue for a reason no agent can fix, for example an unexpected tool refusal or a missing tool build. |
 | `Done` | business-analyst | Question answered or request out of scope; no handoff. |
 | `Hand off to architect` | developer, planner, reviewer, tester | Requirement change request; always a stop. |
 | `Hand off to architect` | business-analyst | New, changed, and retired stories for story mode. |
@@ -314,11 +323,13 @@ flowchart LR
 | `Increment done` | workflow state tool | Gate line: every story of the increment is done or retired, and at least one story is not retired. |
 | `No requirement change` | architect | Approved change request needs no substantive requirement change; an editorial clarification may come with it. |
 | `Plan complete` | workflow state tool | Every story is done, retired, or deferred. |
+| `Plan entered` | planner | Every change of the planner run is in the tool; the orchestrator runs `next`. |
 | `Plan waiting` | workflow state tool | Work remains, but no task can start and no story can start acceptance; names each blocked task and story. |
-| `Refused` | planner | Proposed: a state update broke a transition rule; always a stop. |
+| `Refused` | any agent | A tool refusal of a change the agent sent; always a stop. |
+| `Requirements approved` | architect, approval mode | The product owner approved the requirement IDs of the gate, and the statuses are set; the planner runs next. |
+| `Requirements rejected` | architect, approval mode | The product owner rejected the requirement IDs of the gate; the previous text is restored and new drafts are retired. |
 | `Requirements updated` | architect, approval mode | Proposed: editorial changes recorded, or a direct request handled, with no effect on the plan. |
-| `Security finding` | developer, reviewer, tester | Proposed: security issue outside the task scope; always a stop after the current event. |
-| `State updated` | planner | State change recorded; take the pending next action. |
+| `Security finding` | developer, reviewer, tester | Security issue outside the task scope, not yet recorded by `finding find`; always a stop after the current event. |
 | `Story acceptance` | workflow state tool | Start the acceptance pass of the named story, with its re-check requirement IDs. |
 | `Story acceptance failed` | tester | Acceptance pass found defects. |
 | `Story accepted` | tester | Acceptance pass found no defects. |
@@ -326,7 +337,7 @@ flowchart LR
 
 ## Requirement states
 
-The architect stores the status of each requirement in `REQUIREMENTS.md`: draft, approved, superseded, or retired.
+The architect writes each requirement in `REQUIREMENTS.md`, and sets its status in the workflow state tool with `req status` in approval mode: draft, approved, superseded, or retired.
 The workflow state tool derives implemented and verified for each approved requirement from the task and story states, and shows them in the status report.
 
 ```mermaid
@@ -342,11 +353,11 @@ stateDiagram-v2
     }
 
     [*] --> draft: architect writes a new requirement
-    draft --> draft: review findings fixed
-    draft --> approved: review passed and product owner approved
-    draft --> [*]: product owner rejects a new requirement
+    draft --> draft: proposed, review findings fixed
+    draft --> approved: product owner approved at the gate
+    draft --> retired: product owner rejects a new requirement
     draft --> approved: product owner rejects a change, previous text restored
-    approved --> approved: editorial change, review confirms meaning kept
+    approved --> approved: proposed, editorial change, review confirms meaning kept
     approved --> draft: substantive change to an uncommitted requirement, same ID
     approved --> superseded: replacement with a new ID approved
     approved --> retired: retirement approved
@@ -357,15 +368,14 @@ stateDiagram-v2
 
 | From | To | Trigger | Who sets it |
 | --- | --- | --- | --- |
-| approved | approved | Editorial change; requirement review confirms the meaning is kept | architect, approval mode |
+| approved | approved | Proposed: editorial change; requirement review confirms the meaning is kept | architect, approval mode |
 | approved | draft | Substantive change to an uncommitted requirement; previous text kept in the change history | architect, change request or story mode |
-| approved | retired | No active story traces to it, or the product owner retires it; retirement approved | architect, approval mode |
-| approved | superseded | Substantive change to a committed requirement; the replacement with a new ID is approved | architect, approval mode |
-| draft | approved | Requirement review passed and the product owner approved | architect, approval mode |
+| approved | retired | No active story traces to it, or the product owner retires it; retirement approved at the gate | architect, approval mode, `req status --status retired` |
+| approved | superseded | Substantive change to a committed requirement; the replacement with a new ID is approved at the gate | architect, approval mode, `req status --status superseded --replaced-by`, after the replacement is approved |
+| draft | approved | Product owner approved at the requirement approval gate | architect, approval mode, `req status --status approved` |
 | draft | approved | Product owner rejected the change; the previous approved text is restored | architect, approval mode |
-| draft | discarded | Product owner rejected a new requirement; the ID is never reused | architect, approval mode |
-| draft | draft | Requirement review findings fixed | architect, change request or story mode |
-| draft | retired | Retirement approved before the first approval | architect, approval mode |
+| draft | draft | Proposed: requirement review findings fixed | architect, change request or story mode |
+| draft | retired | Product owner rejected a new requirement, or retirement approved before the first approval; the ID is never reused | architect, approval mode, `req status --status retired` |
 
 - A substantive change to a committed requirement never edits it in place.
   The architect writes a draft with a new ID that records the ID it replaces; the old requirement stays approved until the replacement is approved, then becomes superseded.
@@ -384,16 +394,16 @@ flowchart LR
     S2([Change request approved at a stop]) --> ARC
     S3([Direct improvement request]) --> ARC
     S4([Quality pass finding selected]) --> ARC
-    ARC --> CL{Editorial or substantive?}
-    CL --> REV[reviewer, requirement review]
-    REV -->|request changes| ARC
-    REV -->|substantive, approve| GATE{Product owner approval}
-    REV -->|editorial only, approve| APP[architect, approval mode]
-    REV -->|class wrong| ARC
-    GATE -->|approve or reject| APP
-    APP -->|substantive approved| PLN[planner, plan or re-plan]
-    APP -->|editorial only, or rejected| BACK[requesting agent, or report to product owner]
+    ARC -->|Hand off to planner, or for re-plan| GATE{Requirement approval gate}
+    ARC -->|No requirement change| BACK[requesting agent, or report to product owner]
+    GATE -->|approve or reject| APP[architect, approval mode]
+    APP -->|Requirements approved| PLN[planner, plan or re-plan]
+    APP -->|Requirements rejected| BACK
+    ARC -.->|proposed| REV[reviewer, requirement review]
+    REV -.->|proposed| GATE
 ```
+
+- The reviewer requirement review, the quality pass, and the editorial path stay proposed for a later step; until then, every architect run that hands off to the planner goes to the gate.
 
 ### Sources
 
@@ -419,12 +429,13 @@ flowchart LR
 
 ### Approval gate
 
-- The orchestrator asks the product owner to approve each substantive change, with the old text, the new text, the class, the affected stories, and the done tasks that cite the requirement.
-- Approve: the architect sets the status, and hands off to the planner for a plan or re-plan.
-- Reject: the architect restores the previous text or discards the draft, and the answer is binding for the agent that requested the change.
+- Decided on 2026-12-02 by the product owner: a requirement becomes approved through the gate only.
+- After each architect run that hands off to the planner, the orchestrator asks once to approve or reject the new, changed, superseded, and retired requirement IDs the output lists, each with its text or change, and records the answer once per requirement ID.
+- When the output lists no such ID, the orchestrator skips the gate and starts the planner.
+- Approve: the architect, in approval mode, sets the statuses with `req status`, approved first, then superseded with `--replaced-by`, then retired, and writes `Requirements approved`; the orchestrator starts the planner.
+- Reject: the architect restores the previous text, retires new drafts, and writes `Requirements rejected`; the answer is binding for the agent that requested the change.
 - A change request from an agent passes two product owner decisions.
   The stop decides whether to change the requirement at all; the approval gate confirms the text the architect wrote.
-- All substantive changes of one architect run go to one approval question.
 
 ### Problem found during work
 
@@ -438,14 +449,12 @@ flowchart LR
     STOP -->|Stop| HALTED([chain stopped, T keeps its state])
     STOP -->|Apply| ARC[architect, change request mode]
     ARC --> CL{class}
-    CL -->|editorial| REV1[requirement review]
-    REV1 --> NRC[No requirement change, with clarified text]
+    CL -->|editorial| NRC[No requirement change, with clarified text]
     NRC --> RS2[agent restarts, T state unchanged, no re-plan]
-    CL -->|substantive| REV2[requirement review]
-    REV2 --> GATE{approval gate}
+    CL -->|substantive| GATE{approval gate}
     GATE -->|reject| RS3[previous text restored, agent restarts with the binding answer]
     GATE -->|approve| RP[planner, re-plan]
-    RP --> T1[T covers the changed clause: new definition of done, T to planned, Next work rule restarts T]
+    RP --> T1[T covers the changed clause: task update, T to planned, the tool next work restarts T]
     RP --> T2[done tasks that cite the requirement: rework task, story acceptance pending]
     RP --> T3[stories linked only by a shared interface: new acceptance pass]
 ```
@@ -469,7 +478,7 @@ stateDiagram-v2
     state "retired" as Retired
 
     [*] --> Planned: plan, re-plan, defect, failed acceptance
-    Planned --> InProgress: planner Hand off to developer
+    Planned --> InProgress: orchestrator hands off to the developer
     InProgress --> Verified: tester Hand off to reviewer
     Verified --> Done: reviewer approves
     Verified --> InProgress: reviewer code findings, or tester defects in a test-only round
@@ -489,22 +498,23 @@ stateDiagram-v2
 
 | From | To | Trigger | Who sets it |
 | --- | --- | --- | --- |
-| in progress | planned | Re-plan changed the definition of done | planner, re-plan mode |
-| in progress | retired | Story retired | planner, re-plan mode |
-| in progress | verified | Tester `Hand off to reviewer` | planner, state update mode |
+| in progress | planned | Re-plan changed the definition of done | planner, re-plan mode, `task update` then `task state` |
+| in progress | retired | Story retired | planner, re-plan mode, `story retire` |
+| in progress | verified | Tester `Hand off to reviewer` | orchestrator, with the changed files and summaries |
 | in progress | waiting | Product owner answer with a wait reason | planner, decision mode |
-| planned | in progress | Planner `Hand off to developer`, plan approved, dependencies done | planner, state update mode |
+| planned | in progress | Tool next work `Hand off to developer`, plan approved, dependencies done | orchestrator, before it starts the developer |
 | planned | retired | Story retired, or product owner rejected the task | planner, re-plan or decision mode |
 | planned | waiting | Wait reason from a re-plan, a decision, or migration | planner, re-plan, decision, or migration mode |
-| verified | done | Reviewer approves | planner, state update mode |
-| verified | in progress | Reviewer code findings, or tester defects in a test-only round | planner, state update mode |
-| verified | planned | Re-plan changed the definition of done | planner, re-plan mode |
-| verified | retired | Story retired | planner, re-plan mode |
+| verified | done | Reviewer approves | orchestrator, with `--clear-findings` |
+| verified | in progress | Reviewer code findings, or tester defects in a test-only round | orchestrator, with one `--finding` per finding |
+| verified | planned | Re-plan changed the definition of done | planner, re-plan mode, `task update` then `task state` |
+| verified | retired | Story retired | planner, re-plan mode, `story retire` |
 | verified | waiting | Product owner answer with a wait reason | planner, decision mode |
 | waiting | planned | Product owner answer clears the reason | planner, decision mode |
 | waiting | retired | Story retired, or product owner rejected the task | planner, re-plan or decision mode |
 
-When a task is retired, the planner removes it from the `depends on` list of every other task, or replaces it with the task that takes over its work.
+- Tester defects while the task stays in progress can be recorded with `task update --finding`, WFST-FR-00152; the orchestrator prompt does not run `task update` yet, see [Open items](#open-items).
+- When a task is retired, the tool removes it from the dependencies of every other task, WFST-FR-00018; the planner adds the task that takes over its work with `task update`.
 
 ## Story and increment states
 
@@ -574,7 +584,7 @@ flowchart LR
     Q -->|Apply| ARC[architect, change request mode]
     Q -->|Reject and continue| AG[same agent, input plus binding answer]
     Q -->|Re-plan task| PLN[planner, decision mode]
-    Q -->|Record for later| PLNR[planner records the finding]
+    Q -->|Record for later| PLNR[orchestrator runs finding record]
     Q -->|Continue| AG
     Q -->|Stop| HALTED([Chain stopped])
     ARC --> PLNP[planner, re-plan mode]
@@ -583,12 +593,12 @@ flowchart LR
 | Event | Options | Effect |
 | --- | --- | --- |
 | `Blocked` | Continue, stop | Continue starts the same agent with its input and the answer, for example a fixed environment. |
-| Loop limit | Re-plan task, accept findings, stop | Proposed: re-plan task changes or splits the task; accept findings lets the reviewer approve with the findings recorded. |
-| `Refused` | Stop | Proposed: a refusal is a design defect; the product owner decides outside the chain. |
-| Requirement approval gate | Approve, reject | Proposed: approve sets the status and starts the plan or re-plan; reject restores the previous text or discards the draft. |
+| Loop limit | Re-plan task, accept findings, stop | Re-plan task makes the planner change or split the task in decision mode; accept findings lets the reviewer approve with the findings recorded. |
+| `Refused`, or a tool refusal of a change | Stop | A refusal is a design defect; the product owner decides outside the chain. |
+| Requirement approval gate | Approve, reject | Approve makes the architect set the statuses and starts the plan or re-plan; reject restores the previous text and retires new drafts. |
 | Requirement change request | Apply, reject and continue, stop | Apply runs the architect with the answer as source; reject restarts the agent with the binding answer. |
-| `Security finding` | Raise change request, record for later, stop | Proposed: record for later makes the planner store the finding; the current task continues. |
-| Third failed acceptance pass | Continue, wait, stop | Proposed: wait sets the story's open tasks to waiting with the answer as reason. |
+| `Security finding` | Raise change request, record for later, stop | Record for later makes the orchestrator run `finding record`; the current task continues. |
+| Third failed acceptance pass | Continue, wait, stop | The tool asks it as `Ask product owner: failed acceptance`; wait or stop makes the planner set the open tasks of the story to waiting, with the answer as reason. |
 
 ## Restart safety
 
@@ -596,11 +606,13 @@ An agent can be started again with its original input after a question or a stop
 A second run must change nothing that the first run already changed.
 
 - Every agent that writes files asks all its questions before it writes any file.
-- The planner stores its questions in the pending questions section of `PLAN.md` and answers them in decision mode, without the original input.
-- Proposed: the planner records each applied input in an applied inputs list in `PLAN.md`, with mode, source, and date, and skips an input it already applied.
+- The planner enters its questions with `question add`, and the orchestrator records each answer with `answer record --question-id`; the planner applies the answers in decision mode, without the original input.
+- Every tool change carries a request ID built from the plan revision, `<agent>-r<revision>`, DD-003, so a resend with the same ID replays the first run.
+- The plan revision request IDs do not survive a restart: an agent that resumes after an interruption checks first with `task show`, `story show`, `answer find`, or `finding find` whether its change landed, and sends it only when it is missing.
+- The planner in resume mode compares `PLAN.md` with the status report, and enters only what the tool does not hold.
 - Proposed: the business-analyst hands off every story whose `Requirements` field is empty, not only the stories it touched in this run.
 - Developer and tester restarts read the current working tree, so repeated edits converge.
-- Proposed: only the orchestrator has `AskUserQuestion`, so no subagent can ask a question that is not relayed and recorded.
+- Only the orchestrator has `AskUserQuestion`, so no subagent can ask a question that is not relayed and recorded.
 
 ## Session start
 
@@ -611,21 +623,19 @@ flowchart LR
     PO([Product owner input]) --> R{Kind of input}
     R -->|opportunity assessment or charter updated| BA[business-analyst, reads both documents, app from the input or asked]
     R -->|direct request or bug| BA
-    R -->|improve a named requirement| ARC[architect, change request mode]
-    R -->|review the requirements| QP[reviewer, quality pass]
-    R -->|continue| P{PLAN.md exists?}
-    P -->|no| ASK[Ask the product owner for a request]
-    P -->|yes| PLN[planner, resume mode]
-    PLN --> M[migrate if needed]
-    M --> Q{Pending questions?}
-    Q -->|yes| RELAY[relay, then planner decision mode]
-    Q -->|no| NW[Next work rule]
-    NW --> OUT[acceptance pass, next task, plan waiting, or plan complete]
+    R -->|continue| S{State file exists?}
+    S -->|yes| NW[orchestrator runs next]
+    S -->|no, PLAN.md exists| MIG[planner, migration mode]
+    S -->|no, no PLAN.md| ASK[Ask the product owner for a request]
+    MIG --> NW
+    NW --> OUT[product owner questions, acceptance pass, next task, plan waiting, or plan complete]
 ```
 
-- Proposed: session start always goes through the planner in resume mode, so the approval check, migration, and pending questions are handled in one place.
+- On continue, the orchestrator runs `next` and routes the next work; pending questions and the plan approval come first in the next work answer.
 - A task in progress restarts the developer; a verified task restarts the tester, so that a fresh tester report exists for the reviewer.
-- Proposed: the task row keeps a one-line change summary per changed file, so a reviewer in a new session can attribute hunks without the old developer report.
+- The task keeps a one-line change summary per changed file, so a reviewer in a new session can attribute hunks without the old developer report.
+- In migration mode, the planner writes `<app>/docs/plan_import.txt`, the product owner reviews it, and the planner then runs `import`.
+- Proposed: the direct improvement request to the architect and the reviewer quality pass as session start inputs.
 
 ## Persisted data
 
@@ -637,86 +647,90 @@ The state file of the workflow state tool, `<app>/docs/PLAN_STATE.txt`, holds th
 | Answers | Every product owner answer, verbatim, with date, asking agent, question, item key, and question ID | WFST-FR-00125 |
 | Pending questions | Question ID, item key, question text, options, and default | WFST-FR-00120 |
 | Plan approval | Recorded from an answer with the item key `plan` and the approval marker | WFST-FR-00126 |
-| Recorded security findings | Findings recorded for later, with reporting agent, task, and date | WFST-FR-00043 |
-| Request log | Each applied request ID with the output of its first run | WFST-FR-00001 |
+| Recorded security findings | Findings recorded for later, with finding ID, reporting agent, item, location, date, and status | WFST-FR-00160 |
+| Request log | Each applied request ID with its normalized command and the output of its first run | WFST-AR-00049, WFST-FR-00003 |
 | Requirements | Requirement ID, status, and replacement ID | WFST-FR-00050, WFST-FR-00052 |
 | Stories | Story fields in plan order | WFST-FR-00025 |
 | Tasks | Task fields in plan order | WFST-FR-00009 |
 
 Story, increment, and requirement coverage states are derived, never stored.
 
-`<app>/docs/REQUIREMENTS.md` holds, for each requirement, the status (draft, approved, superseded, retired), the replaced ID when it replaces one, and a change history with each change, its class, and the previous text.
+`<app>/docs/REQUIREMENTS.md` holds, for each requirement, its text, the replaced ID when it replaces one, and a change history with each change, its class, and the previous text; the status lives in the workflow state tool.
 The previous text lets a rejected change be restored.
 
 Other persisted items:
 
 - The architect writes `none, traceability gap` into the `Requirements` field of a story it flags, so the flag survives later runs.
-- The planner records test files from acceptance passes with the story.
+- The orchestrator records the changed files and summaries of a task with `task state`, and the test files of an acceptance pass with `acceptance record`.
 - Migration expands short requirement IDs to the full `FEAT-TYPE-nnnnn` form.
 
 ## Scenarios
 
 Status values:
 
-- Passed: the third audit traced the scenario through the current files without a defect.
-- Fixed by proposal: the third audit found a defect that this proposal removes.
-- Open: not yet traced.
+- Passed: the tester traced the scenario through the agent prompts and the tool as built, on 2026-12-02 in three rounds, without an open defect.
+- Open: not passed yet; z2, z3, z6, z7, and z12 wait for the reviewer requirement review, which is deferred.
 
 The Tool commands column names the `planstatemachine` commands a scenario uses; WFST-AR-00081 requires a passing automated test of those commands.
 A scenario with none (agent integration) is tested in the agent integration work item.
 
 | ID | Scenario | Expected path | Tool commands | Status |
 | --- | --- | --- | --- | --- |
-| a | Opportunity assessment and charter of a new application to first increment done, with plan approval | Session start, business-analyst turns each voice entry into a story with its `VoC` quote, architect story mode, planner plan mode, approval question, Next work rule, tasks, acceptance passes, gates. | `req status`, `story add`, `task add`, `next`, `answer record`, `task state`, `acceptance record` | Fixed by proposal: no entry point for a new request |
+| a | Opportunity assessment and charter of a new application to first increment done, with plan approval | Session start, business-analyst turns each voice entry into a story with its `VoC` quote, architect story mode, requirement approval gate, architect approval mode, planner plan mode, plan approval question, tool next work, tasks, acceptance passes, gates. | `req status`, `story add`, `task add`, `next`, `answer record`, `task state`, `acceptance record` | Passed |
 | b | Story with three tasks, normal path | Each task planned, in progress, verified, done; then ready for acceptance, acceptance pass, done, story done gate. | `task state`, `next`, `acceptance record` | Passed |
-| c | Tester defect, reviewer code round, reviewer test-only round, product defect in a test-only round | Defects keep the task in progress; code findings set verified to in progress; test-only round keeps verified; a product defect in it sets verified to in progress. | `task state`, `next` | Passed |
-| d | Developer change request, product owner applies, re-plan affects the task in progress | Stop, architect change request mode, re-plan sets the task to planned with a new definition of done, Next work rule restarts it. | `answer record`, `task update`, `task state`, `next` | Passed |
-| e | Developer change request, product owner rejects | Stop, developer restarted with the binding answer, does not raise the request again. | `answer record`, `answer find` | Fixed by proposal: answer was not binding |
-| f | Requirement change reaches a done story only through a shared interface | Re-plan sets the story acceptance to pending and records the re-check IDs; the acceptance pass tests the changed interface. | `story reopen`, `next`, `acceptance record` | Fixed by proposal: pass was not told about the change |
-| g | Business-analyst retires a story whose task has changed files | Re-plan retires the tasks, fixes dependent tasks, asks about a cleanup task and the active story that owns it; cleanup is tested for absent behavior. | `story retire`, `question add`, `answer record`, `task add` | Fixed by proposal: dependent tasks stuck, absence not testable |
-| h | Story acceptance fails three times, product owner continues | Defect tasks after each failure, counter reaches three, question, decision mode resets the counter. | `acceptance record`, `task add`, `next`, `answer record` | Passed |
-| i1 | Session ends with a task in progress | Resume mode, Next work rule names the task, developer restarts on the current tree with the open findings. | `task state`, `next`, `task show` | Fixed by proposal: open findings lost |
-| i2 | Session ends with a task verified | Resume mode, tester restarts, reviewer attributes hunks from the recorded change summaries. | `task state`, `next`, `task show` | Fixed by proposal: code went unreviewed |
-| i3 | Session ends with a pending planner question | Resume mode relays the question, planner decision mode applies the answer. | `question add`, `question list`, `answer record`, `next` | Passed |
+| c | Tester defect, reviewer code round, reviewer test-only round, product defect in a test-only round | Tester defects keep the task in progress and are recorded with `task update --finding`; code findings set verified to in progress; test-only round keeps verified; a product defect in it sets verified to in progress. | `task state`, `task update`, `next` | Passed |
+| d | Developer change request, product owner applies, re-plan affects the task in progress | Stop, architect change request mode, requirement approval gate, re-plan sets the task to planned with a new definition of done, tool next work restarts it. | `answer record`, `task update`, `task state`, `next` | Passed |
+| e | Developer change request, product owner rejects | Stop, developer restarted with the binding answer, does not raise the request again. | `answer record`, `answer find` | Passed |
+| f | Requirement change reaches a done story only through a shared interface | Re-plan sets the story acceptance to pending and records the re-check IDs; the acceptance pass tests the changed interface. | `story reopen`, `next`, `acceptance record` | Passed |
+| g | Business-analyst retires a story whose task has changed files | Re-plan retires the tasks, fixes dependent tasks, asks about a cleanup task and the active story that owns it; cleanup is tested for absent behavior. | `story retire`, `question add`, `answer record`, `task add` | Passed |
+| h | Story acceptance fails three times, product owner continues | Defect tasks after each failure, counter reaches three, the tool asks the failed acceptance question, the orchestrator records the answer without a question ID, which resets the counter, WFST-FR-00199; answers to other questions about the story leave the counter unchanged. | `acceptance record`, `task add`, `next`, `answer record` | Passed |
+| i1 | Session ends with a task in progress | Session start runs `next`, which names the task; the developer restarts on the current tree with the open review findings from `task show`. | `task state`, `next`, `task show` | Passed |
+| i2 | Session ends with a task verified | Session start runs `next`, the tester restarts, the reviewer attributes hunks from the recorded change summaries. | `task state`, `next`, `task show` | Passed |
+| i3 | Session ends with a pending planner question | Session start runs `next`, the orchestrator relays the question and records the answer, planner decision mode applies it. | `question add`, `question list`, `answer record`, `next` | Passed |
 | j | Developer `Blocked`, product owner continues | Stop, developer restarted with the answer. | `answer record` | Passed |
-| k | Trivial bug against a done story | Session start routes the bug to the business-analyst, defect mode adds a defect task, acceptance pending, approval question. | `task add`, `question add`, `answer record`, `next` | Fixed by proposal: no entry point while work was open |
-| l | Story flagged as a traceability gap | Flag stored in the `Requirements` field; planner asks once to defer or send back; answer recorded. | `question add`, `answer record`, `story defer` | Fixed by proposal: flag was lost |
+| k | Trivial bug against a done story | Session start routes the bug to the business-analyst, defect mode adds a defect task, acceptance pending, defect decision question. | `task add`, `question add`, `answer record`, `next` | Passed |
+| l | Story flagged as a traceability gap | Flag stored in the `Requirements` field; planner asks once to defer or send back; answer recorded. | `question add`, `answer record`, `story defer` | Passed |
 | m | Story already satisfied by existing code | No tasks, story ready for acceptance, acceptance pass, done. | `story add`, `next`, `acceptance record` | Passed |
-| n | First session on the existing `gui_editor/docs/PLAN.md` | Resume mode migrates in rounds of four questions; T-53, T-61, and T-48 become waiting with their recorded reasons. | `import`, `next`, `task show` | Fixed by proposal: waits could not be expressed |
-| o | Change request during an acceptance pass | Stop; on apply, re-plan either adds tasks or keeps the story ready for acceptance for a new pass. | `answer record`, `task add`, `next` | Open |
-| p | Loop limit on a task | Stop with re-plan task, accept findings, or stop; none of them repeats the failed round. | `answer record`, `task update`, `task state` | Fixed by proposal: continue repeated the failure |
-| q | Planner refuses a state update | `Refused`, stop. | `task state`, refused | Fixed by proposal: no refusal signal |
-| r | Security finding outside the task scope | `Security finding` stop after the current event; record for later lets the task continue. | `answer record`, `finding find`, `finding record` | Fixed by proposal: finding looped the task |
-| s | Every remaining task waits or depends on a waiting task | Next work rule writes `Plan waiting`; the orchestrator reports the waits; no question in state update mode. | `task state`, `next` | Fixed by proposal: question in a mode that forbids questions |
-| t | Planner restarted after a stop in re-plan, defect, or record mode | Applied inputs list skips the input; no duplicate tasks or counts. | `task add` and `acceptance record`, each repeated with its request ID | Fixed by proposal: duplicates |
-| u | Business-analyst restarted after a question | Questions asked before writing; second run finds no new edits to make. | none (agent integration) | Fixed by proposal: stories marked changed or duplicated |
-| v | Architect sends story gaps back, business-analyst runs again | Business-analyst hands off every story with an empty `Requirements` field. | none (agent integration) | Fixed by proposal: first run stories dropped |
-| w | Product owner rejects a defect task | Decision mode retires the task. | `answer record`, `task state` | Fixed by proposal: task could not be retired |
-| x | Session starts on an unapproved plan with planned tasks | Resume mode finds no approval and asks for it before any task starts. | `next`, `task state`, refused, `answer record` | Fixed by proposal: approval check skipped |
-| y1 | Product owner adds, changes, and removes voice entries in the opportunity assessment | Session start, business-analyst compares the entries with the `VoC` quotes: new story, changed story, and retired story after the product owner confirms the removal; architect story mode, requirement review, approval gate, re-plan. | `req status`, `story add`, `story retire`, `task add` | Open: new in this proposal |
-| y2 | Product owner brings a request that the opportunity assessment does not cover | Business-analyst writes the story with the request as its `VoC` quote and date, and asks the product owner to add the need to the opportunity assessment. | none (agent integration) | Open: new in this proposal |
-| z1 | Product owner asks to tighten a committed, verified requirement | Session start, architect change request mode, substantive, draft with a new ID that records the old ID, requirement review, approval gate, new ID approved and old superseded, re-plan adds rework for done tasks that cite the old ID, story acceptance pending, acceptance pass. | `req status`, `task add`, `story reopen`, `acceptance record` | Open: new in this proposal |
-| z2 | Product owner asks to fix the wording of a requirement | Architect classes it editorial, reviewer confirms the meaning is kept, same ID and status, change history entry, `Requirements updated`, no re-plan. | none (agent integration) | Open: new in this proposal |
-| z3 | Editorial claim that changes a number | Reviewer finds the class wrong, architect redoes it as substantive, then the z1 path. | none (agent integration) | Open: new in this proposal |
-| z4 | Substantive change to an uncommitted requirement | Same ID back to draft with the previous text in the history, review, approval gate, approved, re-plan. | `req status`: approved, then draft, then approved | Open: new in this proposal |
-| z5 | Product owner rejects a change at the approval gate | Architect restores the previous text or discards the draft; the requesting agent restarts with the binding answer; no re-plan. | `req status`: a rejected change goes from draft back to approved; a discarded new draft is never planned | Open: new in this proposal |
-| z6 | Requirement review finds defects three times | Architect fixes after each round; third round without approval is a loop limit stop. | none (agent integration) | Open: new in this proposal |
-| z7 | Quality pass | Reviewer checks every approved requirement, product owner selects findings, one change request to the architect, then the z1 or z2 path per change. | none (agent integration) | Open: new in this proposal |
-| z8 | Story retired, so a requirement loses its last trace | Architect drafts the retirement, review, approval gate, retired; the planner removes it from the coverage table and retires the tasks that covered only that requirement. | `story retire`, `req status`, `task state` | Open: new in this proposal |
-| z9 | Planner receives a requirement that is still draft | Planner refuses to plan from it and returns the ID to the architect as a change request; the review path runs first. | `req status`, `task add`, refused | Open: new in this proposal |
-| z10 | Tester finds a substantive requirement problem while the task is verified; product owner applies and approves | Stop, architect change request mode, review, approval gate, re-plan sets the task from verified to planned with a new definition of done, Next work rule restarts it. | `answer record`, `req status`, `task update`, `task state`, `next` | Open: new in this proposal |
-| z11 | Developer finds a problem in a requirement clause that another, done task covers | Same path; re-plan adds a rework task before the current task, which stays in progress; both tasks have uncommitted changes in the tree. | `req status`, `task add`, `task update`, `next` | Open: two tasks in progress at once |
-| z12 | Developer finds an ambiguous requirement; architect classes the fix editorial | Stop, apply, review confirms the meaning is kept, `No requirement change` with the clarified text, developer restarts, task state unchanged, no re-plan. | `answer record` | Open: new in this proposal |
+| n | First session on the existing `gui_editor/docs/PLAN.md` | Planner migration mode writes the import file, the product owner reviews it in rounds of four questions, `import` loads it; T-53, T-61, and T-48 become waiting with their recorded reasons. | `import`, `next`, `task show` | Passed |
+| o | Change request during an acceptance pass | Stop; on apply, requirement approval gate, then re-plan either adds tasks or keeps the story ready for acceptance for a new pass. | `answer record`, `task add`, `next` | Passed |
+| p | Loop limit on a task | Stop with re-plan task, accept findings, or stop; none of them repeats the failed round. | `answer record`, `task update`, `task state` | Passed |
+| q | Tool refuses a change | The agent writes `Refused`, or the orchestrator sees the refusal; stop. | `task state`, refused | Passed |
+| r | Security finding outside the task scope | `finding find` first; `Security finding` stop after the current event; record for later makes the orchestrator run `finding record`, and the task continues. | `answer record`, `finding find`, `finding record` | Passed |
+| s | Every remaining task waits or depends on a waiting task | The tool next work answers `Plan waiting`; the orchestrator reports the waits and asks which to clear. | `task state`, `next` | Passed |
+| t | Agent restarted after a stop in a re-plan or defect run, or after an interrupted change | The agent checks with a show or find command whether its change landed before it sends it again; a resend with the same request ID replays; no duplicate tasks or counts. | `task add` and `acceptance record`, each repeated with its request ID | Passed |
+| u | Business-analyst restarted after a question | Questions asked before writing; second run finds no new edits to make. | none (agent integration) | Passed |
+| v | Architect sends story gaps back, business-analyst runs again | Business-analyst hands off every story with an empty `Requirements` field. | none (agent integration) | Passed |
+| w | Product owner rejects a defect task | Decision mode retires the task. | `answer record`, `task state` | Passed |
+| x | Session starts on an unapproved plan with planned tasks | Session start runs `next`, which asks the plan approval before any task starts; the tool refuses a task start without it. | `next`, `task state`, refused, `answer record` | Passed |
+| y1 | Product owner adds, changes, and removes voice entries in the opportunity assessment | Session start, business-analyst compares the entries with the `VoC` quotes: new story, changed story, and retired story after the product owner confirms the removal; architect story mode, requirement approval gate, re-plan. | `req status`, `story add`, `story retire`, `task add` | Passed |
+| y2 | Product owner brings a request that the opportunity assessment does not cover | Business-analyst writes the story with the request as its `VoC` quote and date, and asks the product owner to add the need to the opportunity assessment. | none (agent integration) | Passed |
+| z1 | Product owner asks to tighten a committed, verified requirement | Session start, architect change request mode, substantive, draft with a new ID that records the old ID, requirement approval gate, new ID approved and old superseded, re-plan adds rework for done tasks that cite the old ID, story acceptance pending, acceptance pass. | `req status`, `task add`, `story reopen`, `acceptance record` | Passed |
+| z2 | Product owner asks to fix the wording of a requirement | Architect classes it editorial, reviewer confirms the meaning is kept, same ID and status, change history entry, `Requirements updated`, no re-plan. | none (agent integration) | Open: requirement review deferred |
+| z3 | Editorial claim that changes a number | Reviewer finds the class wrong, architect redoes it as substantive, then the z1 path. | none (agent integration) | Open: requirement review deferred |
+| z4 | Substantive change to an uncommitted requirement | Same ID back to draft with the previous text in the history, requirement approval gate, approved, re-plan. | `req status`: approved, then draft, then approved | Passed |
+| z5 | Product owner rejects a change at the approval gate | Architect restores the previous text or retires the new draft; the requesting agent restarts with the binding answer; no re-plan. | `req status`: a rejected change goes from draft back to approved; a rejected new draft is retired and never planned | Passed |
+| z6 | Requirement review finds defects three times | Architect fixes after each round; third round without approval is a loop limit stop. | none (agent integration) | Open: requirement review deferred |
+| z7 | Quality pass | Reviewer checks every approved requirement, product owner selects findings, one change request to the architect, then the z1 or z2 path per change. | none (agent integration) | Open: requirement review deferred |
+| z8 | Story retired, so a requirement loses its last trace | Architect drafts the retirement, requirement approval gate, retired; the planner retires the tasks that covered only that requirement. | `story retire`, `req status`, `task state` | Passed |
+| z9 | Planner receives a requirement that is still draft | The tool refuses a task that covers it; the planner returns the ID to the architect as a change request, and the approval gate runs first. | `req status`, `task add`, refused | Passed |
+| z10 | Tester finds a substantive requirement problem while the task is verified; product owner applies and approves | Stop, architect change request mode, requirement approval gate, re-plan sets the task from verified to planned with a new definition of done, tool next work restarts it. | `answer record`, `req status`, `task update`, `task state`, `next` | Passed |
+| z11 | Developer finds a problem in a requirement clause that another, done task covers | Same path; re-plan adds a rework task before the current task, which stays in progress; both tasks have uncommitted changes in the tree. | `req status`, `task add`, `task update`, `next` | Passed |
+| z12 | Developer finds an ambiguous requirement; architect classes the fix editorial | Stop, apply, review confirms the meaning is kept, `No requirement change` with the clarified text, developer restarts, task state unchanged, no re-plan. | `answer record` | Open: requirement review deferred |
 
 ## Open items
 
-- Loop round counters are not stored in `PLAN.md`, so a new session starts the count again.
+- Loop round counters are not stored in the tool, so a new session starts the count again; the tool counts only failed story acceptance passes.
 - Agents never commit, so diffs can mix tasks; change summaries reduce but do not remove the attribution problem.
-- The reviewer read-only rule and the developer and tester Bash use are enforced by instructions only.
+- The developer, the tester, and the reviewer have unrestricted Bash, so their read-only use of the tool rests on the prompt rule and the `--by` check, DD-013.
 - The shared component impact path has no data until requirements record their component.
-- Scenario o and scenarios z1 to z12 have not been traced by an audit.
+- Scenarios z2, z3, z6, z7, and z12 stay open until the reviewer requirement review is built.
 - A change request waiting at a stop is held only by the orchestrator; a session that ends at the stop loses it, and the agent must find the problem again.
 - A rework task placed before an interrupted task leaves two tasks in progress, and their uncommitted changes share the working tree.
-- The requirement lifecycle needs new modes that the agent files do not have yet: requirement review mode and quality pass mode for the reviewer, and approval mode for the architect.
-- An approval gate for every substantive change adds product owner questions; batching all changes of one architect run into one gate keeps that to one question per run.
-- The design is prose in seven prompts; a tested state script that owns `PLAN.md` would make the transition rules enforceable instead of audited.
+- The reviewer requirement review mode and quality pass mode stay proposed; the architect approval mode is built.
+- The `Story done` and `Increment done` gates live only in the memory of the orchestrator; a restart after the gate line and before the question skips the gate, because the tool prints a gate line only once.
+- A requirement approval gate interrupted by a session end is not resumed: its requirements stay draft, and the first `task add` of the planner that covers one is refused, which stops the chain with the reason.
+  - No command lists draft requirements, so the orchestrator cannot find an interrupted gate at session start; the same gap as Finding-27.
+- No agent closes or reopens a security finding; the product owner runs `finding close` and `finding reopen` from a main session.
+- The `waivers` story field of WFST-FR-00025 has no command; a waiver is a recorded product owner answer instead.
+- An answer without a question ID whose item key is a story at the failed acceptance limit resets the count, WFST-FR-00199, even when the answer settles a stop rather than the failed acceptance question.
+  - The orchestrator therefore records a stop answer about a whole story under the first task of the story, so that only the answer to the failed acceptance question names the story.

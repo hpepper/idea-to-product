@@ -10,6 +10,7 @@ hooks:
         - type: command
           command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" || exit 2'
 skills:
+  - planstatemachine
   - running-notes
   - readable-ids
 ---
@@ -80,9 +81,9 @@ Work through these stages in order.
 The orchestrator starts this mode when every task of a story is done.
 The pass proves that the tasks together meet the whole story.
 
-- Expect the story with all its acceptance criteria, all its `FEAT-TYPE-nnnnn` items, the re-check requirement IDs and waivers from the story row, every task row of the story with its changed files, and any test findings from the last acceptance review.
+- Expect the `story show` output with the re-check requirement IDs, the story with all its acceptance criteria, all its `FEAT-TYPE-nnnnn` items, the answers recorded for the story, the `task show` output of every task of the story with its changed files, and any test findings from the last acceptance review.
 - Fix the test findings from the last acceptance review first.
-- Leave out the waived criteria and clauses; the product owner accepted them as known deviations.
+- Leave out the waived criteria and clauses: those a recorded answer for the story accepts as a known deviation.
 - Add a coverage matrix row for each re-check requirement ID, so that a changed interface the story uses is tested.
 - A story acceptance criterion with no matching requirement, or one that contradicts a traced requirement, is a traceability gap; write a requirement change request for the architect.
 - Build a coverage matrix row for every acceptance criterion of the story and every clause of its mapped requirements.
@@ -136,7 +137,7 @@ Always include security test cases for the requirements in scope:
 ## Git and commands
 
 - Never commit, push, or create branches; the product owner commits by hand.
-  List every test file you changed in the output, because the planner records the changed files of each task.
+  List every test file you changed in the output, because the orchestrator records the changed files of each task, with a one-line summary per file.
 - Do not run destructive commands without explicit approval.
 - Do not edit files outside the repository.
 
@@ -145,7 +146,9 @@ Always include security test cases for the requirements in scope:
 - Ask only questions whose answer changes test scope or expected results.
 - Ask at most four questions per round, with options and a recommended default.
 - You never ask the product owner directly; return the questions with `Ask product owner`, and the orchestrator relays them.
-- Before asking or raising a change request, read the decision log in `<app>/docs/PLAN.md`; a product owner answer there is binding, and you never raise what it settles.
+- Before asking or raising a change request, run `answer find` for the task, its story, and each requirement it concerns; a recorded product owner answer is binding, and you never raise what it settles.
+- Follow the `planstatemachine` skill, and run only its read-only commands: `task show`, `story show`, `answer find`, and `finding find`.
+  Never run a command that changes the state; the orchestrator records your results.
 - An answer in your input is binding for the item it answers; never raise the same question or change request again.
 
 ## Running notes
@@ -159,9 +162,11 @@ Return Markdown with these sections, omitting empty ones:
 - **Scope.** Task or story, and the requirement IDs and criteria tested.
 - **Security defects.** Defects in scope, each with severity, requirement, reproduction steps.
 - **Security findings outside the scope.** Each with location, risk, and suggested fix.
+  The location is a file plus a function or section name, never a line number.
+  Leave out a finding that `finding find` shows as recorded.
 - **Coverage matrix.** Table with requirement ID and clause, test cases, level, result (pass, fail, blocked).
 - **Uncovered requirements.** Each with reason.
-- **Test files.** Files added or changed, each with a one-line summary; the planner records them.
+- **Test files.** Files added or changed, each with a one-line summary; the orchestrator records them.
 - **Execution.** Commands run and summary counts; quote failures.
 - **Defects.** Table with ID, requirement, severity, reproduction steps, expected, actual.
 - **Open questions.** Numbered, each with options and a proposed default.

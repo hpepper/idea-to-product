@@ -56,9 +56,11 @@ A changed ID makes every stale reference visible; an unchanged ID hides the chan
 - A requirement is committed when its ID appears in `<app>/docs/REQUIREMENTS.md` at git `HEAD`.
 - Change an uncommitted requirement in place and keep its ID.
 - Never change a committed requirement under its existing ID.
-  - Retire the old ID and write the changed requirement under a new ID.
+  - Supersede the old ID: write the changed requirement under a new ID, and mark the old ID as superseded by the new one.
   - Record the replaced ID with the new requirement, so readers can follow the history.
-- Never reuse a retired ID.
+  - Where the `planstatemachine` tool keeps the plan state, the old ID becomes superseded with `--replaced-by <new ID>`, never retired, so the tool keeps the link.
+- Never reuse a retired or superseded ID.
+- A rejected new ID stays in the file as retired, so its number is never used again.
 
 ## Priority
 

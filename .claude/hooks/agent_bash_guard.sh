@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PreToolUse guard for the Bash tool of the orchestrator, planner, and architect agents.
-# Requirements: WFST-AR-00119 to WFST-AR-00125, WFST-AR-00128, WFST-AR-00129,
-# and WFST-AR-00133 in devtools/docs/REQUIREMENTS.md.
+# Requirements: WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124, WFST-AR-00125,
+# WFST-AR-00128, WFST-AR-00129, and WFST-AR-00133 to WFST-AR-00135,
+# in devtools/docs/REQUIREMENTS.md.
 # Design: DD-013 in devtools/docs/DESIGN.md.
 #
 #   agent_bash_guard.sh <role>
@@ -150,13 +151,25 @@ done
 command_name="${command_words[*]}"
 
 read_only='next|revision|report|task show|story show|answer find|question list|finding find|finding list'
+# Each role may run only the changes its prompt assigns to it,
+# so that no agent can pass a product owner gate on its own,
+# WFST-AR-00124, WFST-AR-00134, and WFST-AR-00135:
+# only the orchestrator records answers, and only the architect sets a requirement status.
 case "${role}" in
     architect)
-        if [[ ! "${command_name}" =~ ^(help|version|${read_only}|req status)$ ]]; then
-            block "the architect may only run read-only planstatemachine commands and 'req status'."
-        fi
+        own_changes='req status'
+        ;;
+    orchestrator)
+        own_changes='task state|task update|answer record|finding record|acceptance record'
+        ;;
+    planner)
+        own_changes='story add|story defer|story retire|story bring-back|story reopen'
+        own_changes+='|task add|task update|task state|question add|import'
         ;;
 esac
+if [[ ! "${command_name}" =~ ^(help|version|${read_only}|${own_changes})$ ]]; then
+    block "the ${role} may only run read-only planstatemachine commands and: ${own_changes//|/, }."
+fi
 
 # The tool cannot tell which agent sent a change; the guard can,
 # so --by must name the role.
