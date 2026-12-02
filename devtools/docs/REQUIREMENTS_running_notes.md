@@ -332,6 +332,11 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Defect-11: an import raises no gate lines, because it brings in finished work without finishing it; WFST-FR-00191 and WFST-FR-00192 replace the committed WFST-FR-00111 and WFST-FR-00112; WFST-FR-00193.
   - Defect-12: an import file path with a control or invisible character is refused with 400, WFST-FR-00194; any command whose normalized command would break the request log is refused with 400 before saving, WFST-AR-00097.
   - Defect-13: refusal messages escape only control and invisible characters, so a path shows as typed; WFST-AR-00098 replaces the committed WFST-AR-00035.
+- Build integration, product owner decisions of 2026-12-02: a separate CI workflow for the tool and the Apache-2.0 license; WFST-AR-00099 to WFST-AR-00109; DD-012.
+  - The work item of the state machine draft also named a version rule, which no requirement covered.
+  - Decided on 2026-12-02 by the product owner: devtools follows the version rule of `gui_editor`, GEDT-AR-00036, checked on every pull request; WFST-AR-00110 to WFST-AR-00112; the version is 0.2.0.
+  - From the final build review on 2026-12-02, main session decision: a change to `devtools/Cargo.lock` alone changes the shipped binary, so it counts for WFST-AR-00110 (Nit-5); a base ref that starts with `-` is an input error under WFST-AR-00112 (Nit-4); both edited in place.
+  - From the build review on 2026-12-02: a weekly scheduled run, WFST-AR-00113; no expression in a run step, WFST-AR-00114; a test that guards the workflow conventions, WFST-AR-00115.
 - Gaps raised to the product owner on 2026-12-01, before the answers above:
   - The import file path in a refusal message is cut at 64 characters, because WFST-AR-00072 shows in full only paths of the application.
   - No size limit on the import file.
@@ -350,3 +355,11 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Follow-up on 2026-12-01: Defect-12 and Defect-13 are fixed and run as regression tests; Defect-11 is resolved by WFST-FR-00191 to WFST-FR-00193, and its test now checks that an import writes no gate line.
   - New tests for WFST-FR-00194 and WFST-AR-00097; tests of superseded IDs renamed to WFST-AR-00068, WFST-AR-00070, WFST-AR-00083, WFST-AR-00085, WFST-AR-00089, WFST-AR-00090, WFST-AR-00093, WFST-AR-00098, WFST-FR-00191, and WFST-FR-00192.
   - Change-request-6, for the architect: WFST-AR-00098 escapes only Cc, Cf, Zl, and Zp "and no other character", but the tool also doubles each backslash, which keeps a typed `\n` apart from a line feed; an ignored test states the requirement as written.
+
+## Test Pass of Build Integration
+
+- Date: 2026-12-02.
+- Scope: the version rule of `devtools/check_version.sh`, WFST-AR-00110, in `tests/version_rule.rs`; the conventions of `.github/workflows/devtools.yml`, WFST-AR-00101 to WFST-AR-00103, WFST-AR-00105 to WFST-AR-00108, and WFST-AR-00110, in `tests/build_workflow.rs`.
+- Defect-14, with an ignored test that fails: the manifest reader of `check_version.sh` misreads valid TOML forms of the package version, a literal string, a comment after the value, or a comment after the `[package]` header; the script fails closed, so the build breaks but no missing bump passes.
+- Change-request-7, for the architect: the workflow rule that a `run` script holds no `${{` expression has no requirement ID; its test is named after DD-012.
+- Observation: the script compares the base branch tip with the working tree, which is right for the merge commit that a pull request build checks out; run on a branch head after the base branch moved on, it counts the base branch changes as changes of the branch.

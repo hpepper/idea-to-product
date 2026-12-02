@@ -132,6 +132,8 @@ High-level work, in order, to reach a working tool used by the agents:
 - Turn every scenario in the scenario table that uses a tool command into an automated test, WFST-AR-00081.
 - Test the scenarios without a tool command in the agent integration work item.
 - Add the tool to the build: tool image, format, lint, dependency checks, and version rule.
+  - Done on 2026-12-02: a separate CI workflow, [DD-012](DESIGN.md#dd-012-separate-ci-workflow), WFST-AR-00099 to WFST-AR-00109.
+  - Done on 2026-12-02: the version rule of `gui_editor` applies to devtools, checked on every pull request, WFST-AR-00110 to WFST-AR-00112.
 - Add the guard hooks for the orchestrator and the planner, and extend the architect hook.
 - Rewrite the agent definitions to use the tool, and remove the prose rules the tool now enforces.
   - The agent prompts give a security finding location as a file plus a function or section name, never a line number, so that a finding stays the same finding after an edit moves its line.

@@ -42,6 +42,7 @@ Current status:
 #### Repository map
 
 - `Cargo.toml`: crate manifest, with the `planstatemachine` binary.
+- `check_version.sh`: the version rule that CI checks on a pull request.
 - `docs/`: charter, requirements, design decisions, state machine draft, and running notes.
 - `src/bin/planstatemachine.rs`: the command line entry point.
 - `src/derive.rs`: story state, increment done, and requirement coverage.
@@ -73,6 +74,10 @@ Run every command from the `devtools` directory.
 - Test: `cargo test`.
 
 A change is ready for review when all four pass without warnings.
+
+CI runs the same checks on every change to `devtools`, to the shared tool image, or to the shared policy files, and once a week, in the pinned `gui_editor` tool image, through `.github/workflows/devtools.yml`.
+On a pull request, CI also checks the version rule with `check_version.sh`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
+Before any `devtools` code compiles, CI also runs `cargo audit` and `cargo deny` on the lock file, with the shared policy `gui_editor/deny.toml`.
 
 ### Test environment
 

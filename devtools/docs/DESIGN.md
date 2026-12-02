@@ -86,6 +86,7 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | DD-009 | Symbolic links refused | Accepted | 2026-11-29 | [DD-009](#dd-009-symbolic-links-refused) |
 | DD-010 | HTTP-style status by refusal kind | Accepted | 2026-11-30 | [DD-010](#dd-010-http-style-status-mapping) |
 | DD-011 | Command flags | Accepted | 2026-11-30 | [DD-011](#dd-011-command-flags) |
+| DD-012 | Separate CI workflow for devtools | Accepted | 2026-12-02 | [DD-012](#dd-012-separate-ci-workflow) |
 
 ## DD-001: Standard Library State File
 
@@ -601,3 +602,48 @@ One flag name per field keeps the command readable in a request log and in an ag
   - A question: `Question: <ID or none>`, then `item: `, then `failed-passes: ` for the failed acceptance question only, then `text: `, a repeated `option: `, and `default: `.
   - A blocked item: `Blocked task: <ID>` or `Blocked story: <ID>`, then `waits: <reason>` or a repeated `depends on: <ID> <state>`.
   - A signal without data is a bare word line: `Plan waiting`, `Plan complete`.
+
+## DD-012: Separate CI Workflow
+
+### DD-012 Status
+
+Accepted on 2026-12-02 by the product owner, decisions 1 and 2 of 2026-12-02.
+
+### DD-012 Context
+
+The tool needs the same supply-chain, format, lint, and test gates as `gui_editor`.
+The `gui_editor` CI runs as a matrix in `.github/workflows/ci.yml`, whose structure `gui_editor/tests/test_build_pipeline_config.rs` and GEDT-AR-00025 and GEDT-AR-00030 fix.
+
+### DD-012 Drivers
+
+- WFST-AR-00099 to WFST-AR-00115
+
+### DD-012 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Join the `ci.yml` matrix | One workflow file | Changes the `gui_editor` CI structure, its structure tests, and two of its requirements |
+| Separate `.github/workflows/devtools.yml` | `gui_editor` CI, tests, and requirements stay unchanged; runs only when the tool or its inputs change | A second workflow that repeats the shared steps |
+
+### DD-012 Decision
+
+Add `.github/workflows/devtools.yml` with one job in the pinned `gui_editor` tool image:
+
+- Check the shared advisory exception list.
+- Run `cargo audit` and `cargo deny` with the shared `gui_editor/deny.toml` on `devtools/Cargo.lock`, before any devtools code compiles.
+- Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, and `cargo test --locked`.
+- On a pull request, run `devtools/check_version.sh <base ref>`, which applies the version rule of WFST-AR-00110 and exits 0, 1, or 2 as WFST-AR-00112 states.
+
+### DD-012 Rationale
+
+A separate workflow meets WFST-AR-00109 without touching a structure that other tests and requirements fix, and the shared image and policy files keep the gates identical.
+
+### DD-012 Consequences
+
+- The workflow runs on pushes and pull requests that change `devtools/**`, the tool image files, the shared policy files, or the workflow itself.
+- A weekly schedule runs the workflow too, so a new advisory is reported without a devtools change, WFST-AR-00113.
+- The version step checks out the full history, so the base branch is available, and passes the base branch through the environment, never into script text, WFST-AR-00114.
+- The package version is 0.2.0 on 2026-12-02.
+- `devtools/tests/build_workflow.rs` guards the conventions of `devtools.yml`: pinned actions, read-only permissions, no persisted credentials, the 60 minute timeout, and no expression in a run step, WFST-AR-00115.
+- Actions are pinned by SHA, permissions are read-only, the checkout persists no credentials, and the job stops after 60 minutes.
+- `devtools/Cargo.toml` declares `license = "Apache-2.0"`, so the cargo-deny license check passes, WFST-AR-00104.

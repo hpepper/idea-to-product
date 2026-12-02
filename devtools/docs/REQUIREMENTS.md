@@ -64,10 +64,10 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 | Objective | Requirements |
 | --- | --- |
 | O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193 |
-| O2 Scenarios proven by automated tests | WFST-AR-00081 |
+| O2 Scenarios proven by automated tests | WFST-AR-00081, WFST-AR-00102 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-AR-00095, WFST-AR-00096, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00061, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194 |
 | O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00083, WFST-AR-00093, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
-| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-FR-00002 to WFST-FR-00007 |
+| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-FR-00002 to WFST-FR-00007 |
 
 ## Architecture and interface overview
 
@@ -409,6 +409,23 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
 | WFST-AR-00081 | Each scenario in the scenario table of the state machine draft that uses a tool command shall have an automated test of those tool commands that passes. | O2; replaces WFST-AR-00020 | Critical | Test run |
+| WFST-AR-00099 | Continuous integration shall run the build checks of the tool on every push and pull request that changes the tool, the tool image, the shared dependency policy, or the build workflow of the tool. | O5 | Critical | Inspection, test run |
+| WFST-AR-00100 | The build checks of the tool shall run in the pinned tool image of the repository. | O5 | Critical | Inspection |
+| WFST-AR-00101 | The build checks shall check the shared advisory exception list, and the advisories and licenses of the locked dependencies of the tool, before any code of the tool compiles. | O5 | Critical | Inspection, test run |
+| WFST-AR-00102 | The build checks shall fail on a formatting difference, a lint warning in any target, or a failing test of the tool. | O2 | Critical | Test run |
+| WFST-AR-00103 | The build checks shall build and test the tool with the locked dependency versions. | O5 | Critical | Inspection |
+| WFST-AR-00104 | The crate of the tool shall declare the license of the repository, Apache-2.0. | O5 | Critical | Inspection |
+| WFST-AR-00105 | The build workflow of the tool shall pin each third-party action to a commit hash. | O5 | Critical | Inspection |
+| WFST-AR-00106 | The build workflow of the tool shall grant read-only repository permissions. | O5 | Critical | Inspection |
+| WFST-AR-00107 | The build workflow of the tool shall keep no repository credentials after the checkout. | O5 | Critical | Inspection |
+| WFST-AR-00108 | The build workflow of the tool shall stop a run after 60 minutes. | O5 | Value adding | Inspection |
+| WFST-AR-00109 | The build workflow of the tool shall leave the continuous integration of `gui_editor` and its requirements GEDT-AR-00025 and GEDT-AR-00030 unchanged. | O5 | Value adding | Inspection |
+| WFST-AR-00110 | When a branch changes the program code of the tool, its crate manifest, or its dependency lock file, the branch shall set the package version, written MAJOR.MINOR.PATCH, higher than the version on the base branch, as GEDT-AR-00036 requires for `gui_editor`. | O5 | Value adding | Test run |
+| WFST-AR-00111 | Continuous integration shall check WFST-AR-00110 on every pull request against the base branch of the pull request. | O5 | Value adding | Inspection, test run |
+| WFST-AR-00112 | The version check of WFST-AR-00111 shall exit with status 0 when WFST-AR-00110 holds, 1 when WFST-AR-00110 is broken, and 2 on a usage or input error, a base ref that starts with `-` included. | O5 | Value adding | Test |
+| WFST-AR-00113 | Continuous integration shall run the build checks of the tool once a week, so that a new advisory against a locked dependency is reported without a change to the tool. | O5 | Critical | Inspection |
+| WFST-AR-00114 | The build workflow of the tool shall use no workflow expression inside the script of a run step. | O5 | Critical | Inspection, test |
+| WFST-AR-00115 | An automated test of the tool shall fail when the build workflow breaks WFST-AR-00105, WFST-AR-00106, WFST-AR-00107, WFST-AR-00108, or WFST-AR-00114. | O5 | Critical | Test |
 
 The repository-wide requirements GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053 apply to the tool.
 
