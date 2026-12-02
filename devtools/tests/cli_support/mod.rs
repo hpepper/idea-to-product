@@ -62,8 +62,21 @@ impl App {
     }
 
     /// Runs a command with `--app` appended.
+    /// A state-changing command without `--by` gets `--by planner`,
+    /// so tests that do not test the caller stay short.
+    /// The command words decide, not `--request`,
+    /// so a read-only command never gets `--by`.
     pub fn run(&self, args: &[&str]) -> Outcome {
         let mut all: Vec<OsString> = args.iter().map(OsString::from).collect();
+        let words: Vec<&str> = args
+            .iter()
+            .copied()
+            .take_while(|arg| !arg.starts_with("--"))
+            .collect();
+        if CHANGE_COMMANDS.contains(&words.join(" ").as_str()) && !args.contains(&"--by") {
+            all.push("--by".into());
+            all.push("planner".into());
+        }
         all.push("--app".into());
         all.push(self.path().into_os_string());
         run(&all, TODAY)
@@ -142,7 +155,7 @@ pub fn tree(dir: &Path) -> Vec<String> {
     out
 }
 
-/// The reason phrase of each status code of WFST-AR-00051.
+/// The reason phrase of each status code of WFST-AR-00117.
 pub fn reason_phrase(status: u16) -> &'static str {
     match status {
         202 => "Accepted",
@@ -158,7 +171,7 @@ pub fn reason_phrase(status: u16) -> &'static str {
 
 /// Checks a refusal: exit status 4, nothing on standard output,
 /// and a first line of standard error with the status code, its phrase, and a reason,
-/// WFST-AR-00004, WFST-AR-00008, WFST-AR-00050, and WFST-AR-00051.
+/// WFST-AR-00004, WFST-AR-00008, WFST-AR-00050, and WFST-AR-00117.
 pub fn assert_refusal(outcome: &Outcome, status: u16, context: impl std::fmt::Debug) {
     let expected_exit = if status >= 500 { 5 } else { 4 };
     let prefix = format!("{status} {}: ", reason_phrase(status));
@@ -246,3 +259,23 @@ impl App {
         self.ok(&all)
     }
 }
+
+/// The state-changing commands of WFST-AR-00093.
+pub const CHANGE_COMMANDS: [&str; 16] = [
+    "story add",
+    "story defer",
+    "story retire",
+    "story bring-back",
+    "story reopen",
+    "task add",
+    "task update",
+    "task state",
+    "acceptance record",
+    "question add",
+    "answer record",
+    "req status",
+    "finding record",
+    "finding close",
+    "finding reopen",
+    "import",
+];

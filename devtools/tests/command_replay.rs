@@ -28,6 +28,7 @@ const STORY_ADD: [&str; 7] = [
 fn story_add(request: &str) -> Vec<&str> {
     let mut args = STORY_ADD.to_vec();
     args.push(request);
+    args.extend(["--by", "planner"]);
     args
 }
 
@@ -98,6 +99,8 @@ fn wfst_fr_00003_replay_with_gate_lines_replays_them() {
         "passed",
         "--request",
         "Request-1",
+        "--by",
+        "planner",
     ];
     let first = app.ok(&args);
     assert_eq!(
@@ -124,6 +127,8 @@ fn wfst_fr_00004_different_command_with_same_request_id_is_a_conflict() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "story",
@@ -134,6 +139,8 @@ fn wfst_fr_00004_different_command_with_same_request_id_is_a_conflict() {
             "Inc-2",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "story",
@@ -142,6 +149,8 @@ fn wfst_fr_00004_different_command_with_same_request_id_is_a_conflict() {
             "Story-2",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ][..],
         // The setup request IDs are taken too.
         &["story", "retire", "--id", "Story-2", "--request", "Setup-1"][..],
@@ -166,6 +175,8 @@ fn wfst_fr_00004_flags_in_another_order_are_a_conflict() {
             "Story-2",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
         409,
     );
@@ -183,6 +194,8 @@ fn wfst_fr_00004_flags_in_another_order_are_a_conflict() {
         "Story-2",
         "--request",
         "Request-2",
+        "--by",
+        "planner",
     ]);
     app.refused(
         &[
@@ -198,6 +211,8 @@ fn wfst_fr_00004_flags_in_another_order_are_a_conflict() {
             "Story-1",
             "--request",
             "Request-2",
+            "--by",
+            "planner",
         ],
         409,
     );
@@ -254,6 +269,8 @@ fn wfst_fr_00004_value_equal_to_app_flag_cannot_alias_another_command() {
         "--app",
         "--request",
         "Request-1",
+        "--by",
+        "planner",
         "--app",
         &app_arg,
     ]);
@@ -285,6 +302,8 @@ fn wfst_ar_00049_normalized_command_keeps_the_request_flag() {
         "add",
         "--request",
         "Request-1",
+        "--by",
+        "planner",
         "--id",
         "Story-2",
         "--increment",
@@ -299,6 +318,8 @@ fn wfst_ar_00049_normalized_command_keeps_the_request_flag() {
             "add",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
             "--id",
             "Story-2",
             "--increment",
@@ -316,6 +337,8 @@ fn wfst_ar_00049_normalized_command_keeps_the_request_flag() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
         409,
     );
@@ -337,6 +360,8 @@ fn wfst_fr_00005_refused_command_stores_no_request_id() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
         409,
     );
@@ -350,6 +375,8 @@ fn wfst_fr_00005_refused_command_stores_no_request_id() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
         400,
     );
@@ -452,6 +479,8 @@ fn wfst_ar_00049_hostile_text_in_logged_command_round_trips() {
         answer.as_str(),
         "--request",
         "Request-1",
+        "--by",
+        "planner",
     ];
     let first = app.ok(&args);
     let plan = app.plan();
@@ -484,6 +513,8 @@ fn wfst_ar_00067_request_id_twice_in_state_file_refuses_every_command() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         let outcome = app.refused(args, 422);

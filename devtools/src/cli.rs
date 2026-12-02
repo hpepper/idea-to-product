@@ -34,7 +34,7 @@ pub const EXIT_SAVED_WITH_WARNING: u8 = 2;
 pub const EXIT_REFUSED: u8 = 4;
 pub const EXIT_SYSTEM_ERROR: u8 = 5;
 
-pub const USAGE: &str = "usage: planstatemachine <command> [<subcommand>] --app <application directory> [--request <request ID>] [flags]";
+pub const USAGE: &str = "usage: planstatemachine <command> [<subcommand>] --app <application directory> [--request <request ID> --by <caller>] [flags]";
 
 /// The result of one invocation.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -306,10 +306,16 @@ const SWITCHES: [&str; 5] = [
 
 const APP: (&str, Arity) = ("app", Arity::One);
 const REQUEST: (&str, Arity) = ("request", Arity::One);
+const BY: (&str, Arity) = ("by", Arity::One);
+
+/// The callers that may change the state, DD-011.
+/// The developer, tester, and reviewer only read it.
+const CALLERS: [&str; 3] = ["orchestrator", "planner", "architect"];
 
 /// Every command, in the order `help` lists them.
-const COMMANDS: [&[&str]; 24] = [
+const COMMANDS: [&[&str]; 25] = [
     &["next"],
+    &["revision"],
     &["report"],
     &["task", "show"],
     &["story", "show"],
@@ -342,6 +348,7 @@ fn placeholder(name: &str) -> String {
         "app" => "<application directory>".to_owned(),
         "file" => "<path>".to_owned(),
         "request" => "<request ID>".to_owned(),
+        "by" => CALLERS.join("|"),
         "to" => names(&TaskState::ALL.map(TaskState::name)),
         "kind" => names(&TaskKind::ALL.map(TaskKind::name)),
         "status" => names(&RequirementStatus::ALL.map(RequirementStatus::name)),
@@ -439,7 +446,9 @@ fn done(stdout: String) -> Outcome {
 fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
     use Arity::{Many, One, Optional, Switch};
     let (changes, flags): (bool, &[(&'static str, Arity)]) = match words {
-        ["next"] | ["report"] | ["question", "list"] | ["finding", "list"] => (false, &[]),
+        ["next"] | ["revision"] | ["report"] | ["question", "list"] | ["finding", "list"] => {
+            (false, &[])
+        }
         ["finding", "find"] => (false, &[("location", One), ("text", One)]),
         ["finding", "record"] => (
             true,
@@ -532,6 +541,7 @@ fn command_flags(words: &[&str]) -> Option<(bool, Vec<(&'static str, Arity)>)> {
     let mut all = vec![APP];
     if changes {
         all.push(REQUEST);
+        all.push(BY);
     }
     all.extend_from_slice(flags);
     Some((changes, all))
@@ -1099,6 +1109,7 @@ fn read_only(words: &[&str], parsed: &Parsed, app: &Path) -> Result<String, Fail
     let plan = Workspace::for_reading(app)?.load()?;
     match words {
         ["next"] => Ok(finish(next_work_lines(&plan.next_work()))),
+        ["revision"] => Ok(finish(vec![item("Revision", plan.revision())])),
         ["report"] => Ok(report::write(&plan)),
         ["task", "show"] => task_show(&plan, parsed),
         ["story", "show"] => story_show(&plan, parsed),
@@ -1116,7 +1127,9 @@ fn read_only(words: &[&str], parsed: &Parsed, app: &Path) -> Result<String, Fail
     }
 }
 
-fn change(words: &[&str], parsed: &Parsed, app: &Path, today: &str) -> Result<Outcome, Failure> {
+/// The request ID and the logged command of a change, checked without any file,
+/// so that both count as argument shape, WFST-AR-00118.
+fn change_request(parsed: &Parsed) -> Result<(RequestId, Vec<String>), Failure> {
     let request: RequestId = parsed.one("request")?;
     let command = logged_command(parsed);
     // A command never saves a state file that its own reader would refuse,
@@ -1129,6 +1142,16 @@ fn change(words: &[&str], parsed: &Parsed, app: &Path, today: &str) -> Result<Ou
             "an argument cannot be logged: {problem}"
         )));
     }
+    Ok((request, command))
+}
+
+fn change(
+    words: &[&str],
+    parsed: &Parsed,
+    (request, command): (RequestId, Vec<String>),
+    app: &Path,
+    today: &str,
+) -> Result<Outcome, Failure> {
     let workspace = Workspace::for_change(app)?;
     let mut plan = workspace.load()?;
     if let Some(earlier) = plan.request(&request) {
@@ -1250,8 +1273,31 @@ fn run_checked(args: &[OsString], today: &str) -> Result<Outcome, Failure> {
             ));
         }
     };
-    if changes {
-        change(&words, &parsed, &app, today)
+    // Every argument shape error is a 400 before the caller check,
+    // and the caller check comes before any file, value, or item, WFST-AR-00118.
+    // The caller check makes an accidental change from a read-only agent fail;
+    // the guard hooks and the agent prompts are the main control, DD-011.
+    let caller = parsed.raw("by").unwrap_or_default();
+    let request = if changes {
+        if caller.trim().is_empty() {
+            return Err(bad_request("flag --by needs a caller"));
+        }
+        Some(change_request(&parsed)?)
+    } else {
+        None
+    };
+    if changes && !CALLERS.contains(&caller) {
+        return Err(Failure::new(
+            403,
+            format!(
+                "caller '{}' may not change the state; --by must be one of {}",
+                shown(caller),
+                CALLERS.join(", ")
+            ),
+        ));
+    }
+    if let Some(request) = request {
+        change(&words, &parsed, request, &app, today)
     } else {
         Ok(Outcome {
             stdout: read_only(&words, &parsed, &app)?,

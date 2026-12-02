@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::process::Command;
 
-use cli_support::{App, TODAY, assert_refusal};
+use cli_support::{App, CHANGE_COMMANDS, TODAY, assert_refusal};
 use devtools::cli::{Outcome, run};
 
 fn run_words(args: &[&str]) -> Outcome {
@@ -27,9 +27,11 @@ fn accepted(args: &[&str]) -> String {
     outcome.stdout
 }
 
-/// The 24 commands of WFST-AR-00083 and WFST-AR-00093.
-const READ_COMMANDS: [&str; 8] = [
+/// The 9 read-only commands of WFST-AR-00116;
+/// with the 16 change commands of WFST-AR-00093, 25 commands.
+const READ_COMMANDS: [&str; 9] = [
     "next",
+    "revision",
     "report",
     "task show",
     "story show",
@@ -37,24 +39,6 @@ const READ_COMMANDS: [&str; 8] = [
     "question list",
     "finding find",
     "finding list",
-];
-const CHANGE_COMMANDS: [&str; 16] = [
-    "story add",
-    "story defer",
-    "story retire",
-    "story bring-back",
-    "story reopen",
-    "task add",
-    "task update",
-    "task state",
-    "acceptance record",
-    "question add",
-    "answer record",
-    "req status",
-    "finding record",
-    "finding close",
-    "finding reopen",
-    "import",
 ];
 
 /// The command lines of the help text: words, then flag usages.
@@ -249,7 +233,7 @@ fn wfst_ar_00074_every_other_command_needs_the_application_directory() {
     for command in READ_COMMANDS.iter().chain(&CHANGE_COMMANDS) {
         let mut args: Vec<&str> = command.split(' ').collect();
         if CHANGE_COMMANDS.contains(command) {
-            args.extend(["--request", "Request-1"]);
+            args.extend(["--request", "Request-1", "--by", "planner"]);
         }
         let outcome = run_words(&args);
         assert_refusal(&outcome, 400, &args);
@@ -318,8 +302,8 @@ fn unknown_to_parser(outcome: &Outcome) -> bool {
 fn wfst_ar_00080_every_help_line_is_accepted_by_the_parser() {
     let app = App::new("help_lines_accepted");
     let lines = help_lines();
-    // 24 commands, plus `help` and `version`.
-    assert_eq!(lines.len(), 26, "{lines:#?}");
+    // 25 commands of WFST-AR-00116 and WFST-AR-00093, plus `help` and `version`.
+    assert_eq!(lines.len(), 27, "{lines:#?}");
     for (index, line) in lines.iter().enumerate() {
         let words = words_of(line);
         if words.starts_with("help") || words == "version" {

@@ -47,6 +47,8 @@ fn wfst_ar_00006_accepted_command_exits_0_with_standard_output_only() {
             "Inc-1",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
     ));
     assert_eq!(output.status.code(), Some(0));
@@ -71,6 +73,8 @@ fn wfst_ar_00008_wfst_ar_00050_refused_command_exits_4_with_status_line_on_stder
             "Story-9",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
     ));
     assert_eq!(output.status.code(), Some(4));
@@ -138,6 +142,8 @@ fn wfst_fr_00131_binary_stamps_answers_with_utc_date() {
             "--approves-plan",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
         ],
     ));
     let after = system_date_utc();
@@ -167,6 +173,8 @@ fn wfst_fr_00131_binary_stamps_answers_with_utc_date() {
                 "Yes.",
                 "--request",
                 "Request-1",
+                "--by",
+                "planner",
             ],
         ))
         .env("TZ", "Pacific/Kiritimati")

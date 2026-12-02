@@ -27,6 +27,7 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 - Application: A sub-application of the repository with its own `docs` directory.
 - Approval marker: A flag that the caller sends with a product owner answer to record that the answer approves the plan.
 - Bring back: Move a story from the deferred list into an increment of the plan.
+- Caller: The agent that sends a state-changing command, named by the `--by` flag; part of the normalized command.
 - Counted task: A task that covers a requirement, is not retired, and belongs to a story that is not retired; only counted tasks count toward requirement coverage.
 - Gate line: An output line, `Story done` or `Increment done`, that the orchestrator turns into a product owner gate.
 - Increment: A label that stories and tasks name; the tool stores no increment item, so an increment exists while a story names it.
@@ -34,6 +35,7 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 - Next-step signal: One of the signals the planner emits in the agent workflow, for example `Hand off to developer`.
 - Normalized command: The command words of a command, then each of its flags in the order given with its value, without the `--app` flag and its value; the `--request` flag and its value stay in.
 - Plan order: The order of increments, stories, and tasks that WFST-FR-00114 to WFST-FR-00116 define.
+- Plan revision: The number of applied requests in the request log; each accepted state change raises the plan revision by one.
 - Question ID: The identifier of a pending question, which the answer that settles the question names.
 - Refused command: A command the tool does not apply, because the state machine does not allow it or its input is invalid.
 - Request ID: An identifier that the caller sends with a state-changing command, so that a repeated command is recognized.
@@ -66,8 +68,8 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 | O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193 |
 | O2 Scenarios proven by automated tests | WFST-AR-00081, WFST-AR-00102 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-AR-00095, WFST-AR-00096, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00061, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194 |
-| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00083, WFST-AR-00093, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
-| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-FR-00002 to WFST-FR-00007 |
+| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050, WFST-AR-00052 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00093, WFST-AR-00116 to WFST-AR-00118, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
+| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00195 to WFST-FR-00198 |
 
 ## Architecture and interface overview
 
@@ -115,7 +117,6 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00008 | The tool shall exit with status 4 after a refused command. | O4; replaces WFST-AR-00003 | Critical | Test |
 | WFST-AR-00009 | The tool shall exit with status 5 after a system error that stops a command before the tool saves the state file. | O4; replaces WFST-AR-00003 | Critical | Test |
 | WFST-AR-00050 | When the tool exits with status 4 or 5, the first line of standard error shall hold an HTTP status code, its reason phrase, a colon, and the reason, for example `409 Conflict: ...`. | O4 | Critical | Test |
-| WFST-AR-00051 | The tool shall choose the status code of WFST-AR-00050 by the kind of refusal: 400 Bad Request for invalid arguments, 403 Forbidden for a symbolic link, a file that is not a regular file, or a `docs` directory replaced during the command, 404 Not Found for a named item or path that does not exist, 409 Conflict for a rule of the state machine or a request ID clash, 422 Unprocessable Content for a broken state file, and 500 Internal Server Error for a system error. | O4 | Critical | Test |
 | WFST-AR-00052 | When the tool exits with status 2, the first line of standard error shall start with `202 Accepted:` and name the write that failed. | O4 | Critical | Test |
 | WFST-AR-00053 | When the tool exits with status 2, the tool shall write the same standard output as after the same command with all writes successful. | O4 | Critical | Test |
 | WFST-AR-00054 | The tool shall take every value of a command as the value of a named flag, and take each item of a list from a separate occurrence of the flag of that list. | O4 | Critical | Test |
@@ -135,8 +136,10 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00078 | The tool shall refuse the `help` command followed by words that name no command, with the status `404 Not Found`. | O4 | Value adding | Test |
 | WFST-AR-00079 | The tool shall refuse a flag on the `version` command and on the `help` command, with the status `400 Bad Request`. | O4 | Value adding | Test |
 | WFST-AR-00080 | The help text shall list exactly the commands and flags that the tool accepts. | O4 | Value adding | Test |
-| WFST-AR-00083 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`. | O4; replaces WFST-AR-00059 | Critical | Test |
 | WFST-AR-00093 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, `finding reopen`, and `import`. | O4; replaces WFST-AR-00084 | Critical | Test |
+| WFST-AR-00116 | The tool shall offer the commands that do not change the state: `next`, `report`, `revision`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`. | O4; replaces WFST-AR-00083 | Critical | Test |
+| WFST-AR-00117 | The tool shall choose the status code of WFST-AR-00050 by the kind of refusal: 400 Bad Request for invalid arguments, 403 Forbidden for a symbolic link, a file that is not a regular file, a `docs` directory replaced during the command, or a caller that may not change the state, 404 Not Found for a named item or path that does not exist, 409 Conflict for a rule of the state machine or a request ID clash, 422 Unprocessable Content for a broken state file, and 500 Internal Server Error for a system error. | O4; replaces WFST-AR-00051 | Critical | Test |
+| WFST-AR-00118 | When a command breaks more than one rule, the tool shall refuse it for the first broken rule in this order: the argument shape with `400 Bad Request`, which covers argument parsing, an unknown command, a request ID on a command that does not change the state or none on a command that does, an unknown, repeated, or missing flag, a flag without a value, an empty application directory value, an empty or blank caller, a malformed request ID, and an argument that the request log cannot hold; then the caller with `403 Forbidden`; then the application path and its files with `403 Forbidden` or `404 Not Found`; then the state file with `422 Unprocessable Content`; then the request log with `409 Conflict` for a request ID clash; then the values with `400 Bad Request`; then the named items and the rules of the state machine with `404 Not Found` or `409 Conflict`, in the order each command checks them. | O4 | Critical | Test |
 
 ### Persistence
 
@@ -191,6 +194,10 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-FR-00005 | When the tool refuses a command, the tool shall store nothing of its request ID. | O5 | Critical | Test |
 | WFST-FR-00006 | The tool shall refuse a request ID that WFST-AR-00033 refuses for an identifier. | O5 | Critical | Test |
 | WFST-FR-00007 | When the tool answers a repeated request under WFST-FR-00003, the tool shall regenerate the status report. | O5 | Value adding | Test |
+| WFST-FR-00195 | The tool shall derive the plan revision as the number of request records in the request log. | O5 | Critical | Test |
+| WFST-FR-00196 | The `revision` command shall write `Revision: ` followed by the plan revision. | O5 | Critical | Test |
+| WFST-FR-00197 | The tool shall refuse a state-changing command that names no caller, or whose caller value is empty or holds only whitespace, with the status `400 Bad Request`. | O5 | Critical | Test |
+| WFST-FR-00198 | The tool shall refuse a state-changing command whose caller is not `orchestrator`, `planner`, or `architect`, with the status `403 Forbidden`. | O5 | Critical | Test |
 
 ### Command output
 
@@ -442,10 +449,12 @@ Superseded IDs are never reused.
 | WFST-AR-00030 | The tool shall read and write files only inside the application directory given in the command. | WFST-AR-00089, WFST-AR-00090 | 2026-12-01 | Migration work item, product owner decision 1 of 2026-12-01: `import` reads a file the caller names |
 | WFST-AR-00035 | When a refusal message repeats a refused value, the tool shall escape the value. | WFST-AR-00098 | 2026-12-01 | Migration test pass, Defect-13: only control and invisible characters are escaped, so a path shows as typed |
 | WFST-AR-00036 | When a refusal message repeats a refused value, the tool shall show at most the first 64 characters of the value. | WFST-AR-00071, WFST-AR-00072 | 2026-11-30 | Command line review under Change-request-3: a cut path is hard to act on, and a Linux path is at most 4096 bytes |
+| WFST-AR-00051 | The tool shall choose the status code of WFST-AR-00050 by the kind of refusal: 400 Bad Request for invalid arguments, 403 Forbidden for a symbolic link, a file that is not a regular file, or a `docs` directory replaced during the command, 404 Not Found for a named item or path that does not exist, 409 Conflict for a rule of the state machine or a request ID clash, 422 Unprocessable Content for a broken state file, and 500 Internal Server Error for a system error. | WFST-AR-00117 | 2026-12-02 | Product owner decision 2 of 2026-12-02: 403 for a caller that may not change the state |
 | WFST-AR-00059 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, and `question list`. | WFST-AR-00083 | 2026-12-01 | Security findings work item: `finding find` and `finding list` |
 | WFST-AR-00060 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | WFST-AR-00082 | 2026-11-30 | Product owner decision of 2026-11-30: `task update` for re-plans |
 | WFST-AR-00082 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, and `req status`. | WFST-AR-00084 | 2026-12-01 | Security findings work item: `finding record`, `finding close`, and `finding reopen` |
 | WFST-AR-00072 | When a refusal message repeats the path of the application directory, the `docs` directory, or a file of the application, the tool shall show the full path, so that the caller can act on it. | WFST-AR-00094 | 2026-12-01 | Product owner decision of 2026-12-01: the import file path is shown in full too |
+| WFST-AR-00083 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`. | WFST-AR-00116 | 2026-12-02 | Product owner decision 1 of 2026-12-02: `revision` |
 | WFST-AR-00084 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, and `finding reopen`. | WFST-AR-00093 | 2026-12-01 | Migration work item: `import` |
 | WFST-FR-00001 | When a state-changing command arrives with a request ID that the tool already applied, the tool shall leave the state unchanged and return the result of the first run. | WFST-FR-00003, WFST-FR-00004 | 2026-11-30 | Product owner decision 6 of 2026-11-30: replay only for the same normalized command |
 | WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | WFST-FR-00009 | 2026-11-29 | Product owner decision 3 of 2026-11-29: add covered requirements |

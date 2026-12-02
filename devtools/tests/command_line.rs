@@ -3,7 +3,8 @@
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
 //! WFST-AR-00004 to WFST-AR-00009,
 //! WFST-AR-00050 to WFST-AR-00065,
-//! WFST-AR-00068, WFST-AR-00069, WFST-FR-00002, WFST-FR-00086,
+//! WFST-AR-00068, WFST-AR-00069, WFST-AR-00116, WFST-AR-00117,
+//! WFST-FR-00002, WFST-FR-00086,
 //! WFST-FR-00130 to WFST-FR-00142,
 //! and the command-level parts of WFST-AR-00013, WFST-AR-00014, and WFST-AR-00018.
 //! The request log is tested in `tests/command_replay.rs`,
@@ -107,6 +108,8 @@ const STATUS_CASES: &[Case] = &[
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -136,6 +139,8 @@ const STATUS_CASES: &[Case] = &[
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -171,6 +176,8 @@ const STATUS_CASES: &[Case] = &[
             "Story-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -186,6 +193,8 @@ const STATUS_CASES: &[Case] = &[
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -206,6 +215,8 @@ const STATUS_CASES: &[Case] = &[
             "--approves-plan",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -225,6 +236,8 @@ const STATUS_CASES: &[Case] = &[
             "yes",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -246,6 +259,8 @@ const STATUS_CASES: &[Case] = &[
             "maybe",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -261,6 +276,8 @@ const STATUS_CASES: &[Case] = &[
             "maybe",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 400,
     },
@@ -299,6 +316,8 @@ const STATUS_CASES: &[Case] = &[
             "Req-9",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -316,6 +335,8 @@ const STATUS_CASES: &[Case] = &[
             "Story-9",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -339,6 +360,8 @@ const STATUS_CASES: &[Case] = &[
             "Task-9",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -360,6 +383,8 @@ const STATUS_CASES: &[Case] = &[
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -381,6 +406,8 @@ const STATUS_CASES: &[Case] = &[
             "Q-9",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -398,6 +425,8 @@ const STATUS_CASES: &[Case] = &[
             "Req-9",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 404,
     },
@@ -426,6 +455,8 @@ const STATUS_CASES: &[Case] = &[
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -447,6 +478,8 @@ const STATUS_CASES: &[Case] = &[
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -470,6 +503,8 @@ const STATUS_CASES: &[Case] = &[
             "Task-2",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -487,6 +522,8 @@ const STATUS_CASES: &[Case] = &[
             "Req-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -502,6 +539,8 @@ const STATUS_CASES: &[Case] = &[
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -523,6 +562,8 @@ const STATUS_CASES: &[Case] = &[
             "yes",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -544,6 +585,8 @@ const STATUS_CASES: &[Case] = &[
             "Q-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -565,6 +608,8 @@ const STATUS_CASES: &[Case] = &[
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -586,6 +631,8 @@ const STATUS_CASES: &[Case] = &[
             "Inc-2",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -601,6 +648,8 @@ const STATUS_CASES: &[Case] = &[
             "passed",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -624,6 +673,8 @@ const STATUS_CASES: &[Case] = &[
             "Req-2",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -659,6 +710,8 @@ const STATUS_CASES: &[Case] = &[
             "in-progress",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -674,6 +727,8 @@ const STATUS_CASES: &[Case] = &[
             "in-progress",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -705,6 +760,8 @@ const STATUS_CASES: &[Case] = &[
             "superseded",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -722,6 +779,8 @@ const STATUS_CASES: &[Case] = &[
             "Req-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
@@ -739,13 +798,15 @@ const STATUS_CASES: &[Case] = &[
             "Req-3",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         status: 409,
     },
 ];
 
 #[test]
-fn wfst_ar_00051_each_refusal_kind_maps_to_its_status() {
+fn wfst_ar_00117_each_refusal_kind_maps_to_its_status() {
     for (index, case) in STATUS_CASES.iter().enumerate() {
         let app = App::new(&format!("status_{index}"));
         fixture(&app);
@@ -764,9 +825,9 @@ fn wfst_ar_00051_each_refusal_kind_maps_to_its_status() {
 
 /// Regression test for Defect-6:
 /// a task increment that no story names is an item that does not exist,
-/// so the tool answers 404, DD-010 and WFST-AR-00051.
+/// so the tool answers 404, DD-010 and WFST-AR-00117.
 #[test]
-fn wfst_ar_00051_unknown_increment_of_a_new_task_is_not_found() {
+fn wfst_ar_00117_unknown_increment_of_a_new_task_is_not_found() {
     let app = App::new("status_unknown_increment");
     fixture(&app);
     app.refused(
@@ -785,15 +846,17 @@ fn wfst_ar_00051_unknown_increment_of_a_new_task_is_not_found() {
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         404,
     );
 }
 
-// WFST-AR-00051 and WFST-AR-00009: file system refusals.
+// WFST-AR-00117 and WFST-AR-00009: file system refusals.
 
 #[test]
-fn wfst_ar_00051_missing_docs_directory_is_not_found() {
+fn wfst_ar_00117_missing_docs_directory_is_not_found() {
     let app = App::bare("status_no_docs");
     fs::create_dir_all(app.path()).unwrap();
     let outcome = app.run(&["next"]);
@@ -808,6 +871,8 @@ fn wfst_ar_00051_missing_docs_directory_is_not_found() {
         "Inc-1",
         R,
         "Probe-1",
+        "--by",
+        "planner",
     ]);
     assert_refusal(&outcome, 404, "story add");
     // WFST-AR-00043: nothing is created.
@@ -815,7 +880,7 @@ fn wfst_ar_00051_missing_docs_directory_is_not_found() {
 }
 
 #[test]
-fn wfst_ar_00051_symbolic_link_is_forbidden() {
+fn wfst_ar_00117_symbolic_link_is_forbidden() {
     let app = App::new("status_link");
     fixture(&app);
     let outside = app.root.join("outside.md");
@@ -832,7 +897,7 @@ fn wfst_ar_00051_symbolic_link_is_forbidden() {
 }
 
 #[test]
-fn wfst_ar_00051_broken_state_file_is_unprocessable() {
+fn wfst_ar_00117_broken_state_file_is_unprocessable() {
     let app = App::new("status_broken");
     fixture(&app);
     let broken = app.state_text().replace("status=draft", "status=final");
@@ -915,6 +980,8 @@ fn wfst_ar_00068_fifo_state_file_or_report_refuses_every_command_without_blockin
                     "Inc-1",
                     R,
                     "Probe-1",
+                    "--by",
+                    "planner",
                 ],
             ]
             .into_iter()
@@ -1009,6 +1076,8 @@ fn wfst_ar_00054_list_items_come_from_repeated_flags() {
             "Criterion-1,Criterion-2",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         400,
     );
@@ -1074,6 +1143,8 @@ fn wfst_ar_00055_unknown_command_subcommand_or_stray_argument_is_refused() {
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &["story", "add", "--id", "Story-3", "Inc-1", R, "Probe-1"][..],
         &[
@@ -1085,6 +1156,8 @@ fn wfst_ar_00055_unknown_command_subcommand_or_stray_argument_is_refused() {
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
             "extra",
         ][..],
         &["next", "--"][..],
@@ -1115,6 +1188,8 @@ fn wfst_ar_00056_unknown_flag_is_refused() {
             "2026-01-01",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "story",
@@ -1124,6 +1199,8 @@ fn wfst_ar_00056_unknown_flag_is_refused() {
             "Inc-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &["story", "show", "--id", "Story-1", "--verbose", "yes"][..],
         &["next", "--approves-plan"][..],
@@ -1137,6 +1214,8 @@ fn wfst_ar_00056_unknown_flag_is_refused() {
             "--clear-findings",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         app.refused(args, 400);
@@ -1162,6 +1241,8 @@ fn wfst_ar_00057_missing_required_flag_is_refused() {
             "Criterion-1",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &["task", "state", "--id", "Task-1", R, "Probe-1"][..],
         &["answer", "find"][..],
@@ -1178,6 +1259,8 @@ fn wfst_ar_00057_missing_required_flag_is_refused() {
             "yes",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &["req", "status", "--id", "Req-3", R, "Probe-1"][..],
         &["story", "show"][..],
@@ -1228,6 +1311,8 @@ fn wfst_ar_00058_single_value_flag_given_twice_is_refused() {
             "--approves-plan",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "task",
@@ -1240,17 +1325,19 @@ fn wfst_ar_00058_single_value_flag_given_twice_is_refused() {
             "--clear-findings",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         app.refused(args, 400);
     }
 }
 
-// WFST-AR-00061, WFST-AR-00083, WFST-AR-00093, and WFST-FR-00002:
+// WFST-AR-00061, WFST-AR-00116, WFST-AR-00093, and WFST-FR-00002:
 // command sets and request IDs.
 
 #[test]
-fn wfst_ar_00083_wfst_ar_00093_every_command_is_offered() {
+fn wfst_ar_00116_wfst_ar_00093_every_command_is_offered() {
     let app = App::new("every_command");
     approved_plan(&app);
     app.change(&[
@@ -1319,6 +1406,7 @@ fn wfst_ar_00083_wfst_ar_00093_every_command_is_offered() {
     app.change(&["req", "status", "--id", "Req-2", "--status", "draft"]);
     for read in [
         &["next"][..],
+        &["revision"][..],
         &["report"][..],
         &["task", "show", "--id", "Task-1"][..],
         &["story", "show", "--id", "Story-2"][..],
@@ -1773,6 +1861,8 @@ fn wfst_fr_00135_changed_files_and_summaries_must_pair() {
             "src/a.rs",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "task",
@@ -1785,6 +1875,8 @@ fn wfst_fr_00135_changed_files_and_summaries_must_pair() {
             "Adds a",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "task",
@@ -1801,6 +1893,8 @@ fn wfst_fr_00135_changed_files_and_summaries_must_pair() {
             "Adds a",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         app.refused(args, 400);
@@ -1883,6 +1977,8 @@ fn wfst_fr_00136_refused_transition_records_no_task_work() {
             "Finding one",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         409,
     );
@@ -1951,6 +2047,8 @@ fn wfst_fr_00138_same_changed_file_twice_is_refused() {
             "Adds a again",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         400,
     );
@@ -2015,6 +2113,8 @@ fn wfst_fr_00142_findings_with_clear_findings_is_refused() {
             "--clear-findings",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
         &[
             "task",
@@ -2028,6 +2128,8 @@ fn wfst_fr_00142_findings_with_clear_findings_is_refused() {
             "Finding two",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         app.refused(args, 400);
@@ -2073,6 +2175,8 @@ fn wfst_fr_00139_wfst_fr_00140_question_options_and_default() {
             "yes",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         400,
     );
@@ -2154,6 +2258,8 @@ fn wfst_ar_00013_refused_change_leaves_state_and_report_unchanged() {
             "   ",
             R,
             "Probe-1",
+            "--by",
+            "planner",
         ],
         400,
     );
@@ -2212,6 +2318,8 @@ fn wfst_ar_00050_hostile_values_are_refused_on_one_escaped_line() {
                 "Inc-1",
                 R,
                 "Probe-1",
+                "--by",
+                "planner",
             ],
             400,
         );
@@ -2319,6 +2427,8 @@ fn run_with_unreadable_docs_at_sync(app: &App, request: &str) -> Option<devtools
         "Inc-1",
         R,
         request,
+        "--by",
+        "planner",
     ]
     .into_iter()
     .map(OsString::from)
@@ -2353,6 +2463,8 @@ fn wfst_ar_00007_wfst_ar_00052_wfst_ar_00053_failed_sync_exits_2_with_same_outpu
         "Inc-1",
         R,
         "Request-1",
+        "--by",
+        "planner",
     ]);
 
     let app = App::new("exit2");
@@ -2401,6 +2513,8 @@ fn wfst_ar_00073_empty_application_directory_is_refused() {
             "MVP",
             "--request",
             "Request-1",
+            "--by",
+            "planner",
             "--app",
             "",
         ],

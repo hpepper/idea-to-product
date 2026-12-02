@@ -363,3 +363,23 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Defect-14, with an ignored test that fails: the manifest reader of `check_version.sh` misreads valid TOML forms of the package version, a literal string, a comment after the value, or a comment after the `[package]` header; the script fails closed, so the build breaks but no missing bump passes.
 - Change-request-7, for the architect: the workflow rule that a `run` script holds no `${{` expression has no requirement ID; its test is named after DD-012.
 - Observation: the script compares the base branch tip with the working tree, which is right for the merge commit that a pull request build checks out; run on a branch head after the base branch moved on, it counts the base branch changes as changes of the branch.
+
+## Agent Integration Requirements, Tool Part
+
+- Date: 2026-12-02.
+- Every earlier requirement is committed, at f91d720, so changed IDs are superseded.
+- Product owner decisions of 2026-12-02:
+  - 1: request IDs are built from a plan revision; the plan revision is the number of applied requests, WFST-FR-00195; the `revision` command prints it, WFST-FR-00196; WFST-AR-00116 replaces WFST-AR-00083; callers build `<caller>-r<revision>`, DD-003.
+  - 2: every state-changing command names its caller with `--by`; a missing caller is 400, WFST-FR-00197; a caller other than `orchestrator`, `planner`, or `architect` is 403, WFST-FR-00198; WFST-AR-00117 replaces WFST-AR-00051 for the 403 kind; `--by` is part of the normalized command; DD-011.
+  - 3: guard hooks and the agent prompt rewrite come next; not this step.
+- Gaps raised to the product owner:
+  - An agent restarted without its earlier request ID reads a new revision, so a change that was saved before a crash is applied a second time.
+  - `--by` is declared by the caller, not proven, so it stops accidents but not a deliberate misuse; the guard hooks are the real control.
+  - The tool does not check which caller may run which change, for example `architect` running `task add`.
+  - Nothing says whether `--by` on a read-only command is refused.
+    - Closed on 2026-12-02, Finding-7: the unknown-flag rule WFST-AR-00056 refuses it with 400.
+- Change-request-8, from the review of agent integration step 1, on 2026-12-02:
+  - Refusal order in three stages, argument shape, caller, then the rest; WFST-AR-00118; DD-010 consequences corrected, because the earlier order 400, 404, 403, 422, 409 put a 403 caller refusal after the value checks.
+  - Change-request-9, from the tester on 2026-12-02: WFST-AR-00118 stage 3 edited in place to the order the code follows, files, state file, request log, values, then items and rules in each command's order, because an item is found only in the loaded state.
+  - Change-request-10, from the tester on 2026-12-02: a malformed request ID and an argument that the request log cannot hold are argument shape, 400, checked before any file; WFST-AR-00118 edited in place.
+  - An empty or blank `--by` names no caller and is refused with 400, like an empty `--app`; WFST-FR-00197 edited in place; DD-011.

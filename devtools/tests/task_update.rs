@@ -530,7 +530,7 @@ fn wfst_fr_00150_cli_cycle_is_a_conflict() {
 
 /// Regression test for Defect-10:
 /// a dependency of a task on itself is a dependency cycle,
-/// so the tool answers 409, as DD-010 gives for a dependency rule, WFST-AR-00051.
+/// so the tool answers 409, as DD-010 gives for a dependency rule, WFST-AR-00117.
 #[test]
 fn wfst_fr_00150_cli_dependency_on_itself_is_a_conflict() {
     let app = App::new("update_self");

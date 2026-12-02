@@ -60,7 +60,6 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00039 | No symbolic link for the `docs` directory, the state file, or the status report | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00040 | Load and write without change gives a byte-identical file | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00049 | Request IDs stored with command and output | [Persistence](REQUIREMENTS.md#persistence) |
-| WFST-AR-00051 | HTTP-style status code by refusal kind | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00054 | Every value is a named flag | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00071 | Refused value that is not a path cut to 64 characters | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00081 | Every scenario with a tool command has a passing automated test | [Build and quality](REQUIREMENTS.md#build-and-quality) |
@@ -68,6 +67,7 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00090 | Files read only inside the application, other than the import file | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00094 | Paths shown in full in refusal messages, the import file included | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00098 | Only control and invisible characters escaped in refusal messages | [Security](REQUIREMENTS.md#security) |
+| WFST-AR-00117 | HTTP-style status code by refusal kind | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-FR-00003 | Repeated request ID with the same command changes nothing | [Restart safety](REQUIREMENTS.md#restart-safety) |
 | WFST-FR-00021 | Criteria and clauses referred to by stable IDs | [Task state](REQUIREMENTS.md#task-state) |
 
@@ -189,6 +189,7 @@ One writer per file keeps the ownership rule of the state machine draft, and a f
 ### DD-003 Status
 
 Accepted on 2026-11-27 by the product owner, answer to Q3 of the state machine draft.
+Changed on 2026-12-02 by product owner decision 1 of 2026-12-02: the ID is built from the plan revision.
 
 ### DD-003 Context
 
@@ -199,6 +200,8 @@ A repeated state change must change nothing, and must return the output of its f
 
 - WFST-FR-00003
 - WFST-FR-00004
+- WFST-FR-00195
+- WFST-FR-00196
 
 ### DD-003 Options
 
@@ -209,11 +212,12 @@ A repeated state change must change nothing, and must return the output of its f
 
 ### DD-003 Decision
 
-The caller builds each request ID from the agent, the item, the round, and the event, for example `orch-Task-12-round2-verified`.
+The caller builds each request ID as `<caller>-r<revision>`, for example `orchestrator-r7`, from the plan revision that the `revision` command prints just before the change.
 
 ### DD-003 Rationale
 
-The ID follows from the input the caller already holds, so a restart needs no stored ID.
+Every accepted change raises the plan revision by one, and a replay, a refused command, and a read-only command leave it unchanged, so the same revision names the same pending change.
+One revision for the whole plan is enough, because agents change the plan one at a time.
 
 ### DD-003 Consequences
 
@@ -221,6 +225,9 @@ The ID follows from the input the caller already holds, so a restart needs no st
 - The tool refuses a known request ID sent with a different normalized command, so a naming clash cannot hide a change, WFST-FR-00004.
 - The normalized command keeps the order of the arguments, so a restart must rebuild the command with its flags in the same order.
 - The agent prompts state the naming rule.
+- A resend with the ID built before a crash replays the first run; after the change, the revision has moved on, so the next change gets a new ID.
+- A second change sent with the same ID, without reading the revision again, clashes with the first and is refused with 409, WFST-FR-00004.
+- The caller, `--by`, is part of the normalized command, so a replay with another caller is a 409 clash.
 
 ## DD-004: Guarded Orchestrator Bash
 
@@ -482,7 +489,10 @@ The product owner chose exit statuses and status lines that follow the HTTP stat
 ### DD-010 Drivers
 
 - WFST-AR-00006 to WFST-AR-00009
-- WFST-AR-00050 to WFST-AR-00053
+- WFST-AR-00050
+- WFST-AR-00052
+- WFST-AR-00053
+- WFST-AR-00117
 
 ### DD-010 Options
 
@@ -502,7 +512,7 @@ Map each refusal kind to one status code and one exit status.
 | Item or path not found | Unknown story, task, requirement, or pending question named by the command or by one of its lists; a task increment that no story names, WFST-FR-00117; missing `docs` directory, WFST-AR-00042 | `404 Not Found` | 4 |
 | Rule of the state machine | Task transition, dependency or plan approval guard, ID already used, story or requirement state rule, item key mismatch, request ID clash, WFST-FR-00004 | `409 Conflict` | 4 |
 | Saved, report or sync failed | State file saved; status report write or directory sync failed | `202 Accepted` | 2 |
-| Symbolic link or replaced file | Symbolic link, WFST-AR-00039; file that is not a regular file, WFST-AR-00068; `docs` directory replaced during the command, WFST-AR-00070 | `403 Forbidden` | 4 |
+| Symbolic link, replaced file, or caller not allowed | Caller that may not change the state, WFST-FR-00198; symbolic link, WFST-AR-00039; file that is not a regular file, WFST-AR-00068; `docs` directory replaced during the command, WFST-AR-00070 | `403 Forbidden` | 4 |
 | System error | Read, write, lock, or sync failure before the state file is saved | `500 Internal Server Error` | 5 |
 
 ### DD-010 Rationale
@@ -513,7 +523,12 @@ An agent needs to know whether to fix its arguments, fix the plan, ask the produ
 ### DD-010 Consequences
 
 - Every refusal type in `src/refusal.rs` declares its kind, so the mapping lives in one place.
-- A refusal whose rule fits two kinds takes the first matching row in this order: 400, 404, 403, 422, 409.
+- A command that breaks more than one rule is refused for the first broken rule in three stages, WFST-AR-00118:
+  - Argument shape, 400: argument parsing, unknown command, `--request` present on a read-only command or absent on a change, unknown, repeated, or missing flags, a flag without a value, an empty `--app`, an empty or blank `--by`, a malformed request ID, and an argument that the request log cannot hold, `id::check_logged`.
+    - Every check that needs no file is argument shape.
+  - Caller, 403: a `--by` value other than `orchestrator`, `planner`, or `architect`.
+  - Everything else, in this order: the application path and its files, 403 or 404; the state file, 422; the request log, 409 for a request ID clash; the values, 400; the named items and the rules of the state machine, 404 or 409, in the order each command checks them.
+  - Values come after the state file, because `change` in `src/cli.rs` loads the state before `apply` parses each value, and an item exists only in the loaded state; only stages 1 and 2 must come first, so that no file is touched for a bad shape or a disallowed caller.
 - The reason text after the status line names the rule and the item; every repeated value is escaped, WFST-AR-00098, a value that is not a path is cut at 64 characters, WFST-AR-00071, and a path is shown in full, WFST-AR-00094.
 
 ## DD-011: Command Flags
@@ -539,7 +554,7 @@ Every value is a named flag, and a list repeats its flag, WFST-AR-00054.
 
 ### DD-011 Decision
 
-Every command other than `help` and `version` takes `--app`, and every state-changing command takes `--request`.
+Every command other than `help` and `version` takes `--app`, and every state-changing command takes `--request` and `--by`.
 A flag marked with `*` is a list and may repeat.
 
 | Command | Required flags | Optional flags |
@@ -559,6 +574,7 @@ A flag marked with `*` is a list and may repeat.
 | `question list` | None | None |
 | `report` | None | None |
 | `req status` | `--id`, `--status` | `--replaced-by` |
+| `revision` | None | None |
 | `story add` | `--id`, `--increment` | `--depends`* |
 | `story bring-back` | `--id`, `--increment` | None |
 | `story defer` | `--id` | None |
@@ -579,6 +595,11 @@ One flag name per field keeps the command readable in a request log and in an ag
 
 - A missing `--increment` on `story bring-back` is refused under WFST-FR-00086 as a missing required flag.
 - `--approves-plan` and the `--clear-` switches take no value.
+- `--by` names the caller of a state-changing command: `orchestrator`, `planner`, or `architect`; any other value is `403 Forbidden`, and a missing, empty, or blank `--by` is `400 Bad Request`, like an empty `--app`, WFST-FR-00197 and WFST-FR-00198.
+  - `--by` on a read-only command is an unknown flag, `400 Bad Request`, WFST-AR-00056.
+  - The flag is `--by`, not `--agent`, because `finding record` and `answer record` use `--agent` for the reporting or asking agent.
+  - The developer, tester, and reviewer run only read-only commands, by their prompts; `--by` makes an accidental change from them fail.
+- `revision` writes `Revision: <n>`, the plan revision, WFST-FR-00196.
 - An empty list is given by a `--clear-<list>` switch, because a repeated flag cannot express an empty list: `--clear-findings` on `task state`, and `--clear-depends`, `--clear-done-when`, and `--clear-covers` on `task update`.
   - A switch together with a value of the same list is refused with `400 Bad Request`, WFST-FR-00142 and WFST-FR-00146.
 - `task update` changes only the lists it names; a move back to planned is a separate `task state` command, WFST-FR-00151.

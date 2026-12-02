@@ -605,6 +605,8 @@ fn wfst_ar_00092_fifo_import_file_is_refused_without_blocking() {
             fifo_arg.into_os_string(),
             R.into(),
             "Import-1".into(),
+            "--by".into(),
+            "planner".into(),
             "--app".into(),
             app_path.into_os_string(),
         ];
@@ -812,6 +814,8 @@ fn wfst_ar_00095_state_file_over_the_limit_refuses_every_command() {
             "Inc-1",
             R,
             "Request-1",
+            "--by",
+            "planner",
         ][..],
     ] {
         let outcome = app.refused(args, 422);

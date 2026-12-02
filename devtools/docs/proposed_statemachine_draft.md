@@ -66,7 +66,7 @@ The [charter](01_initial_charter.md) states the objectives, and [REQUIREMENTS.md
 
 ### Input
 
-- One command per invocation: `planstatemachine <command> [<subcommand>] --app <application directory> [--request <request ID>] [flags]`.
+- One command per invocation: `planstatemachine <command> [<subcommand>] --app <application directory> [--request <request ID> --by <caller>] [flags]`.
 - Every value is a named flag; a list repeats its flag, for example `--depends Task-1 --depends Task-2`; [DD-011](DESIGN.md#dd-011-command-flags) lists the flags.
 - A request ID with every state-changing command, so that a repeated command after a restart changes nothing.
 - The state file of the application, in its `docs` directory, which only the tool reads and writes.

@@ -214,6 +214,12 @@ impl Plan {
         self.requests.iter().find(|request| &request.id == id)
     }
 
+    /// The plan revision, WFST-FR-00195: the number of applied requests.
+    /// Each accepted change raises it by one; a replay or a refusal leaves it unchanged.
+    pub fn revision(&self) -> usize {
+        self.requests.len()
+    }
+
     /// Records an applied request.
     /// The caller has checked that the ID is new, WFST-FR-00003 and WFST-FR-00004.
     pub fn record_request(&mut self, request: RequestRecord) {

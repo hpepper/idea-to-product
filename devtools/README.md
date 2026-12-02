@@ -109,18 +109,18 @@ export PATH="$PWD/target/debug:$PATH"
 APP=$(mktemp -d)        # the application directory
 mkdir "$APP"/docs       # the tool needs an existing docs directory
 
-planstatemachine req status --id Req-1 --status approved --request r1 --app "$APP"
-planstatemachine story add --id Story-1 --increment MVP --request r2 --app "$APP"
-planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --covers Req-1 --request r3 --app "$APP"
+planstatemachine req status --id Req-1 --status approved --request architect-r0 --by architect --app "$APP"
+planstatemachine story add --id Story-1 --increment MVP --request planner-r1 --by planner --app "$APP"
+planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --covers Req-1 --request planner-r2 --by planner --app "$APP"
 # Ask product owner: plan approval
-planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request r4 --app "$APP"
+planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request planner-r3 --by planner --app "$APP"
 # Hand off to developer: Task-1
-planstatemachine task state --id Task-1 --to in-progress --request r5 --app "$APP"
-planstatemachine task state --id Task-1 --to verified --request r6 --app "$APP"
+planstatemachine task state --id Task-1 --to in-progress --request planner-r4 --by planner --app "$APP"
+planstatemachine task state --id Task-1 --to verified --request planner-r5 --by planner --app "$APP"
 # Hand off to tester: Task-1
-planstatemachine task state --id Task-1 --to done --request r7 --app "$APP"
+planstatemachine task state --id Task-1 --to done --request planner-r6 --by planner --app "$APP"
 # Story acceptance: Story-1
-planstatemachine acceptance record --story Story-1 --result passed --request r8 --app "$APP"
+planstatemachine acceptance record --story Story-1 --result passed --request planner-r7 --by planner --app "$APP"
 # Story done: Story-1
 # Increment done: MVP
 # Plan complete
@@ -131,6 +131,7 @@ cat "$APP"/docs/PLAN_STATUS.md
 - An increment needs no definition: `MVP`, the first release step, exists as soon as the first story names it, and a task may only name an increment that a story names.
 - Each change prints the next work, which tells the orchestrator what to do next.
 - Running a change again with the same request ID prints the first output again and changes nothing.
+- Callers build each request ID as `<caller>-r<revision>`; `planstatemachine revision --app "$APP"` prints the revision, which every accepted change raises by one.
 - A refused command changes nothing; for example, moving the done task back to `in-progress` prints `409 Conflict: task Task-1 cannot change from done to in-progress` and exits with status 4.
 - `planstatemachine help` lists every command with its flags, and `planstatemachine help task state` shows one command.
 
@@ -138,6 +139,7 @@ cat "$APP"/docs/PLAN_STATUS.md
 
 Every command names the application with `--app`.
 A command that changes the state also needs a request ID with `--request`; repeating the same command with the same request ID changes nothing and prints the first output again.
+A command that changes the state also names its caller with `--by`: `orchestrator`, `planner`, or `architect`; any other caller is refused with `403 Forbidden`.
 Run `planstatemachine version` for the version.
 The full command and flag list is DD-011 in [DESIGN.md](docs/DESIGN.md).
 
@@ -171,7 +173,7 @@ Each task gives its current state directly, for example `state=done` or `state=w
   printf 'task\tid=Task-2\tstory=Story-1\tkind=story\tincrement=MVP\tdepends=Task-1\tstate=waiting\twait=Upstream release\n'
   printf 'answer\tdate=2026-11-20\tagent=planner\titem=plan\tapproves=yes\tquestion=Approve the plan?\ttext=Yes.\n'
 } > plan_import.txt
-planstatemachine import --file plan_import.txt --request r1 --app "$APP"
+planstatemachine import --file plan_import.txt --request planner-r0 --by planner --app "$APP"
 ```
 
 - Fields are separated by tab characters; `printf` writes them as `\t`, because a copy-paste of a literal tab often turns it into spaces, and the import is then refused at line 2.
@@ -183,7 +185,7 @@ planstatemachine import --file plan_import.txt --request r1 --app "$APP"
 
 A refused command writes its message to standard error, after the HTTP-style status.
 To see one, run this after the example in [How to use the tool](#how-to-use-the-tool):
-`planstatemachine task state --id Task-1 --to in-progress --request r9 --app "$APP"`.
+`planstatemachine task state --id Task-1 --to in-progress --request planner-r8 --by planner --app "$APP"`.
 The task is done, so the tool prints `409 Conflict: task Task-1 cannot change from done to in-progress` and exits with status 4.
 
 ## Development troubleshooting
