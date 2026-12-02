@@ -687,7 +687,9 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
 - GEDT-AR-00033
 - WFST-AR-00119 to WFST-AR-00122
 - WFST-AR-00124 to WFST-AR-00126
-- WFST-AR-00128 to WFST-AR-00136
+- WFST-AR-00128 to WFST-AR-00135
+- WFST-AR-00137
+- WFST-AR-00138
 
 ### DD-013 Options
 
@@ -716,6 +718,11 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
     - Architect: `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`, WFST-AR-00124.
     - The per-role lists keep the product owner gates: the planner cannot approve a requirement with `req status` or the plan with `answer record --approves-plan`, Change-request-20.
   - Every `--by` word must be followed by the role name of the hook, which binds `--by` to the real agent for these three agents.
+  - The orchestrator runs as the main session agent, so Claude Code applies its frontmatter hooks to the requests of every subagent it starts, WFST-AR-00137.
+    - With the orchestrator role, the guard checks only a request without `agent_id` in the hook input, because Claude Code sets `agent_id` only for a subagent request, even in a `claude --agent` session.
+    - A request whose `agent_type` is `architect`, `business-analyst`, `developer`, `planner`, `reviewer`, or `tester` passes this check; the planner and the architect still run the guard with their own role from their own frontmatter.
+    - A subagent request with any other or no `agent_type` is blocked, and a hook input without `agent_id` is checked as the orchestrator's, so a missing field fails closed.
+    - Before this rule, the developer and the tester were checked as the orchestrator and could not run their tests, as in the gui_editor run of Task-45.
 - `.claude/hooks/plan_state_write_guard.sh` runs as a PreToolUse hook on Write, Edit, and NotebookEdit for every agent with those tools, and checks `file_path` and `notebook_path`, WFST-AR-00126, WFST-AR-00130, and WFST-AR-00131.
   - The guard resolves each path and the project directory with `realpath -m`, Linux per GEDT-AR-00049, to an absolute path without `.`, `..`, or repeated slashes, following the symbolic links of existing parts, so `devtools/./target`, `devtools//target`, and `devtools/src/../target` resolve before the match.
   - The guard blocks a path outside the project directory, such as `~/.zshenv`, which zsh sources before every Bash command.

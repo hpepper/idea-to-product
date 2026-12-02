@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse guard for the Bash tool of the orchestrator, planner, and architect agents.
 # Requirements: WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124, WFST-AR-00125,
-# WFST-AR-00128, WFST-AR-00129, and WFST-AR-00133 to WFST-AR-00135,
+# WFST-AR-00128, WFST-AR-00129, WFST-AR-00133 to WFST-AR-00135, and WFST-AR-00137,
 # in devtools/docs/REQUIREMENTS.md.
 # Design: DD-013 in devtools/docs/DESIGN.md.
 #
@@ -40,12 +40,36 @@ esac
 if ! command -v jq >/dev/null 2>&1; then
     block "jq is not installed, so the agent Bash guard cannot check the command."
 fi
+# The x after the input keeps the trailing line feeds that command substitution strips.
+hook_input=$(cat && printf x) || block "the agent Bash guard could not read the hook input."
+hook_input="${hook_input%x}"
+
+# In a `claude --agent orchestrator` session, the orchestrator frontmatter hooks also fire
+# for the Bash requests of every subagent the orchestrator starts.
+# Claude Code sets agent_id in the hook input only when the request comes from a subagent,
+# so a request without agent_id is the orchestrator's own.
+# A subagent request is left to the guards of that agent:
+# the planner and the architect run this guard with their own role from their frontmatter,
+# and the developer, tester, reviewer, and business analyst have no Bash guard by design.
+# An unknown subagent type is refused, and a hook input without agent_id is checked
+# as the orchestrator's, so a missing field fails closed.
+if [[ "${role}" == orchestrator ]]; then
+    read_sender='if type == "object" and has("agent_id") then (.agent_type // "") else "main" end'
+    sender=$(printf '%s' "${hook_input}" | jq -r "${read_sender}" 2>/dev/null) ||
+        block "the agent Bash guard could not read the sender from the hook input."
+    case "${sender}" in
+        main) ;;
+        architect | business-analyst | developer | planner | reviewer | tester) exit 0 ;;
+        *) block "the orchestrator guard does not know the subagent '$(printf '%q' "${sender}")'." ;;
+    esac
+fi
+
 # jq refuses a command that is not a string or holds a NUL byte, which bash would drop.
 # The x after the output keeps the trailing line feeds that command substitution strips,
 # and is missing when jq fails.
 read_command='.tool_input.command
     | if type == "string" and (contains("\u0000") | not) then . else error("bad command") end'
-requested_command=$(jq -j "${read_command}" 2>/dev/null && printf x)
+requested_command=$(printf '%s' "${hook_input}" | jq -j "${read_command}" 2>/dev/null && printf x)
 if [[ "${requested_command}" != *x ]]; then
     block "the agent Bash guard could not read a command from the hook input."
 fi

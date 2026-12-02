@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests of the agent guard hooks, DD-013 in devtools/docs/DESIGN.md.
-# Requirement: WFST-AR-00136,
+# Requirement: WFST-AR-00138,
 # with cases for WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126,
-# and WFST-AR-00128 to WFST-AR-00135.
+# WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137.
 #
 #   .claude/hooks/tests/guards_test.sh
 #
@@ -190,6 +190,37 @@ for role in orchestrator planner architect; do
     blocked "${role}" "${tool} help task state"
     blocked "${role}" "${tool} --help"
 done
+
+# The orchestrator guard checks only the orchestrator's own requests, WFST-AR-00137.
+# In `claude --agent orchestrator` the orchestrator frontmatter hook also fires for subagents,
+# whose hook input holds agent_id and agent_type; the main thread has no agent_id.
+subagent_request() {
+    jq -cn --arg command "$1" --arg type "$2" \
+        '{tool_name: "Bash", tool_input: {command: $command}, agent_id: "agent-1", agent_type: $type}'
+}
+for agent in architect business-analyst developer planner reviewer tester; do
+    check 0 agent_bash_guard.sh orchestrator -- "$(subagent_request "cargo test" "${agent}")"
+done
+# agent_type alone, without agent_id, is the main thread of an --agent session.
+check 2 agent_bash_guard.sh orchestrator -- \
+    "$(jq -cn '{tool_name: "Bash", tool_input: {command: "cargo test"}, agent_type: "orchestrator"}')"
+check 2 agent_bash_guard.sh orchestrator -- \
+    "$(jq -cn '{tool_name: "Bash", tool_input: {command: "cargo test"}, agent_type: "developer"}')"
+for agent in "" orchestrator general-purpose "developer " Developer; do
+    check 2 agent_bash_guard.sh orchestrator -- "$(subagent_request "cargo test" "${agent}")"
+done
+check 2 agent_bash_guard.sh orchestrator -- \
+    "$(jq -cn '{tool_name: "Bash", tool_input: {command: "cargo test"}, agent_id: "agent-1"}')"
+check 2 agent_bash_guard.sh orchestrator -- \
+    "$(jq -cn '{tool_name: "Bash", tool_input: {command: "cargo test"}, agent_id: "agent-1", agent_type: 7}')"
+# The planner and architect guards still check their own requests inside a subagent.
+check 2 agent_bash_guard.sh planner -- "$(subagent_request "cargo test" planner)"
+check 2 agent_bash_guard.sh architect -- "$(subagent_request "cargo test" architect)"
+check 0 agent_bash_guard.sh planner -- "$(subagent_request "${tool} next --app gui_editor" planner)"
+check 2 agent_bash_guard.sh planner -- \
+    "$(subagent_request "${tool} task state --id Task-1 --to done --request planner-r1 --by orchestrator --app gui_editor" planner)"
+check 2 agent_bash_guard.sh orchestrator -- "not json"
+check 2 agent_bash_guard.sh orchestrator -- '"agent_id"'
 
 # A missing or malformed hook environment fails closed.
 check 2 agent_bash_guard.sh -- "$(bash_request "${tool} next --app gui_editor")"
@@ -961,7 +992,7 @@ if command -v zsh >/dev/null 2>&1; then
     shells+=("zsh -f -o rcquotes -o magicequalsubst -o equals -o extendedglob -o kshglob -c")
 elif [[ -n "${CI:-}" ]]; then
     # CI installs zsh, so a missing zsh there would drop coverage unnoticed,
-    # WFST-AR-00136.
+    # WFST-AR-00138.
     cases=$((cases + 1))
     failures=$((failures + 1))
     echo "FAIL: zsh is not installed in CI, so the zsh part of the shell differential cannot run."
