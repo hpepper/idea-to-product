@@ -8,7 +8,11 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/architect_bash_guard.sh"'
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/agent_bash_guard.sh" architect || exit 2'
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" docs-only || exit 2'
 skills:
   - requirements-writing
   - running-notes

@@ -3,6 +3,12 @@ name: tester
 description: Software tester. Use after the developer has implemented a task, or when requirement coverage must be checked. Derives test cases from user stories with their acceptance criteria, and technical requirements, writes the tests, executes them, and reports coverage and defects. Does not fix production code. Hands verified tasks to the reviewer agent.
 tools: Read, Glob, Grep, Write, Edit, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" || exit 2'
 skills:
   - running-notes
   - readable-ids

@@ -14,6 +14,7 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
   - The state file and the generated status report of each application.
   - Task, story, increment, requirement, decision, question, and finding state.
   - Moving the state of an existing plan into the tool.
+  - The guard hooks that limit the shell commands of the agents that use the tool, and agent edits of the files of the tool.
 - Out of scope:
   - Plan content such as MVP scope, increments, and risks.
   - Reading or writing `USER_STORIES.md`, `REQUIREMENTS.md`, or source code.
@@ -65,11 +66,11 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193 |
+| O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-AR-00119 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00133, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00097, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193 |
 | O2 Scenarios proven by automated tests | WFST-AR-00081, WFST-AR-00102 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-AR-00095, WFST-AR-00096, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00061, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194 |
 | O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004 to WFST-AR-00009, WFST-AR-00050, WFST-AR-00052 to WFST-AR-00058, WFST-AR-00061 to WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00093, WFST-AR-00116 to WFST-AR-00118, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
-| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00195 to WFST-FR-00198 |
+| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-AR-00127, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00195 to WFST-FR-00198 |
 
 ## Architecture and interface overview
 
@@ -410,6 +411,26 @@ Every requirement traces to a charter objective; none traces to a user story, so
 | WFST-AR-00094 | When a refusal message repeats the path of the application directory, the `docs` directory, a file of the application, or the import file, the tool shall show the full path, so that the caller can act on it. | O1; replaces WFST-AR-00072 | Value adding | Test |
 | WFST-AR-00097 | The tool shall refuse, before it saves the state, a command whose normalized command would break a rule that the tool applies to the request log of the state file, so that no command saves a state file that the tool refuses to read. | O1 | Critical | Test |
 | WFST-AR-00098 | When a refusal message repeats a refused value or a path, the tool shall escape each character of the Unicode categories Cc, Cf, Zl, and Zp and each backslash in it, and no other character, so that the value shows as typed and a literal escape sequence in the value cannot pass for an escaped character. | O1; replaces WFST-AR-00035 | Critical | Test |
+
+### Agent integration
+
+| ID | Requirement | Traces to | Priority | Verification |
+| --- | --- | --- | --- | --- |
+| WFST-AR-00119 | A guard shall check every shell command that the orchestrator, the planner, or the architect requests, before the command runs. | O1 | Critical | Test |
+| WFST-AR-00120 | The guard of WFST-AR-00119 shall refuse the command when the guard script is missing, its parser is missing, its input cannot be parsed, the role it guards is unknown, the project directory is unset or not an absolute path, or the command holds a NUL character. | O1 | Critical | Test |
+| WFST-AR-00121 | The guard of WFST-AR-00119 shall allow a shell command only when it is a single command whose first word is the absolute path of the release build of the tool inside the project directory, or the architect command that WFST-AR-00124 allows. | O1 | Critical | Test |
+| WFST-AR-00122 | The guard of WFST-AR-00119 shall allow only words separated by spaces and built from letters, digits, the characters `_`, `.`, `/`, `:`, `,`, `+`, `@`, `%`, and `-`, single-quoted strings that hold no apostrophe, and `\'` outside quotes, and refuse every other character outside single quotes, `=` included, a tab, a line feed outside quotes, an unclosed quote, and a single quote directly after a closing single quote, so that the shell, bash or zsh with any of its options, expands and chains nothing. | O1 | Critical | Test |
+| WFST-AR-00123 | The guard of WFST-AR-00119 shall allow the orchestrator and the planner every command of the tool. | O1 | Critical | Test |
+| WFST-AR-00124 | The guard of WFST-AR-00119 shall allow the architect only the tool commands `help`, `version`, `req status`, and the commands that do not change the state, and the command `git show HEAD:<app>/docs/REQUIREMENTS.md`. | O1 | Critical | Test |
+| WFST-AR-00125 | The guard of WFST-AR-00119 shall refuse a command in which a `--by` word is not followed by the name of the role that requests the command. | O1 | Critical | Test |
+| WFST-AR-00126 | A guard shall refuse every agent edit, through the file write and edit tools, whose resolved file path or resolved notebook path lies outside the resolved project directory, has a component `.claude`, `.git`, `.idea`, or `.vscode` relative to the project directory, lies under `devtools/target`, or names a file called `PLAN_STATE.txt`, `PLAN_STATUS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `.mcp.json`, or `.envrc`, with names compared without regard to case, so that no agent can change the state files, run code outside its guards, or switch off its guards. | O1 | Critical | Test |
+| WFST-AR-00127 | Continuous integration shall run automated tests with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00126 and WFST-AR-00128 to WFST-AR-00133. | O5 | Critical | Test run |
+| WFST-AR-00128 | The guard of WFST-AR-00119 shall refuse a command longer than 16,384 bytes before it splits the command into words. | O1 | Critical | Test |
+| WFST-AR-00129 | The guard of WFST-AR-00119 shall check the command with every trailing line feed that the command holds. | O1 | Critical | Test |
+| WFST-AR-00130 | The write guard of WFST-AR-00126 shall resolve the file path, the notebook path, and the project directory to absolute paths without `.` or `..` components or repeated slashes, following the symbolic links of the parts that exist. | O1 | Critical | Test |
+| WFST-AR-00131 | The write guard of WFST-AR-00126 shall refuse the edit when its parser is missing, its input cannot be parsed, the edit names no path, a path is not a string, is not absolute, or holds a line feed or a NUL character, a path cannot be resolved, the guard argument is given and is not `docs-only`, or the project directory is unset or not an absolute path. | O1 | Critical | Test |
+| WFST-AR-00132 | For the business-analyst, the architect, and the planner, the write guard of WFST-AR-00126 shall also refuse an edit whose resolved path relative to the project directory is not of the form `<app>/docs/<file path>`, where `<app>` is one directory directly under the project directory and `docs` is matched with case, or whose file name does not end in `.md` or `.txt`. | O1 | Critical | Test |
+| WFST-AR-00133 | The guard of WFST-AR-00119 shall refuse a `--app` value or a `--file` value that is empty, is an absolute path, starts with `-`, or has a `..` component. | O1 | Critical | Test |
 
 ### Build and quality
 

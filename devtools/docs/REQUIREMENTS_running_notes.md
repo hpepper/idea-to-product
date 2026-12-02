@@ -378,6 +378,23 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - The tool does not check which caller may run which change, for example `architect` running `task add`.
   - Nothing says whether `--by` on a read-only command is refused.
     - Closed on 2026-12-02, Finding-7: the unknown-flag rule WFST-AR-00056 refuses it with 400.
+- Agent integration step 2, guard hooks, main session design of 2026-12-02: WFST-AR-00119 to WFST-AR-00127 in the new Agent integration section; DD-013.
+  - The guard binds `--by` to the real agent for the orchestrator, the planner, and the architect, which closes the self-declared label gap for these three agents, and limits the architect to read-only commands and `req status`.
+  - Known limits recorded in DD-013: the developer, the tester, and the reviewer keep unrestricted Bash, which can run a changing command or write `PLAN_STATE.txt`; the developer can rebuild the tool that the orchestrator and the planner run.
+  - Change-request-11, from the step 2 tester, Finding-1, High: the write guard also refuses paths with a `.claude` component, files named `CLAUDE.md`, and paths under `devtools/target`, so no agent can switch off its own guards; WFST-AR-00126 edited in place.
+  - Change-request-12, from the step 2 tester, Finding-2, Medium: the guard refuses a command longer than 16,384 bytes before it tokenizes, because the tokenizer time grows with the square of the length; WFST-AR-00128.
+  - Also edited in place: `==`, `''`-joined quotes, and a leading `=` refused for zsh options, WFST-AR-00122; a missing script and a NUL refused, WFST-AR-00120; trailing line feeds kept, WFST-AR-00129; both the file path and the notebook path checked, WFST-AR-00126.
+  - Change-request-13, from the step 2 tester: Defect-21, a raw path match let `devtools/./target` and similar forms pass; Finding-5, High, the write guard allowed files that run code outside the guards, such as `~/.zshenv`, `.git/config`, `.git/hooks`, `CLAUDE.local.md`, and `.mcp.json`; WFST-AR-00126 rewritten in place to resolve paths and refuse paths outside the project and the listed parts and names; WFST-AR-00130 for the resolution; WFST-AR-00131 for the fail-closed project directory.
+  - Defect-20: zsh `magicequalsubst` expands `=word` after `=` or `:` inside a value; WFST-AR-00122 now refuses `=` while the word built so far is empty or ends in `=` or `:`, which replaces the `==` clause.
+  - Change-request-14, from the step 2 tester: the planner, the architect, and the business-analyst could write source files, build scripts, `<app>/.cargo/config.toml`, or `.github/workflows/*` that run on someone else's build; their write guard now allows only `<app>/docs/<file path>`, WFST-AR-00132; DD-013 records the `docs-only` mode and the symbolic link limit.
+  - From the step 2 review on 2026-12-02:
+    - Change-request-15, Finding-8: the write guard refusals without an ID are folded into WFST-AR-00131, edited in place.
+    - Change-request-16, Finding-9: bash `set -k` moves an unquoted `NAME=value` word into the program environment, so the guard refuses `=` outside single quotes; WFST-AR-00122 edited in place.
+    - Change-request-17, Findings 10 and 12: `--app` and `--file` values that are empty, absolute, start with `-`, or have a `..` component are refused, WFST-AR-00133; WFST-AR-00132 also refuses a file name that does not end in `.md` or `.txt`; DD-004 notes that the two flags are paths.
+    - Defect-22: `docs` in WFST-AR-00132 is matched with case; the text now says so.
+    - Finding-11: Claude Code skips frontmatter hooks in four cases; recorded as a known limit in DD-013.
+  - Known limit: build scripts such as `devtools/build.rs` run on the next build, and the developer and tester may write them; DD-013.
+  - Known limit: a look-alike name on a case-insensitive file system with Unicode folding might reach the state file; the tool targets Linux; DD-013.
 - Change-request-8, from the review of agent integration step 1, on 2026-12-02:
   - Refusal order in three stages, argument shape, caller, then the rest; WFST-AR-00118; DD-010 consequences corrected, because the earlier order 400, 404, 403, 422, 409 put a 403 caller refusal after the value checks.
   - Change-request-9, from the tester on 2026-12-02: WFST-AR-00118 stage 3 edited in place to the order the code follows, files, state file, request log, values, then items and rules in each command's order, because an item is found only in the loaded state.

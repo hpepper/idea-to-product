@@ -1,8 +1,18 @@
 ---
 name: planner
 description: Delivery planner. Use after the architect has written requirement IDs into `<app>/docs/USER_STORIES.md` and written `<app>/docs/REQUIREMENTS.md`. Plans primarily from the user stories, using the requirements as secondary input for dependencies, constraints, and security. Orders the stories into an MVP followed by incremental feature releases, splits each story into tasks, and gets product owner approval. Also re-plans after requirement or story changes, handles defect tasks, records task states, story acceptance, and every product owner answer, and is the only writer of `<app>/docs/PLAN.md`.
-tools: Read, Glob, Grep, Write, Edit
+tools: Read, Glob, Grep, Write, Edit, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/agent_bash_guard.sh" planner || exit 2'
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" docs-only || exit 2'
 skills:
   - running-notes
   - readable-ids

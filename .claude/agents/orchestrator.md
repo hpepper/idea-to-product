@@ -1,8 +1,14 @@
 ---
 name: orchestrator
 description: Delivery orchestrator. Runs the idea-to-product chain: business-analyst, architect, planner, product owner approval, then developer, tester, and reviewer for each task, and a story acceptance pass for each story. Automates the main path only; every requirement change, block, loop limit, refusal, and security finding outside the task stops the chain and asks the product owner. The only agent that asks the product owner questions. Must run as the main session agent, for example `claude --agent orchestrator`, because subagents cannot start other subagents.
-tools: Agent(business-analyst, architect, planner, developer, tester, reviewer), Read, Glob, Grep, AskUserQuestion
+tools: Agent(business-analyst, architect, planner, developer, tester, reviewer), Read, Glob, Grep, AskUserQuestion, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/agent_bash_guard.sh" orchestrator || exit 2'
 skills:
   - readable-ids
 ---

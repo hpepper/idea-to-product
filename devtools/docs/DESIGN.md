@@ -87,6 +87,7 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | DD-010 | HTTP-style status by refusal kind | Accepted | 2026-11-30 | [DD-010](#dd-010-http-style-status-mapping) |
 | DD-011 | Command flags | Accepted | 2026-11-30 | [DD-011](#dd-011-command-flags) |
 | DD-012 | Separate CI workflow for devtools | Accepted | 2026-12-02 | [DD-012](#dd-012-separate-ci-workflow) |
+| DD-013 | Allow-list guard hooks for agent Bash and plan state files | Accepted | 2026-12-02 | [DD-013](#dd-013-allow-list-guard-hooks) |
 
 ## DD-001: Standard Library State File
 
@@ -262,9 +263,8 @@ O4 needs direct state changes, and a guard hook limits the new access to one bin
 
 ### DD-004 Consequences
 
-- A new hook `orchestrator_bash_guard.sh` refuses any command other than one `planstatemachine` invocation, with no shell operators, redirection, or substitution.
-- The planner gets the same guard.
-- The architect hook is extended to allow `planstatemachine req`.
+- One guard hook, `agent_bash_guard.sh` of DD-013, serves the orchestrator, the planner, and the architect.
+- The tool treats every argument as data, but `--app` and `--file` are paths that reach the file system, so the guard of DD-013 refuses one that is empty, absolute, starts with `-`, or has a `..` component, WFST-AR-00133.
 
 ## DD-005: Library with Thin Binary
 
@@ -668,3 +668,73 @@ A separate workflow meets WFST-AR-00109 without touching a structure that other 
 - `devtools/tests/build_workflow.rs` guards the conventions of `devtools.yml`: pinned actions, read-only permissions, no persisted credentials, the 60 minute timeout, and no expression in a run step, WFST-AR-00115.
 - Actions are pinned by SHA, permissions are read-only, the checkout persists no credentials, and the job stops after 60 minutes.
 - `devtools/Cargo.toml` declares `license = "Apache-2.0"`, so the cargo-deny license check passes, WFST-AR-00104.
+
+## DD-013: Allow-List Guard Hooks
+
+### DD-013 Status
+
+Accepted on 2026-12-02 as a design choice of the main session for agent integration step 2; not a product owner decision.
+
+### DD-013 Context
+
+The orchestrator, the planner, and the architect change the plan through the tool from Bash, DD-004.
+Their Bash must reach the tool and nothing else, and no agent may edit the state file or the status report by hand, DD-002.
+The tool cannot tell which agent runs it, so `--by` alone is a self-declared label, DD-011.
+
+### DD-013 Drivers
+
+- GEDT-AR-00032
+- GEDT-AR-00033
+- WFST-AR-00119 to WFST-AR-00133
+
+### DD-013 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Block-list of dangerous shell patterns | Short | Misses an unknown expansion; bash and zsh differ |
+| Allow-list tokenizer of plain words and single quotes | Nothing the shell could expand or chain passes; same result in bash and zsh | Some harmless commands are refused; callers must quote text with single quotes |
+| One guard script per role | Simple per file | Three copies of the tokenizer to keep in step |
+| One guard script with the role as argument | One tokenizer, one test suite | The role argument must come from the agent frontmatter, not the agent |
+
+### DD-013 Decision
+
+- `.claude/hooks/agent_bash_guard.sh <role>` runs as a PreToolUse hook on Bash from the frontmatter of the orchestrator, the planner, and the architect, and replaces `.claude/hooks/architect_bash_guard.sh`.
+  - The hook fails closed with exit 2 on a missing `jq`, unparsable input, an unknown role, or an unset or relative `CLAUDE_PROJECT_DIR`.
+  - The hook commands in the frontmatter end in `|| exit 2`, so a missing script or an unset project directory blocks too.
+  - The guard reads the command without losing trailing line feeds, refuses a command that holds a NUL, and refuses a command longer than 16384 bytes before it tokenizes, because the tokenizer run time grows with the square of the length; free text is at most 2000 characters per value, WFST-AR-00128 and WFST-AR-00129.
+  - The first word must be `$CLAUDE_PROJECT_DIR/devtools/target/release/planstatemachine`, an absolute path, so the working directory cannot swap in another program.
+  - The tokenizer allows plain characters, letters, digits, and `_ . / : , + @ % -`; single-quoted strings with any character but `'`, line feeds included; and `\'` outside quotes, for the `'\''` idiom.
+  - Outside quotes, the tokenizer blocks `=`, `$`, backquote, `;`, `&`, `|`, `<`, `>`, parentheses, braces, brackets, `*`, `?`, `~`, `#`, `!`, `"`, any other backslash, a tab, a line feed, and an unclosed quote.
+    - `=` is blocked outside quotes, because bash `set -k` moves an unquoted `NAME=value` word into the program environment, and the zsh option `magicequalsubst` expands `=word`; a value that holds `=` is single-quoted.
+  - The tokenizer also blocks a single quote directly after a closing single quote, as in `'a''b'`, because the zsh option `rcquotes` joins them into an apostrophe.
+  - The values of `--app` and `--file` are paths, so the guard refuses one that is empty, absolute, starts with `-`, or has a `..` component, WFST-AR-00133; the Bash tool keeps the working directory inside the project, so a relative path stays inside it.
+  - The orchestrator and the planner may run every tool command; the architect only `help`, `version`, the read-only commands, `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`.
+  - Every `--by` word must be followed by the role name of the hook, which binds `--by` to the real agent for these three agents.
+- `.claude/hooks/plan_state_write_guard.sh` runs as a PreToolUse hook on Write, Edit, and NotebookEdit for every agent with those tools, and checks `file_path` and `notebook_path`, WFST-AR-00126, WFST-AR-00130, and WFST-AR-00131.
+  - The guard resolves each path and the project directory with `realpath -m`, Linux per GEDT-AR-00049, to an absolute path without `.`, `..`, or repeated slashes, following the symbolic links of existing parts, so `devtools/./target`, `devtools//target`, and `devtools/src/../target` resolve before the match.
+  - The guard blocks a path outside the project directory, such as `~/.zshenv`, which zsh sources before every Bash command.
+  - Inside the project, the guard blocks a path with a component `.claude`, `.git`, `.idea`, or `.vscode`, a path under `devtools/target/`, and a file named `PLAN_STATE.txt`, `PLAN_STATUS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `.mcp.json`, or `.envrc`, with names compared without case.
+  - The guard fails closed on a missing `jq`, unparsable input, no path, a path that is not a string, not absolute, or holds a line feed or NUL, a path that cannot be resolved, an argument other than `docs-only`, and an unset or relative `CLAUDE_PROJECT_DIR`, WFST-AR-00131.
+  - For the business-analyst, the architect, and the planner, the frontmatter passes `docs-only`, and the guard also blocks any path that is not `<app>/docs/<file path>` with `<app>` one directory directly under the project and `docs` matched with case, and any file name that does not end in `.md` or `.txt`, such as git metadata layouts and scripts, WFST-AR-00132.
+    - These three agents write only user stories, requirements, design notes, running notes, and plan documents, so they cannot write source files, build scripts, `<app>/.cargo/config.toml`, or `.github/workflows/*` that run on someone else's build.
+    - The developer and the tester keep the rules of WFST-AR-00126 only.
+  - Agents never need to edit the guards, the agent definitions, the Claude settings, git configuration and hooks, or the tool binary; the product owner changes them from a main session without these hooks.
+- `.claude/hooks/tests/guards_test.sh` holds allowed and blocked cases for each rule; CI runs it as a step on the host runner, because the tool image has no `jq`.
+
+### DD-013 Rationale
+
+An allow-list refuses everything the shell could expand, so a new shell feature cannot open a gap, and one script with a role argument keeps one tokenizer for all three agents.
+
+### DD-013 Consequences
+
+- Text arguments with spaces or other characters are single-quoted by the agent prompts.
+- Known limit: the developer, the tester, and the reviewer have unrestricted Bash for cargo and git, so their read-only use of the tool rests on the prompt rule and the `--by` check, and the same Bash can write `PLAN_STATE.txt`.
+- Known limit: the developer can change and rebuild the tool in `devtools`, and the orchestrator and the planner then run the rebuilt binary.
+- Known limit: `devtools/build.rs` and other build scripts run on the next build; the developer and the tester may write them, because their work is code that runs anyway, and their Bash is unrestricted.
+- Known limit: the guard resolves a symbolic link inside the project before `..`; if the Write tool cleaned up `..` as plain text first, such a path could resolve differently; the kernel resolves the path as the guard does, and the repository holds no symbolic links.
+  - The same holds for the `--app` and `--file` rule of WFST-AR-00133: a symbolic link inside the project, for example a linked `<app>`, can point outside it.
+  - Only the developer and the tester can create a link, and their Bash is already unrestricted, so a link gives no agent more access than it has.
+- Known limit: the CI guard step runs `apt-get update` and installs zsh from the signed Ubuntu archive, unpinned, on every run, to compare the bash and zsh word split.
+  - The step is accepted because the archive is signed, zsh runs only the test cases of the guard and never repository code, and a failed download fails the step instead of skipping the comparison.
+- Known limit: Claude Code skips frontmatter hooks while the agent still runs in four cases: in an untrusted folder, under the policy `strictPluginOnlyCustomization` for hooks, for subagents with a Bash auto-mode classifier setting of "ask", and with `disableAllHooks`.
+- Known limit: on a case-insensitive file system with Unicode folding, such as macOS APFS, a look-alike name such as `PLAN_ſTATE.txt` might open the state file; the tool targets Linux, GEDT-AR-00049.

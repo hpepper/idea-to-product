@@ -5,6 +5,7 @@
 # so the gui_editor CI structure and its requirements stay unchanged.
 # Steps, all cargo steps in the checked tool image:
 # - on a pull request, the version rule of devtools/check_version.sh;
+# - the agent guard hook tests of .claude/hooks/tests/guards_test.sh, DD-013;
 # - the shared advisory exception lists check;
 # - cargo audit and cargo deny on the devtools lock file,
 #   before any devtools code compiles;
@@ -22,6 +23,8 @@ on:
       - "gui_editor/deny.toml"
       - "gui_editor/.cargo/audit.toml"
       - "gui_editor/check_advisory_ignores.sh"
+      - ".claude/hooks/**"
+      - ".claude/agents/**"
       - ".github/workflows/devtools.yml"
   pull_request:
     paths:
@@ -30,6 +33,8 @@ on:
       - "gui_editor/deny.toml"
       - "gui_editor/.cargo/audit.toml"
       - "gui_editor/check_advisory_ignores.sh"
+      - ".claude/hooks/**"
+      - ".claude/agents/**"
       - ".github/workflows/devtools.yml"
   schedule:
     - cron: "17 5 * * 1"
@@ -55,6 +60,13 @@ jobs:
       - name: Check the version rule
         if: github.event_name == 'pull_request'
         run: bash devtools/check_version.sh "origin/$BASE_REF"
+      # The agent guard hooks run on the host runner, which has jq; the tool image has none.
+      # zsh comes from the signed Ubuntu archive, for the bash and zsh word split comparison.
+      - name: Test the agent guard hooks
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends zsh
+          bash .claude/hooks/tests/guards_test.sh
       # Builds the image from the pinned base and checks the base label and tool versions.
       # Each later `tool_image.sh run` checks the image again before it runs a command.
       - name: Build and check the tool image

@@ -3,6 +3,12 @@ name: developer
 description: Software developer. Use after the product owner has approved the planner output. Implements one task at a time, in plan order, and verifies that the change meets the criteria and requirement clauses the task definition of done names without breaking earlier work. Stops and reports when a story conflicts with the requirements instead of guessing. Hands each finished task to the tester agent.
 tools: Read, Glob, Grep, Write, Edit, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" || exit 2'
 skills:
   - running-notes
   - readable-ids

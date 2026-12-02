@@ -37,12 +37,16 @@ Current status:
 - Built as a library: the state file `docs/PLAN_STATE.txt` and the status report `docs/PLAN_STATUS.md`.
 - Built: the `planstatemachine` command line, with request IDs and HTTP-style exit status.
 - Built: security findings and the import of an existing plan.
-- Not built yet: the guard hooks and agent prompt changes that let the agents use the tool.
+- Built: the guard hooks in `../.claude/hooks`, DD-013: the orchestrator and the planner may run only the release build of the tool, the architect only `help`, `version`, its read-only commands, `req status`, and `git show HEAD:<app>/docs/REQUIREMENTS.md`; agents edit only files inside the project, never the state file, the status report, `.claude`, `.git`, or `devtools/target`, and the business-analyst, the architect, and the planner only Markdown and text files under `<app>/docs`.
+  - The guards work only when Claude Code registers the frontmatter hooks: trust the project folder, and leave `disableAllHooks` unset; `claude --debug` logs `Registered N frontmatter hook(s)` for each agent, see DD-013 for the other cases.
+  - The agents run `target/release/planstatemachine`; build it with `cargo build --release` before a session.
+- Not built yet: the agent prompt changes that let the agents use the tool.
 
 #### Repository map
 
 - `Cargo.toml`: crate manifest, with the `planstatemachine` binary.
 - `check_version.sh`: the version rule that CI checks on a pull request.
+- `../.claude/hooks/`: the agent guard hooks, with their test script `tests/guards_test.sh`.
 - `docs/`: charter, requirements, design decisions, state machine draft, and running notes.
 - `src/bin/planstatemachine.rs`: the command line entry point.
 - `src/derive.rs`: story state, increment done, and requirement coverage.
@@ -78,6 +82,7 @@ A change is ready for review when all four pass without warnings.
 CI runs the same checks on every change to `devtools`, to the shared tool image, or to the shared policy files, and once a week, in the pinned `gui_editor` tool image, through `.github/workflows/devtools.yml`.
 On a pull request, CI also checks the version rule with `check_version.sh`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
 Before any `devtools` code compiles, CI also runs `cargo audit` and `cargo deny` on the lock file, with the shared policy `gui_editor/deny.toml`.
+CI also runs the guard hook tests with `bash .claude/hooks/tests/guards_test.sh` from the repository root, on the host runner, which has `jq`.
 
 ### Test environment
 

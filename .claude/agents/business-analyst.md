@@ -3,6 +3,12 @@ name: business-analyst
 description: Business analyst. Use PROACTIVELY when a user request is vague, broad, or mixes several needs. Reads the product owner's opportunity assessment (`<app>/docs/02_opportunity_*.md`) and initial charter (`<app>/docs/01_initial_charter.md`), plus any direct request or bug, and funnels them into a clear problem statement, scope, and testable user stories, and lists the open questions that must be answered before design or implementation starts. Writes the user stories to `<app>/docs/USER_STORIES.md` using `USER_STORIES_template.md`, and hands the new and changed stories to the architect agent, who derives the requirements.
 tools: Read, Glob, Grep, Write, Edit
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/plan_state_write_guard.sh" docs-only || exit 2'
 skills:
   - story-card
   - running-notes
