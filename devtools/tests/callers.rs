@@ -90,6 +90,7 @@ fn every_change_kind(app: &App, by: &str) {
         number += 1;
         accepted(app, args, &format!("{by}-r{number}"), by)
     };
+    change(&["req", "status", "--id", "Req-1", "--status", "draft"]);
     change(&["req", "status", "--id", "Req-1", "--status", "approved"]);
     change(&["story", "add", "--id", "Story-1", "--increment", "Inc-1"]);
     change(&[
@@ -242,7 +243,7 @@ fn wfst_fr_00196_revision_output_is_one_line() {
 fn wfst_fr_00195_every_accepted_change_kind_raises_the_revision_by_one() {
     let app = App::new("callers_revision_kinds");
     every_change_kind(&app, "planner");
-    assert_eq!(revision(&app), 19);
+    assert_eq!(revision(&app), 20);
 }
 
 #[test]
@@ -584,7 +585,7 @@ fn wfst_fr_00198_each_allowed_caller_is_accepted_on_every_change_kind() {
         let app = App::new(&format!("callers_allowed_{by}"));
         every_change_kind(&app, by);
         let logged = request_records(&app);
-        assert_eq!(logged, 19, "{by}");
+        assert_eq!(logged, 20, "{by}");
         app.assert_report_current();
         // `--by` is part of the logged command, DD-003.
         let state = app.state_text();
@@ -593,7 +594,7 @@ fn wfst_fr_00198_each_allowed_caller_is_accepted_on_every_change_kind() {
             .lines()
             .filter(|line| line.starts_with("request\t"))
             .collect();
-        assert_eq!(records.len(), 19);
+        assert_eq!(records.len(), 20);
         for record in records {
             assert!(record.contains(&expected), "{record}");
         }

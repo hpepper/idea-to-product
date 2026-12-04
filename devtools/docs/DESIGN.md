@@ -37,7 +37,7 @@ The command set lives in the state machine draft, section Workflow state tool.
 
 #### Design scope
 
-The decisions cover the state file, the status report, request IDs, agent access, module structure, write safety, locking, and symbolic links.
+The decisions cover the state file, the status report, request IDs, agent access, module structure, write safety, locking, symbolic links, and test directories.
 The decisions exclude the state machine rules, which the [state machine draft](proposed_statemachine_draft.md) and [REQUIREMENTS.md](REQUIREMENTS.md) define.
 
 #### Decision drivers
@@ -68,6 +68,8 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | WFST-AR-00094 | Paths shown in full in refusal messages, the import file included | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00098 | Only control and invisible characters escaped in refusal messages | [Security](REQUIREMENTS.md#security) |
 | WFST-AR-00117 | HTTP-style status code by refusal kind | [Command interface](REQUIREMENTS.md#command-interface) |
+| WFST-AR-00153 | Tests write only inside a private test directory that the test created | [Build and quality](REQUIREMENTS.md#build-and-quality) |
+| WFST-AR-00156 | Test directory path that no other local user can create first | [Build and quality](REQUIREMENTS.md#build-and-quality) |
 | WFST-FR-00003 | Repeated request ID with the same command changes nothing | [Restart safety](REQUIREMENTS.md#restart-safety) |
 | WFST-FR-00021 | Criteria and clauses referred to by stable IDs | [Task state](REQUIREMENTS.md#task-state) |
 
@@ -88,6 +90,13 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 | DD-011 | Command flags | Accepted | 2026-11-30 | [DD-011](#dd-011-command-flags) |
 | DD-012 | Separate CI workflow for devtools | Accepted | 2026-12-02 | [DD-012](#dd-012-separate-ci-workflow) |
 | DD-013 | Allow-list guard hooks for agent Bash and plan state files | Accepted | 2026-12-02 | [DD-013](#dd-013-allow-list-guard-hooks) |
+| DD-014 | Requirement status change checked after the replacement rules | Accepted | 2026-12-03 | [DD-014](#dd-014-requirement-status-change-check-order) |
+| DD-015 | Private test directories | Accepted | 2026-12-03 | [DD-015](#dd-015-private-test-directories) |
+| DD-016 | Covering tasks on the coverage line | Accepted | 2026-12-03 | [DD-016](#dd-016-covering-tasks-on-the-coverage-line) |
+| DD-017 | Exit status 2 tests fail without proof | Accepted | 2026-12-03 | [DD-017](#dd-017-exit-status-2-tests-fail-without-proof) |
+| DD-018 | Status report write failure verified by inspection | Accepted | 2026-12-03 | [DD-018](#dd-018-status-report-write-failure-verified-by-inspection) |
+| DD-019 | Tool image runs refused without a non-root user | Accepted | 2026-12-03 | [DD-019](#dd-019-tool-image-runs-refused-without-a-non-root-user) |
+| DD-020 | Scenario table checked against test sources | Accepted | 2026-12-04 | [DD-020](#dd-020-scenario-table-checked-against-test-sources) |
 
 ## DD-001: Standard Library State File
 
@@ -488,11 +497,12 @@ The product owner chose exit statuses and status lines that follow the HTTP stat
 
 ### DD-010 Drivers
 
-- WFST-AR-00006 to WFST-AR-00009
+- WFST-AR-00006, WFST-AR-00008, WFST-AR-00009
 - WFST-AR-00050
 - WFST-AR-00052
 - WFST-AR-00053
 - WFST-AR-00117
+- WFST-AR-00162, WFST-AR-00163
 
 ### DD-010 Options
 
@@ -664,7 +674,7 @@ A separate workflow meets WFST-AR-00109 without touching a structure that other 
 - The workflow runs on pushes and pull requests that change `devtools/**`, the tool image files, the shared policy files, or the workflow itself.
 - A weekly schedule runs the workflow too, so a new advisory is reported without a devtools change, WFST-AR-00113.
 - The version step checks out the full history, so the base branch is available, and passes the base branch through the environment, never into script text, WFST-AR-00114.
-- The package version is 0.4.0 after Change-request-18 of 2026-12-02.
+- The package version is 0.5.0 after Task-1 of 2026-12-03, WFST-FR-00204.
 - `devtools/tests/build_workflow.rs` guards the conventions of `devtools.yml`: pinned actions, read-only permissions, no persisted credentials, the 60 minute timeout, and no expression in a run step, WFST-AR-00115.
 - Actions are pinned by SHA, permissions are read-only, the checkout persists no credentials, and the job stops after 60 minutes.
 - `devtools/Cargo.toml` declares `license = "Apache-2.0"`, so the cargo-deny license check passes, WFST-AR-00104.
@@ -751,3 +761,322 @@ An allow-list refuses everything the shell could expand, so a new shell feature 
   - The step is accepted because the archive is signed, zsh runs only the test cases of the guard and never repository code, and a failed download fails the step instead of skipping the comparison.
 - Known limit: Claude Code skips frontmatter hooks while the agent still runs in four cases: in an untrusted folder, under the policy `strictPluginOnlyCustomization` for hooks, for subagents with a Bash auto-mode classifier setting of "ask", and with `disableAllHooks`.
 - Known limit: on a case-insensitive file system with Unicode folding, such as macOS APFS, a look-alike name such as `PLAN_ſTATE.txt` might open the state file; the tool targets Linux, GEDT-AR-00049.
+
+## DD-014: Requirement Status Change Check Order
+
+### DD-014 Status
+
+Accepted on 2026-12-03 as a developer choice for Task-1; not a product owner decision.
+
+### DD-014 Context
+
+`req status` checks the replacement rules of WFST-FR-00052 and WFST-FR-00055 to WFST-FR-00057, and the status change table of WFST-FR-00204.
+A command can break both, for example a requirement without a status set to superseded by itself.
+Only the first refusal reaches the caller, so the check order decides the reason that the caller reads.
+
+### DD-014 Drivers
+
+- WFST-FR-00052
+- WFST-FR-00055 to WFST-FR-00057
+- WFST-FR-00204
+
+### DD-014 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Replacement rules first, then the status change | Argument errors come first; existing refusal reasons stay the same | A forbidden change with a broken replacement names the replacement first |
+| Status change first, then the replacement rules | The state machine rule comes first | Changes the refusal reasons of existing commands and tests |
+
+### DD-014 Decision
+
+Check the replacement rules first, then the status change table of WFST-FR-00204.
+A broken replacement rule and a forbidden status change are both `409 Conflict`, so the exit status and status line are the same either way.
+An unknown replacement requirement is `404 Not Found`, so a forbidden change that names one is refused with 404.
+
+### DD-014 Rationale
+
+The replacement rules depend only on the command and the replacement, so the caller fixes them first; the order keeps every existing refusal reason unchanged.
+
+### DD-014 Consequences
+
+- `RequirementStatus::can_change` in `src/model.rs` holds the table of WFST-FR-00204, next to `TaskState::can_change_to`.
+- A refused change prints `409 Conflict: requirement <ID> cannot change from <status> to <status>`, with `no status` for a requirement that is not stored yet.
+- Superseded and retired are final, so a superseded requirement no longer clears its replacement ID.
+
+## DD-015: Private Test Directories
+
+### DD-015 Status
+
+Accepted on 2026-12-03 as a developer choice for Task-16; not a product owner decision.
+
+### DD-015 Context
+
+The tests wrote synthetic data into predictable directories under the shared temporary directory, for example `devtools-cli-<pid>-<test>`.
+The tests ignored the result of `remove_dir_all` and accepted a directory that already existed.
+Another local user who created such a path first could control the directory that a test wrote into.
+
+### DD-015 Drivers
+
+- WFST-AR-00153 to WFST-AR-00156
+- GEDT-AR-00032: test code in Rust only
+
+### DD-015 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Build temporary directory `CARGO_TARGET_TMPDIR`, random name from `/dev/urandom`, owner-only mode, non-recursive create | No new dependency; the parent belongs to the user who runs the tests; the random name also protects a group-writable target directory | Linux and Unix only, as the tool already is; integration tests only, because Cargo sets the variable only for them |
+| Shared temporary directory, random name from a crate such as `tempfile`, owner-only mode | Common pattern; works for unit tests too | New dev-dependency through the WFST-AR-00101 advisory and license checks; the parent stays shared with every local user |
+| Build temporary directory with a predictable name | Simplest | A group-writable target directory, as with umask 007, lets a group member create the path first |
+
+### DD-015 Decision
+
+Create every test directory with `create_test_dir` in `tests/cli_support/mod.rs`:
+
+- The parent is `CARGO_TARGET_TMPDIR`, the temporary directory of the build in the target directory.
+- The name is the prefix, the test name, and 128 random bits from `/dev/urandom` as 32 hexadecimal digits.
+- `DirBuilder` with mode 0o700 creates the one directory without `recursive`, so any existing entry at the path, a symbolic link included, fails with `AlreadyExists`.
+- The helper panics on any creation error, before the test writes a file.
+
+### DD-015 Rationale
+
+The build directory needs no new dependency, and the random name keeps the path unpredictable even when the target directory grants write access to a group.
+
+### DD-015 Consequences
+
+- `tests/persistence.rs` and `tests/version_rule.rs` declare `mod cli_support` for the helper.
+- No unit test in `src` writes files; a unit test that needs files moves to `tests`, because `CARGO_TARGET_TMPDIR` is not set for unit tests.
+- `tests/test_directories.rs` fails when a test source names the shared temporary directory, or when a file other than the helper names `CARGO_TARGET_TMPDIR`.
+- A killed test process leaves its directory under `target/tmp`; `cargo clean` removes the directory.
+
+## DD-016: Covering Tasks on the Coverage Line
+
+### DD-016 Status
+
+Accepted on 2026-12-03 as a developer choice for Task-6; not a product owner decision.
+
+### DD-016 Context
+
+WFST-AR-00139 requires the coverage of each approved requirement in the status report to list every task that covers the requirement, with its task state.
+The report already writes one line per approved requirement with its implemented and verified state.
+WFST-AR-00139 names every covering task, while WFST-FR-00046 and WFST-FR-00047 count only counted tasks, so retired tasks and tasks of retired stories appear in the list but not in the derived state.
+
+### DD-016 Drivers
+
+- WFST-AR-00025: requirements in ID order, tasks in plan order
+- WFST-AR-00139
+- WFST-AR-00157: coverage of each approved requirement, with its covering tasks, on one line, so that line-based tools such as grep and sed can process the report
+- WFST-AR-00158: covering tasks in plan order
+- WFST-STORY-00003-Criterion-6
+
+### DD-016 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Covering tasks appended to the coverage line, in plan order | One line per requirement stays; existing line prefixes stay the same; same order as the Tasks part | Long lines for a requirement with many tasks |
+| Covering tasks appended to the coverage line, in task ID order | One line per requirement stays | Order differs from the Tasks part of the report |
+| One nested bullet per covering task under the coverage line | Short lines | Breaks one line per item; a line-based tool loses the requirement of a task line |
+
+### DD-016 Decision
+
+Append `, covering tasks <task> <state>, ...` to the coverage line, in the plan order of the Tasks part, and `, covering tasks none` when no task covers the requirement.
+List every task whose covers list names the requirement, retired tasks and tasks of retired stories included.
+
+### DD-016 Rationale
+
+The appended list keeps one line per requirement and the existing `- <requirement>: <implemented>, <verified>` prefix, so existing readers of the report keep working.
+
+### DD-016 Consequences
+
+- `src/report.rs` lists the covering tasks; `Plan::coverage` in `src/derive.rs` is unchanged.
+- A retired or retired-story task shows on the coverage line, although the implemented and verified state ignores the task.
+- Tests: `tests/requirement_coverage_tasks.rs` and `tests/covering_tasks_acceptance.rs`, named after WFST-AR-00139, WFST-AR-00157, and WFST-AR-00158.
+
+## DD-017: Exit Status 2 Tests Fail Without Proof
+
+### DD-017 Status
+
+Accepted on 2026-12-03 as a tester choice for the WFST-STORY-00006 acceptance pass; stated as WFST-AR-00164 to WFST-AR-00166 under Change-request-22, product owner answer of 2026-12-03.
+Changed on 2026-12-03 under Change-request-25, product owner answer "Option A": no test run as uid 0, WFST-AR-00171, so the skip filter of WFST-AR-00166 is retired and WFST-AR-00174 replaces WFST-AR-00165.
+The change was accepted on 2026-12-03 by the product owner, answer "Approve all" at the requirement approval gate of WFST-AR-00171 to WFST-AR-00174.
+
+### DD-017 Context
+
+The exit status 2 tests of WFST-AR-00162 make the final directory sync fail by removing the read permission of the `docs` directory.
+A process that bypasses file permissions, such as root or root in a rootless Docker container, cannot cause the failure.
+The test then returned early and counted as passed, so a root run looked like proof of WFST-STORY-00006-Criterion-5.
+The Rust test harness has no runtime skip.
+
+### DD-017 Drivers
+
+- WFST-AR-00052, WFST-AR-00053, WFST-AR-00162
+- WFST-AR-00164, WFST-AR-00171, WFST-AR-00174
+- WFST-STORY-00006-Criterion-5
+
+### DD-017 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Early return with a message on standard error | Root runs stay green | A root run counts as a pass without proof |
+| Fail with a message that names the cause | No run counts as a pass without proof; a root run fails, which enforces WFST-AR-00171 | A local run as root cannot pass |
+| Fail with a message that names the cause and a skip filter | No run counts as a pass without proof | The filter offers a root run, which WFST-AR-00171 rules out |
+| Mark the tests `ignore` | Root runs stay green | The tests never run by default; `ignore` already means an open defect in `README.md` |
+
+### DD-017 Decision
+
+Fail the test, after the `docs` permission is restored, when the process can still read the `docs` directory, WFST-AR-00164.
+The failure message names the cause, a run that bypasses file permissions, WFST-AR-00174, and offers no skip filter.
+
+### DD-017 Rationale
+
+A failure is the only option in which every pass is proof, and a run as uid 0 fails as a whole, so WFST-AR-00164 also guards WFST-AR-00171.
+
+### DD-017 Consequences
+
+- `run_with_failed_sync` in `tests/cli_support/mod.rs` fails the test through the guard `assert_sync_can_fail` instead of returning early.
+- The failure message drops `--skip exit_2`, and every document that names `--skip exit_2` drops it.
+- The tests run as a user other than uid 0 in every tool image run, DD-019.
+- The permission tests of WFST-AR-00009 still return early as root; a root run fails through the tests of WFST-AR-00164, so no root run passes.
+
+## DD-018: Status Report Write Failure Verified by Inspection
+
+### DD-018 Status
+
+Accepted on 2026-12-03 by the product owner, answer "Approve all" at the requirement approval gate of WFST-AR-00162, WFST-AR-00163, and WFST-AR-00167; proposed as an architect choice under Change-request-23.
+
+### DD-018 Context
+
+After the state file rename, `Workspace::save` in `src/files.rs` renames the staged status report, then syncs the `docs` directory, in the closure `finish`.
+A test makes the sync fail through the `docs` permission, DD-017, but nothing makes the report rename fail without a race, because the checks of the `docs` directory run under the lock just before the save.
+
+### DD-018 Drivers
+
+- WFST-AR-00162, WFST-AR-00163
+- WFST-AR-00167
+- WFST-STORY-00006-Criterion-5
+
+### DD-018 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Fault seam in a build used only by the tests, for example a Cargo feature | The rename branch runs end to end in a test | Features unify across a build, so the seam can reach a release binary; a second build of the binary for the tests |
+| Fault seam reachable through an environment variable or a flag | The rename branch runs end to end in a test | Any caller can make the tool fail a save on purpose; breaks WFST-AR-00167 |
+| Inspection of the rename branch, with the sync failure tested end to end | No fault input in the tool; the shared error path is tested through the sync | A change that cuts the rename branch from exit status 2 passes the tests |
+
+### DD-018 Decision
+
+Verify WFST-AR-00163 by inspection and WFST-AR-00162 by test, and keep every fault seam out of the tool, WFST-AR-00167.
+
+### DD-018 Rationale
+
+The rename and the sync share one error path to exit status 2, so the sync test covers that path, and the inspection covers only the rename call.
+
+### DD-018 Consequences
+
+- Tests that cite WFST-AR-00007 move to WFST-AR-00162; the unit test of the `StateSavedReportFailed` message cites WFST-AR-00163.
+- A review of a change to `Workspace::save` or `finish_save` in `src/cli.rs` checks the rename branch against WFST-AR-00163.
+
+## DD-019: Tool Image Runs Refused Without a Non-Root User
+
+### DD-019 Status
+
+Accepted on 2026-12-03 by the product owner, answer "Approve all" at the requirement approval gate of WFST-AR-00171 to WFST-AR-00174, with the refusal of rootless Docker and of a host user with uid 0 stated in the gate question; proposed as an architect choice under Change-request-25, product owner answer "Option A".
+Changed on 2026-12-03 under Change-request-26, from review finding Minor-1 of Task-20, product owner answer "Fail closed" recorded under Task-20: a failed engine query is refused.
+
+### DD-019 Context
+
+Every test run of the tool goes through `run_in_tool_image` in `gui_editor/container/tool_image.sh`, and `select_user_args` picks the container user.
+
+- Podman: `--userns=keep-id`, so the tests run under the uid of the host user.
+- Rootful Docker, used by CI: `--user $(id -u):$(id -g)`, so the tests run under the uid of the host user.
+- Rootless Docker: no user flag, so the tests run as uid 0 inside the container, mapped to the host user.
+  - Under rootless Docker, every container uid other than 0 maps to a subordinate uid of the host user, so a non-root test run writes files that do not belong to the host user.
+- A host user with uid 0 gets uid 0 on every engine.
+- Docker reports rootless mode only through the `name=rootless` entry of the security options of `docker info`.
+  - When `info` fails, the script cannot tell rootful from rootless Docker.
+
+The script belongs to `gui_editor`, GEDT-AR-00034; no GEDT requirement states the container user, and GEDT-AR-00051 allows rootless Docker and rootless podman on the development machine.
+
+### DD-019 Drivers
+
+- WFST-AR-00171 to WFST-AR-00173
+- GEDT-AR-00034, GEDT-AR-00043, GEDT-AR-00051
+
+### DD-019 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Refuse rootless Docker and a host user with uid 0 | Files on the mounts belong to the host user; no new privilege or host setup; small change | A machine with only rootless Docker cannot run any tool image command until rootless podman is installed |
+| Rootless Docker with a non-root `--user` and access control entries on the mount directories for the subordinate uid | Rootless Docker keeps working | Files belong to a subordinate uid, which breaks WFST-AR-00173; per-machine setup; the host user cannot change the owner back |
+| Rootless Docker with a non-root `--user`, the mounts handed to the container user before the run and back after it | Files belong to the host user after a complete run | Two extra container steps as uid 0; an interrupted run leaves files of a subordinate uid on the host |
+| Keep uid 0 under rootless Docker | No change | Breaks WFST-AR-00171; the product owner chose against it, "Option A" |
+
+Options when `docker info` fails:
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Assume rootful Docker and pass `--user` | Runs on rootful Docker with a failing `info` | Under undetected rootless Docker, only the 755 permissions of the host directories keep WFST-AR-00173, not the script |
+| Refuse with a message that names the cause | The script itself keeps WFST-AR-00173 | None in practice: rootful Docker with a failing `info` fails `run` too |
+
+### DD-019 Decision
+
+`select_user_args` refuses, with a message that names the cause and the supported engines, when the engine is rootless Docker or the host user has uid 0, WFST-AR-00172.
+`select_user_args` also refuses, with a message that names the failed `docker info`, when `info` exits with a non-zero status, WFST-AR-00173; product owner answer "Fail closed".
+Podman with `--userns=keep-id` and rootful Docker with `--user` stay as they are, which meets WFST-AR-00171 and WFST-AR-00173.
+Docker output from a successful `info` without the `name=rootless` entry, `[]` included, counts as rootful Docker, because rootful Docker can report no security options.
+The refusal applies to every command of the script, `build` included, because `select_user_args` serves every caller.
+
+### DD-019 Rationale
+
+Refusal is the only option that keeps every file on the mounts owned by the host user and grants no extra privilege.
+
+### DD-019 Consequences
+
+- `gui_editor` builds and tests on a machine with only rootless Docker stop until rootless podman is available; `CONTAINER_ENGINE=podman` selects it.
+- The image check of `check_tool_image` runs without mounts and is not a test run, so its container user stays unchanged.
+- A test of the script covers the refusal for rootless Docker and for uid 0, WFST-AR-00172.
+- A test of the script covers the refusal after a failed `info`, WFST-AR-00173.
+  - The `gui_editor` tests in `test_build_pipeline.sh` that expect `--user` after a failed `info` expect the refusal instead; GEDT-AR-00025 does not state the container user, so the changed tests cite WFST-AR-00173.
+
+## DD-020: Scenario Table Checked Against Test Sources
+
+### DD-020 Status
+
+Accepted on 2026-12-04 as a developer choice for Task-13; not a product owner decision.
+
+### DD-020 Context
+
+WFST-AR-00144 needs a test that fails when the scenario table of `docs/proposed_statemachine_draft.md` holds a scenario that uses a tool command and that no automated test names.
+`tests/scenarios.rs` listed the untested scenarios in a comment, which no test checked.
+A Rust test cannot ask the test harness for the names of the tests in other test binaries.
+
+### DD-020 Drivers
+
+- WFST-AR-00144
+- WFST-STORY-00007-Criterion-1, WFST-STORY-00007-Criterion-4
+- GEDT-AR-00032: test code in Rust only
+
+### DD-020 Options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Read the test sources in `tests` and collect the `#[test]` functions | No new dependency; a renamed, removed, or ignored test shows as a gap | Line-based reading of Rust, so the attributes of a test function stay one per line directly above `fn` |
+| List the test of each scenario in the check | Simple | A second list to keep in step, as the replaced comment was; a removed test goes unnoticed |
+| Run `cargo test -- --list` from the check | Exact test names | A nested Cargo build inside the test run; slow and tied to the build directory |
+
+### DD-020 Decision
+
+`tests/scenario_table.rs` reads the scenario table and each `.rs` file directly in `tests`, and fails with one gap line per scenario that uses a tool command and that no running test names.
+
+- A test names scenario `<id>` when its function name holds the word `scenario_<id>_`.
+- A test marked `ignore` names no scenario.
+- A Tool commands cell counts as no tool command only when the cell starts with `none`.
+- A missing or malformed scenario table fails the check.
+
+### DD-020 Rationale
+
+Reading the sources needs no second list and no nested build, and every scenario test already follows the `scenario_<id>_` name.
+
+### DD-020 Consequences
+
+- A new scenario test keeps the `scenario_<id>_` name and keeps `#[test]` among the one-line attributes directly above `fn`.
+- `tests/scenario_table.rs` leaves out its own source, because its synthetic sources name scenarios.

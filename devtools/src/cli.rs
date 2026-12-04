@@ -133,7 +133,8 @@ fn refusal_status(refusal: &Refusal) -> u16 {
         | Refusal::WaitReasonMissing { .. }
         | Refusal::WaitReasonNotAllowed { .. }
         | Refusal::ReplacementMissing { .. }
-        | Refusal::ReplacementNotAllowed { .. } => 409,
+        | Refusal::ReplacementNotAllowed { .. }
+        | Refusal::RequirementTransitionNotAllowed { .. } => 409,
     }
 }
 

@@ -25,8 +25,8 @@ You do not change scope, priorities, or architecture.
 Expect for each task:
 task ID, `FEAT-STORY-nnnnn` ID, increment, description, traced `FEAT-TYPE-nnnnn` IDs, dependencies, size, and definition of done.
 
-- Implement only the task the workflow state tool handed off, which it does only under an approved plan.
-  Run `task show` for the task: its state must be in progress, and `task show` of each `Depends on` task must give done or retired.
+- Implement only the task the workflow state tool handed off.
+  Run `task show` for the task: its state must be in progress.
   Otherwise, stop with `Blocked` and the state as the reason.
 - Follow the `planstatemachine` skill, and run only its read-only commands: `task show`, `story show`, `answer find`, and `finding find`.
   Never run a command that changes the state; the orchestrator records your results.
@@ -81,10 +81,15 @@ Work through these stages in order, one task at a time.
 
 ## Design decisions
 
-The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
+`<app>/docs/REQUIREMENTS.md` is the source of truth for what the product must do.
+`<app>/docs/DESIGN.md` records why a choice was made; a decision binds only through the requirement that states it.
 
+- Implement from the requirements; never read a decision in `<app>/docs/DESIGN.md` as a requirement.
+- When a decision and a requirement disagree, follow the requirement and list the mismatch as a note in the output; the reviewer raises the dispute with the product owner.
+- The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
 - When more than one solution is available, record the options, the chosen solution, and the reason for the choice in `<app>/docs/DESIGN.md` before or with the change that uses it.
 - Follow the decision format of `gui_editor/docs/DESIGN.md`: one decision section per choice under its component section, with status, problem, options, comparison, and the chosen solution with its reason.
+- Do not raise a requirement change request to turn a decision into a requirement; the reviewer checks that the requirements state each decision.
 
 ## Security
 

@@ -1,5 +1,11 @@
 # Devtools
 
+Notice There is so much slob going on here...
+- apparently claude by default run agents in a sandbox and that sandbox can't run docker container.
+- So we had hours of discussion on creating Docker containers, and was actually using it back then????
+- I think this deal with the workflow muddies the waters.
+
+
 ## Introduction
 
 ### Purpose
@@ -77,7 +83,7 @@ Run every command from the `devtools` directory.
 - Build: `cargo build`.
 - Format: `cargo fmt`.
 - Lint: `cargo clippy --all-targets -- -D warnings`.
-- Test: `cargo test`.
+- Test: `cargo test`, as a user other than uid 0, WFST-AR-00171.
 
 A change is ready for review when all four pass without warnings.
 
@@ -92,11 +98,15 @@ CI also runs the guard hook tests with `bash .claude/hooks/tests/guards_test.sh`
 - Integration tests in `tests/` use the public library API only.
 - Each integration test name starts with the requirement ID it verifies, for example `wfst_fr_00022_refuses_new_dependency_on_retired_task`.
 - The tests need no network and no environment variables.
-- `tests/persistence.rs` and the `tests/command_*.rs` files use files: each test works in a fresh directory under the system temporary directory and removes it at the end.
+- Each test that writes files works only in a private test directory and removes the directory at the end, [DD-015](docs/DESIGN.md#dd-015-private-test-directories).
+  - `create_test_dir` in `tests/cli_support/mod.rs` creates the directory under the build temporary directory `target/tmp`, with a random name and owner-only access, and fails when the path exists.
+  - `tests/test_directories.rs` checks the rules, WFST-AR-00153 to WFST-AR-00156.
   - One test starts the test binary again as a child process that holds the lock, then kills it, WFST-AR-00027.
   - The command line tests share helpers in `tests/cli_support/mod.rs`, and `tests/command_binary.rs` runs the built `planstatemachine` binary.
   - Some tests call `mkfifo` and `date`, because the standard library offers neither.
 - A test marked `ignore` proves an open defect; run it with `cargo test -- --ignored`, and remove the marker when the defect is fixed.
+- Each scenario test in `tests/scenarios.rs` is named `scenario_<id>_...` after its row in the scenario table of `docs/proposed_statemachine_draft.md`; `tests/scenario_table.rs` fails for each scenario with a tool command that no test names, [DD-020](docs/DESIGN.md#dd-020-scenario-table-checked-against-test-sources).
+- The exit status 2 tests fail, with a message that names the cause, when the run cannot make the directory sync fail, for example as uid 0, which bypasses directory permissions, [DD-017](docs/DESIGN.md#dd-017-exit-status-2-tests-fail-without-proof).
 
 ## Design decisions
 
@@ -116,18 +126,19 @@ export PATH="$PWD/target/debug:$PATH"
 APP=$(mktemp -d)        # the application directory
 mkdir "$APP"/docs       # the tool needs an existing docs directory
 
-planstatemachine req status --id Req-1 --status approved --request architect-r0 --by architect --app "$APP"
-planstatemachine story add --id Story-1 --increment MVP --request planner-r1 --by planner --app "$APP"
-planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --covers Req-1 --request planner-r2 --by planner --app "$APP"
+planstatemachine req status --id Req-1 --status draft --request architect-r0 --by architect --app "$APP"
+planstatemachine req status --id Req-1 --status approved --request architect-r1 --by architect --app "$APP"
+planstatemachine story add --id Story-1 --increment MVP --request planner-r2 --by planner --app "$APP"
+planstatemachine task add --id Task-1 --story Story-1 --kind story --increment MVP --covers Req-1 --request planner-r3 --by planner --app "$APP"
 # Ask product owner: plan approval
-planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request planner-r3 --by planner --app "$APP"
+planstatemachine answer record --item plan --agent orchestrator --question "Approve the plan?" --answer "Yes." --approves-plan --request planner-r4 --by planner --app "$APP"
 # Hand off to developer: Task-1
-planstatemachine task state --id Task-1 --to in-progress --request planner-r4 --by planner --app "$APP"
-planstatemachine task state --id Task-1 --to verified --request planner-r5 --by planner --app "$APP"
+planstatemachine task state --id Task-1 --to in-progress --request planner-r5 --by planner --app "$APP"
+planstatemachine task state --id Task-1 --to verified --request planner-r6 --by planner --app "$APP"
 # Hand off to tester: Task-1
-planstatemachine task state --id Task-1 --to done --request planner-r6 --by planner --app "$APP"
+planstatemachine task state --id Task-1 --to done --request planner-r7 --by planner --app "$APP"
 # Story acceptance: Story-1
-planstatemachine acceptance record --story Story-1 --result passed --request planner-r7 --by planner --app "$APP"
+planstatemachine acceptance record --story Story-1 --result passed --request planner-r8 --by planner --app "$APP"
 # Story done: Story-1
 # Increment done: MVP
 # Plan complete
@@ -139,6 +150,8 @@ cat "$APP"/docs/PLAN_STATUS.md
 - Each change prints the next work, which tells the orchestrator what to do next.
 - Running a change again with the same request ID prints the first output again and changes nothing.
 - Callers build each request ID as `<caller>-r<revision>`; `planstatemachine revision --app "$APP"` prints the revision, which every accepted change raises by one.
+- A requirement starts as `draft`; `req status` accepts only the status changes of WFST-FR-00204, and `superseded` and `retired` are final.
+- The Requirement Coverage part of the status report lists, for each approved requirement, every task that covers the requirement with its task state, in plan order, for example `- Req-1: implemented, verified, covering tasks Task-1 done`; retired tasks are listed too, DD-016.
 - A refused command changes nothing; for example, moving the done task back to `in-progress` prints `409 Conflict: task Task-1 cannot change from done to in-progress` and exits with status 4.
 - `planstatemachine help` lists every command with its flags, and `planstatemachine help task state` shows one command.
 
@@ -175,10 +188,11 @@ Each task gives its current state directly, for example `state=done` or `state=w
 {
   printf 'planstatemachine-state 1\n'
   printf 'increment\tid=MVP\n'
+  printf 'requirement\tid=FEAT-AR-00001\tstatus=draft\n'
   printf 'story\tid=Story-1\tincrement=MVP\tplacement=active\tacceptance=pending\tfailed=0\n'
   printf 'task\tid=Task-1\tstory=Story-1\tkind=story\tincrement=MVP\tstate=done\n'
   printf 'task\tid=Task-2\tstory=Story-1\tkind=story\tincrement=MVP\tdepends=Task-1\tstate=waiting\twait=Upstream release\n'
-  printf 'answer\tdate=2026-11-20\tagent=planner\titem=plan\tapproves=yes\tquestion=Approve the plan?\ttext=Yes.\n'
+  printf 'answer\tdate=2026-11-20\tagent=planner\titem=plan\tapproves=no\tquestion=Approve the plan?\ttext=Yes.\n'
 } > plan_import.txt
 planstatemachine import --file plan_import.txt --request planner-r0 --by planner --app "$APP"
 ```
@@ -186,6 +200,7 @@ planstatemachine import --file plan_import.txt --request planner-r0 --by planner
 - Fields are separated by tab characters; `printf` writes them as `\t`, because a copy-paste of a literal tab often turns it into spaces, and the import is then refused at line 2.
 - The tool refuses an import into a plan that already has records, and every check of the state file applies, with the line number of the problem.
 - The tool writes the state file in its exact form, and the import file stays unchanged.
+- Requirements come in as `draft` and a recorded plan approval as `approves=no`; the product owner approves both again after the import.
 - An import raises no `Story done` or `Increment done` gate lines, because it brings in finished work without finishing it now.
 
 ### How to see the refusal messages

@@ -532,25 +532,43 @@ stateDiagram-v2
     state "deferred" as Deferred
     state "retired" as Retired
 
-    [*] --> Planned
-    [*] --> Deferred
-    Deferred --> Planned: brought back with a named increment, acceptance pending
+    [*] --> Planned: imported with planned tasks
+    [*] --> Accepting: story add, no tasks yet
+    [*] --> Deferred: imported as deferred
+    Deferred --> Planned: brought back with a named increment, acceptance pending, every task not done is planned
+    Deferred --> Accepting: brought back with a named increment, acceptance pending, every task done or retired
     Deferred --> Retired
-    Planned --> InProgress: first task starts
-    InProgress --> Waiting: every task not done is waiting
-    Waiting --> InProgress: a wait is cleared
-    InProgress --> Accepting: last task done, acceptance pending
-    Planned --> Accepting: story has no tasks
-    Accepting --> InProgress: acceptance failed, defect tasks added
-    Accepting --> Done: acceptance passed
-    Done --> Accepting: shared interface change, acceptance set to pending
-    Done --> InProgress: rework or defect task added
+    Planned --> InProgress: a task starts, or one of two or more tasks waits
+    Planned --> Waiting: the only task waits
+    Planned --> Accepting: every task retired
+    Planned --> Deferred
     Planned --> Retired
+    InProgress --> Planned: a task returns to planned or is retired, and every task left is planned
+    InProgress --> Waiting: every task not done is waiting
+    InProgress --> Accepting: every task done or retired, acceptance pending
+    InProgress --> Deferred
     InProgress --> Retired
+    Waiting --> Planned: the only task not done is cleared, and no task is done
+    Waiting --> InProgress: a wait is cleared beside a done or waiting task, or a task is added
+    Waiting --> Accepting: the last waiting task retired, every other task done
+    Waiting --> Deferred
     Waiting --> Retired
+    Accepting --> Planned: task added, every earlier task retired or none
+    Accepting --> InProgress: task added beside a done task, for example a defect task after a failed acceptance
+    Accepting --> Done: acceptance passed
+    Accepting --> Deferred
     Accepting --> Retired
+    Done --> Planned: task added, every earlier task retired or none
+    Done --> Accepting: shared interface change, acceptance set to pending
+    Done --> InProgress: rework or defect task added beside a done task
+    Done --> Deferred
     Done --> Retired
 ```
+
+- The diagram draws every story state change that the rules of [REQUIREMENTS.md](REQUIREMENTS.md#story-and-increment-state) and the task state changes of WFST-FR-00013 allow, one arrow per pair of states.
+- Changes that keep the story state are not drawn, for example a failed acceptance pass or a reopen of a story that is ready for acceptance.
+- An import can bring in a story in any state and with any task states; of the changes that only an imported state reaches, the diagram draws the entries to planned and deferred and the bring back of a deferred story to planned.
+- Deferred to planned needs an imported deferred story that holds a planned task, because `story defer` retires every task that is not done, WFST-FR-00020, and a deferred story takes no new task, WFST-FR-00019.
 
 - retired: the story is retired.
 - deferred: the story is in the deferred list; the story has no increment, and each of its tasks is done or retired.

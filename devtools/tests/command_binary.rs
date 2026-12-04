@@ -1,8 +1,8 @@
 //! The real `planstatemachine` binary: exit status, stream separation, and today's date.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-AR-00004 to WFST-AR-00006, WFST-AR-00008, WFST-AR-00050, and WFST-FR-00131.
-//! Exit status 2, WFST-AR-00007, WFST-AR-00052, and WFST-AR-00053, is tested in process,
+//! WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00050, and WFST-FR-00131.
+//! Exit status 2, WFST-AR-00162, WFST-AR-00052, and WFST-AR-00053, is tested in process,
 //! in `tests/command_line.rs`,
 //! where the test can hold the lock during the permission change.
 //! Each test name starts with the requirement ID it verifies.

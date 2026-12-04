@@ -122,6 +122,12 @@ pub enum Refusal {
         requirement: RequirementId,
         status: RequirementStatus,
     },
+    /// `from` is `None` for a requirement without a status.
+    RequirementTransitionNotAllowed {
+        requirement: RequirementId,
+        from: Option<RequirementStatus>,
+        to: RequirementStatus,
+    },
 }
 
 impl fmt::Display for Refusal {
@@ -278,6 +284,17 @@ impl fmt::Display for Refusal {
                 f,
                 "requirement {requirement} takes a replacement ID only when superseded, not when {status}"
             ),
+            Self::RequirementTransitionNotAllowed {
+                requirement,
+                from,
+                to,
+            } => {
+                let from = from.map_or("no status", RequirementStatus::name);
+                write!(
+                    f,
+                    "requirement {requirement} cannot change from {from} to {to}"
+                )
+            }
         }
     }
 }

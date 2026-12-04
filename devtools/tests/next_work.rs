@@ -650,6 +650,8 @@ fn wfst_fr_00105_answer_about_the_story_clears_the_failed_acceptance_question() 
 fn wfst_fr_00106_story_acceptance_carries_story_and_recheck_ids() {
     let mut plan = Plan::default();
     for req in ["Req-1", "Req-2"] {
+        plan.set_requirement_status(id(req), "draft".parse().unwrap(), None)
+            .unwrap();
         plan.set_requirement_status(id(req), "approved".parse().unwrap(), None)
             .unwrap();
     }

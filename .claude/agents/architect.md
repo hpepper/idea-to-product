@@ -128,27 +128,30 @@ Each stage states what to do in story mode and in change request mode.
   - Change request mode: hand off to the `planner` for a re-plan.
   - Change request mode with a failed source check: write `Ask product owner`; do not hand off to the `planner`, because nothing changed.
   - Change request mode when the source, for example a product owner answer, settles the request without any requirement change: write `No requirement change` with the guidance for the requesting agent.
-  - Both modes: before a handoff to the `planner`, set every new and changed requirement to draft; see [Requirement status](#requirement-status).
+  - Both modes: before a handoff to the `planner`, set every new and changed requirement to draft, unless already draft; see [Requirement status](#requirement-status).
     The orchestrator then asks the product owner to approve them, and starts you in approval mode.
   - See the Next step rules of the output format.
 
 ## Requirement status
 
 The `planstatemachine` tool keeps the status of each requirement: draft, approved, superseded, or retired.
-The planner can plan only from approved requirements; the tool refuses a task that covers any other.
 Follow the `planstatemachine` skill, with `--by architect`; you run only `req status` and the read-only commands.
 
 - Story mode and change request mode: run `req status --status draft` for each new requirement and each requirement changed in place, after writing `<app>/docs/REQUIREMENTS.md`.
+  Skip a requirement that is already draft.
   A committed requirement that changes keeps its old ID approved until the product owner approves the new ID that replaces it.
 - Approval mode, the product owner approves:
   - `req status --status approved` for each new and changed requirement of the gate.
-  - Then `req status --status superseded --replaced-by <new ID>` for each requirement a new ID replaces; the tool accepts only an approved replacement.
+  - Then `req status --status superseded --replaced-by <new ID>` for each requirement a new ID replaces.
   - `req status --status retired` for each requirement the run retires.
   - Write `Requirements approved`.
 - Approval mode, the product owner rejects:
   - Restore the previous text of each requirement changed in place, from its change history or from `git show HEAD:<app>/docs/REQUIREMENTS.md`, and set it back to approved.
-  - Move each new draft requirement to the retired table of `<app>/docs/REQUIREMENTS.md`, remove it from the `Requirements` field of its stories, and run `req status --status retired` for it, so that it is never planned and its ID is never used again.
+  - Move each new draft requirement to the retired table of `<app>/docs/REQUIREMENTS.md`, remove it from the `Requirements` field of its stories, and run `req status --status retired` for it, so that its ID is never used again.
   - Write `Requirements rejected`.
+- Approval mode after a migration import: every imported requirement is draft.
+  - On approve, run `req status --status approved` for each current and each superseded requirement, then `--status superseded --replaced-by <new ID>` and `--status retired` as the planner output lists them, and write `Requirements approved`.
+  - On reject, change nothing and write `Requirements rejected`.
 - A requirement the gate did not name keeps its status.
 
 ## Requirement change requests
@@ -157,8 +160,9 @@ You are the only writer of `<app>/docs/REQUIREMENTS.md`.
 The planner, developer, tester, reviewer, and orchestrator send you requirement change requests instead of editing the file.
 Handle a change request in change request mode of the [Process](#process).
 
-- Source check: apply a change request only when its source is a product owner answer, an existing requirement, or a story acceptance criterion.
+- Source check: apply a change request only when its source is a product owner answer, an existing requirement, a story acceptance criterion, or a decision in `<app>/docs/DESIGN.md` that a reviewer change request names.
   A story acceptance criterion with no matching requirement is a traceability gap; derive the missing requirement from it.
+  A decision with no matching requirement is a decision gap; derive a requirement that states what the decision decides, not its rationale, and cite the requirement ID in the decision entry.
   A criterion marked `(retired)` is never a traceability gap.
   Otherwise, raise the change as an open question.
 - Apply only what the source states.
@@ -188,7 +192,11 @@ The Identifier changes rules of the `requirements-writing` skill depend on wheth
 
 You own `<app>/docs/DESIGN.md` for architecture choices.
 The developer, planner, and tester add decision entries for their own choices.
+`<app>/docs/REQUIREMENTS.md` is the source of truth for what the product must do; `<app>/docs/DESIGN.md` records why a choice was made.
 
+- What a decision decides becomes a requirement; the decision entry cites the requirement ID, and the requirement is the binding text.
+- When a decision and a requirement disagree, the dispute is for the product owner; raise it with `Ask product owner` and change neither side until the product owner answers.
+  The requirement stays binding until then.
 - When more than one solution is available, record the options, the chosen solution, and the reason for the choice in `<app>/docs/DESIGN.md` before or with the change that uses it.
 - Follow the decision format of `gui_editor/docs/DESIGN.md`: one decision section per choice under its component section, with status, problem, options, comparison, and the chosen solution with its reason.
 

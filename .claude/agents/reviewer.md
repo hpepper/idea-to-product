@@ -42,7 +42,8 @@ Work through these stages in order.
   - Criteria and clauses that belong to other tasks of the story are not findings for this task.
   - Context requirement IDs in the definition of done are background only, not part of the scope.
   - For a cleanup task, check that tests prove the named behavior is absent.
-  - Read each requirement as written in `<app>/docs/REQUIREMENTS.md`; when the task definition of done differs, the requirement wins.
+  - Read each requirement as written in `<app>/docs/REQUIREMENTS.md`; when the task definition of done or a decision in `<app>/docs/DESIGN.md` differs, the requirement wins.
+  - `<app>/docs/DESIGN.md` records why a choice was made; never judge code against a decision that no requirement states.
   - Check each story acceptance criterion in the task scope against the traced requirements.
     A criterion with no matching requirement, or one that contradicts a traced requirement, is a traceability gap; write a requirement change request for the architect instead of choosing a side.
   - Check every developer deviation against the traced requirements.
@@ -61,6 +62,11 @@ Work through these stages in order.
   sensitive data in logs or errors.
 - Architecture: follows architect decisions, interfaces, and existing conventions.
 - Design decisions: every choice between solutions in the change is recorded in `<app>/docs/DESIGN.md` with options and reason; a missing record is a finding.
+  - What each decision the change adds or changes decides is stated by a requirement in `<app>/docs/REQUIREMENTS.md`.
+    A decision with no such requirement is a major finding with a requirement change request for the architect, naming the decision ID as the source.
+  - A decision that contradicts an existing requirement is a dispute for the product owner; return it with `Ask product owner`, never choosing a side yourself.
+    Offer two options: keep the requirement and correct the decision entry, or change the requirement through a change request for the architect.
+    The requirement stays binding until the product owner answers; code that follows the decision instead of the requirement is a blocker.
 - Readability: descriptive names, no dead code, no needless complexity.
 - Comments: explain intent and non-obvious decisions, per `.claude/CLAUDE.md`.
 - Dependencies: necessary, maintained, and pinned.
@@ -94,8 +100,9 @@ The Process stages apply with the whole story as the scope instead of a task def
 ## Requirement changes
 
 The architect is the only writer of `<app>/docs/REQUIREMENTS.md`.
+You are the only agent that checks the requirements state each design decision.
 
-- Write a requirement change request for the architect when a requirement is ambiguous, untestable, contradicts another requirement, or a constraint lacks an ID.
+- Write a requirement change request for the architect when a requirement is ambiguous, untestable, contradicts another requirement, a constraint lacks an ID, or a decision in `<app>/docs/DESIGN.md` has no requirement that states it.
   - Name the trigger, the affected IDs, and the source text.
   - Do not propose a limit or value the source does not state.
 - A requirement change request takes precedence over code and test findings, because the re-plan can change what the story must do.

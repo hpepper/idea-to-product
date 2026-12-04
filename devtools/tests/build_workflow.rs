@@ -1,7 +1,9 @@
 //! Conventions of the devtools build workflow, `.github/workflows/devtools.yml`, DD-012.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-AR-00101 to WFST-AR-00103 and WFST-AR-00105 to WFST-AR-00108 by inspection,
+//! WFST-AR-00099, WFST-AR-00101 to WFST-AR-00103,
+//! and WFST-AR-00105 to WFST-AR-00108 by inspection,
+//! WFST-AR-00143 and WFST-AR-00171 for the one test command of CI and `README.md`,
 //! and WFST-AR-00110 for the version rule step.
 //! The crate takes no YAML dependency, so the tests read the workflow as text,
 //! line by line, with the indentation that the workflow uses.
@@ -382,6 +384,160 @@ fn wfst_ar_00102_wfst_ar_00103_checks_fail_on_warnings_and_use_the_lock_file() {
     );
     let audit = &steps[position_of(&steps, "cargo-audit audit")];
     assert!(audit.contains("--deny warnings"), "{audit}");
+}
+
+// WFST-AR-00099: the events that start the build checks.
+
+/// The paths that start the workflow on every push and every pull request,
+/// as both events must list them.
+const TRIGGER_PATHS: [&str; 6] = [
+    "devtools/**",
+    "gui_editor/container/**",
+    "gui_editor/deny.toml",
+    "gui_editor/.cargo/audit.toml",
+    "gui_editor/check_advisory_ignores.sh",
+    ".github/workflows/devtools.yml",
+];
+
+/// The `paths:` entries of `event` under `on:`, without quotes.
+fn trigger_paths(text: &str, event: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(on) = lines.iter().position(|line| *line == "on:") else {
+        return Vec::new();
+    };
+    let on_block = block_after(&lines, on);
+    let on_lines: Vec<&str> = on_block.iter().map(String::as_str).collect();
+    let Some(event_at) = on_lines
+        .iter()
+        .position(|line| value_of(line, event) == Some(""))
+    else {
+        return Vec::new();
+    };
+    let event_block = block_after(&on_lines, event_at);
+    let event_lines: Vec<&str> = event_block.iter().map(String::as_str).collect();
+    let Some(paths_at) = event_lines
+        .iter()
+        .position(|line| value_of(line, "paths") == Some(""))
+    else {
+        return Vec::new();
+    };
+    block_after(&event_lines, paths_at)
+        .iter()
+        .filter_map(|line| line.trim_start().strip_prefix("- "))
+        .map(|entry| without_comment(entry).trim_matches('"').to_owned())
+        .collect()
+}
+
+/// Each `event: path` pair of TRIGGER_PATHS that the workflow does not list.
+fn missing_trigger_paths(text: &str) -> Vec<String> {
+    ["push", "pull_request"]
+        .iter()
+        .flat_map(|event| {
+            let listed = trigger_paths(text, event);
+            TRIGGER_PATHS
+                .iter()
+                .filter(move |path| !listed.iter().any(|entry| entry == *path))
+                .map(move |path| format!("{event}: {path}"))
+        })
+        .collect()
+}
+
+#[test]
+fn wfst_ar_00099_push_and_pull_request_start_the_checks_for_every_watched_path() {
+    let missing = missing_trigger_paths(&workflow_text());
+    assert!(missing.is_empty(), "{missing:#?}");
+}
+
+#[test]
+fn wfst_ar_00099_trigger_check_finds_a_missing_path_and_a_missing_event() {
+    let without_policy = "on:\n  push:\n    paths:\n      - \"devtools/**\"\n      - \"gui_editor/container/**\"\n      - \"gui_editor/.cargo/audit.toml\"\n      - \"gui_editor/check_advisory_ignores.sh\"\n      - \".github/workflows/devtools.yml\"\n      - \"gui_editor/deny.toml\"\n";
+    let missing = missing_trigger_paths(without_policy);
+    // Every path is missing under pull_request, and none under push.
+    assert_eq!(missing.len(), TRIGGER_PATHS.len(), "{missing:#?}");
+    assert!(
+        missing
+            .iter()
+            .all(|entry| entry.starts_with("pull_request: ")),
+        "{missing:#?}"
+    );
+    let push_without_deny = without_policy.replace("      - \"gui_editor/deny.toml\"\n", "");
+    let missing = missing_trigger_paths(&push_without_deny);
+    assert!(
+        missing.contains(&"push: gui_editor/deny.toml".to_owned()),
+        "{missing:#?}"
+    );
+}
+
+// WFST-AR-00143 and WFST-AR-00171: one test command, run in the tool image.
+
+/// The CI test step and the test command of `devtools/README.md`;
+/// `cargo test` exits with a non-zero status when any test fails.
+const CI_TEST_COMMAND: &str =
+    "run: bash gui_editor/container/tool_image.sh run devtools cargo test --locked";
+const DOCUMENTED_TEST_COMMAND: &str =
+    "- Test: `cargo test`, as a user other than uid 0, WFST-AR-00171.";
+
+/// The reasons why the step that runs `cargo test` would not fail the job
+/// with the exit status of that one command in the tool image.
+fn test_step_problems(text: &str) -> Vec<String> {
+    let steps = steps(text);
+    let test_steps: Vec<&String> = steps
+        .iter()
+        .filter(|step| step.contains("cargo test"))
+        .collect();
+    let mut problems = Vec::new();
+    if test_steps.len() != 1 {
+        problems.push(format!("{} steps run cargo test", test_steps.len()));
+    }
+    for step in test_steps {
+        if !step.lines().any(|line| line.trim() == CI_TEST_COMMAND) {
+            problems.push(format!("not the one tool image command: {step}"));
+        }
+        if step.contains("continue-on-error") {
+            problems.push(format!("ignores the exit status: {step}"));
+        }
+    }
+    if text.contains("continue-on-error") {
+        problems.push("a step or job ignores its exit status".to_owned());
+    }
+    problems
+}
+
+#[test]
+fn wfst_ar_00143_wfst_ar_00171_ci_runs_the_tests_with_one_tool_image_command() {
+    let problems = test_step_problems(&workflow_text());
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn wfst_ar_00143_test_step_check_finds_a_split_or_ignored_test_run() {
+    let good = format!(
+        "jobs:\n  devtools:\n    steps:\n      - name: Test devtools\n        {CI_TEST_COMMAND}\n"
+    );
+    assert!(test_step_problems(&good).is_empty());
+    let ignored = good.replace(
+        "      - name: Test devtools\n",
+        "      - name: Test devtools\n        continue-on-error: true\n",
+    );
+    assert!(!test_step_problems(&ignored).is_empty());
+    let on_the_runner = good.replace(
+        "bash gui_editor/container/tool_image.sh run devtools cargo test --locked",
+        "cd devtools && cargo test --locked",
+    );
+    assert!(!test_step_problems(&on_the_runner).is_empty());
+    let split = format!("{good}      - name: Test again\n        run: cargo test --lib\n");
+    assert!(!test_step_problems(&split).is_empty());
+}
+
+#[test]
+fn wfst_ar_00143_wfst_ar_00171_readme_documents_one_test_command_as_non_root() {
+    let readme = Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md");
+    let text = fs::read_to_string(&readme).unwrap();
+    assert!(
+        text.lines().any(|line| line == DOCUMENTED_TEST_COMMAND),
+        "{}",
+        readme.display()
+    );
 }
 
 // WFST-AR-00110: the version rule step.

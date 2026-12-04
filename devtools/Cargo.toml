@@ -1,6 +1,6 @@
 [package]
 name = "devtools"
-version = "0.4.0"
+version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
 # File::lock, used for the directory lock of DD-008, is stable from Rust 1.89.

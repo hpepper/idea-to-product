@@ -26,6 +26,8 @@ where
 fn plan() -> Plan {
     let mut plan = Plan::default();
     for req in ["Req-1", "Req-2"] {
+        plan.set_requirement_status(id(req), RequirementStatus::Draft, None)
+            .unwrap();
         plan.set_requirement_status(id(req), RequirementStatus::Approved, None)
             .unwrap();
     }
@@ -156,22 +158,21 @@ fn wfst_fr_00046_implemented_when_every_covering_task_is_done() {
 
 #[test]
 fn wfst_fr_00046_requirement_that_is_not_approved_has_no_coverage() {
-    let mut plan = plan();
-    add_task(&mut plan, "Task-1", "Story-1", &["Req-1"]);
-    move_task(&mut plan, "Task-1", Done);
-    plan.set_requirement_status(
-        id("Req-1"),
-        RequirementStatus::Superseded,
-        Some(id("Req-2")),
-    )
-    .unwrap();
-    assert_eq!(plan.coverage(&id("Req-1")), None, "superseded");
-    for status in [RequirementStatus::Draft, RequirementStatus::Retired] {
-        plan.set_requirement_status(id("Req-1"), status, None)
+    // WFST-FR-00204 allows no change between draft, superseded, and retired,
+    // so each status gets its own plan with a done covering task.
+    for (status, replacement) in [
+        (RequirementStatus::Superseded, Some(id("Req-2"))),
+        (RequirementStatus::Draft, None),
+        (RequirementStatus::Retired, None),
+    ] {
+        let mut plan = plan();
+        add_task(&mut plan, "Task-1", "Story-1", &["Req-1"]);
+        move_task(&mut plan, "Task-1", Done);
+        plan.set_requirement_status(id("Req-1"), status, replacement)
             .unwrap();
         assert_eq!(plan.coverage(&id("Req-1")), None, "{status}");
     }
-    assert_eq!(plan.coverage(&id("Req-9")), None, "unknown");
+    assert_eq!(plan().coverage(&id("Req-9")), None, "unknown");
 }
 
 #[test]

@@ -3,10 +3,13 @@
 //! above the version on the base branch.
 //! Exit status 0 when the rule holds, 1 when it is broken, 2 on a usage or input error.
 //!
-//! Each test builds a fresh git repository under `std::env::temp_dir()`,
+//! Each test builds a fresh git repository in a private test directory
+//! of `cli_support::create_test_dir`, WFST-AR-00153 to WFST-AR-00156,
 //! with a base commit and a branch commit, and runs the script with `bash`.
 //! Git reads no global or system configuration, so the tests need none.
 //! All data is synthetic.
+
+mod cli_support;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,10 +22,7 @@ struct Repo {
 
 impl Repo {
     fn new(test: &str) -> Self {
-        let dir =
-            std::env::temp_dir().join(format!("devtools-version-{}-{test}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
+        let dir = cli_support::create_test_dir("devtools-version", test);
         let repo = Self { dir };
         repo.git(&["-c", "init.defaultBranch=base", "init", "-q"]);
         repo

@@ -563,6 +563,7 @@ impl Plan {
     /// Stores a requirement status, creating the requirement on first use.
     /// A superseded requirement names another, approved replacement,
     /// WFST-FR-00052 and WFST-FR-00055 to WFST-FR-00057.
+    /// Only the status changes of WFST-FR-00204 are accepted.
     pub fn set_requirement_status(
         &mut self,
         id: RequirementId,
@@ -599,6 +600,14 @@ impl Plan {
                 });
             }
             (_, None) => {}
+        }
+        let from = self.requirement(&id).map(|requirement| requirement.status);
+        if !RequirementStatus::can_change(from, status) {
+            return Err(Refusal::RequirementTransitionNotAllowed {
+                requirement: id,
+                from,
+                to: status,
+            });
         }
         match self.requirements.iter_mut().find(|req| req.id == id) {
             Some(requirement) => {

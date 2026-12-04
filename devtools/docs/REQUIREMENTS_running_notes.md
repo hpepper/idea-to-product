@@ -415,3 +415,126 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Change-request-9, from the tester on 2026-12-02: WFST-AR-00118 stage 3 edited in place to the order the code follows, files, state file, request log, values, then items and rules in each command's order, because an item is found only in the loaded state.
   - Change-request-10, from the tester on 2026-12-02: a malformed request ID and an argument that the request log cannot hold are argument shape, 400, checked before any file; WFST-AR-00118 edited in place.
   - An empty or blank `--by` names no caller and is refused with 400, like an empty `--app`; WFST-FR-00197 edited in place; DD-011.
+
+## Story Mode Run on the First User Stories
+
+- Date: 2026-12-02.
+- Input: WFST-STORY-00001 to WFST-STORY-00009, all new; written from the charter alone, by the product owner answer recorded under item `plan`.
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- Stopped before any requirement or story edit, because the stories conflict with built requirements; returned to the business-analyst.
+- Story gaps returned:
+  - Gap-1, security: the Scope assumption "no authentication or roles" contradicts WFST-FR-00197, WFST-FR-00198, and WFST-AR-00119 to WFST-AR-00137; no criterion covers the caller check or the guards.
+  - Gap-2: WFST-STORY-00002-Criterion-3 "leaves every other task unchanged" contradicts WFST-FR-00018, which removes a retired task from the dependencies of other tasks.
+  - Gap-3: WFST-STORY-00003-Criterion-7 "Product owner acceptance" contradicts the draft, where the tester and the reviewer run the acceptance pass and the product owner decides at the `Story done` gate; no acceptance date is stored.
+  - Gap-4: WFST-STORY-00007-Criterion-1 "each scenario" contradicts WFST-AR-00081 and the product owner decision of 2026-11-30, which test only scenarios that use a tool command.
+  - Gap-5: WFST-STORY-00009 is `new`, but the `gui_editor` plan is already in the tool and scenario n passed; Criterion-3 reviews the imported state, the draft reviews the import file before `import`.
+- Proposed mapping for the next run, once the gaps are closed:
+  - Covered by existing IDs: WFST-STORY-00001, WFST-STORY-00004, WFST-STORY-00006, most criteria of WFST-STORY-00002, WFST-STORY-00003, WFST-STORY-00005, and WFST-STORY-00009.
+  - New requirements needed: requirement status transitions, WFST-STORY-00003-Criterion-5 and WFST-STORY-00001-Criterion-7; refusal reason with task, current state, and requested state, WFST-STORY-00002-Criterion-2; one task state change per command, WFST-STORY-00002-Criterion-3; answers never changed or deleted, WFST-STORY-00005-Criterion-5; tasks and their states in the coverage of a requirement, WFST-STORY-00003-Criterion-6; transition test coverage, one test command, and the untested scenario check, WFST-STORY-00007-Criterion-2 to WFST-STORY-00007-Criterion-4; agent definition rules, WFST-STORY-00008-Criterion-2, WFST-STORY-00008-Criterion-3, and WFST-STORY-00009-Criterion-3.
+- The `devtools` plan state holds no requirement, so every mapped WFST ID needs `req status --status draft` and the approval gate before the planner can plan from it.
+
+## Story Mode Run After the Gap Closure
+
+- Date: 2026-12-02.
+- Input: WFST-STORY-00001 to WFST-STORY-00009, all new, with Gap-1 to Gap-5 closed; product owner answers q-4:a, no acceptance date, and q-5:a, WFST-AR-00081 kept.
+- The architect guard blocked `git show HEAD:devtools/docs/REQUIREMENTS.md`, so every existing requirement counts as committed; no statement was changed, only story traces were added.
+- Story traces sit in the story table of the Traceability matrix and in the `Requirements` field of each story; the Traces to column was left unchanged for existing rows.
+- New: WFST-FR-00202 to WFST-FR-00206 and WFST-AR-00139 to WFST-AR-00152.
+- Code impact:
+  - WFST-FR-00204: `set_requirement_status` in `src/plan.rs` accepts every status change today, including none to approved and retired to approved.
+    - The allowed set follows the requirement states table of the state machine draft without its proposed draft to draft and approved to approved rows.
+    - Test helpers that create a requirement as approved in one step need a draft step first.
+  - WFST-AR-00139: the coverage line of the status report shows only implemented and verified, not the covering tasks.
+  - WFST-AR-00144: `tests/scenarios.rs` lists untested scenarios in a comment; no test reads the scenario table.
+- Interpretation: WFST-STORY-00009-Criterion-2 "with the item named" is met by WFST-FR-00184, because the line number names the record of the item.
+- Every existing requirement other than the superseded ones, and every new one, was set to draft in the plan state, so the requirement approval gate covers 295 IDs.
+
+## Story Acceptance Pass of WFST-STORY-00004
+
+- Date: 2026-12-03.
+- Test file: `devtools/tests/story_00004_story_acceptance_tester.rs`, run through the binary; every criterion and mapped requirement passes, with the re-check IDs WFST-AR-00157 and WFST-AR-00158.
+- Change-request-21, for the architect: WFST-AR-00005 allows only gate lines followed by one signal or the requested data, but WFST-FR-00164, WFST-FR-00165, and WFST-FR-00189 ask for a result line before the next work answer of `finding record` and `import`.
+  - `finding close` and `finding reopen` also write the finding line first, and no requirement names that line.
+  - An ignored test states WFST-AR-00005 as written.
+
+## Change-request-21, Result Lines
+
+- Date: 2026-12-03.
+- Source: product owner answer "Apply" of 2026-12-03, recorded under WFST-STORY-00004.
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- Architect choice, matching `apply` in `src/cli.rs`: the result line stands first, before the gate lines; the product owner decides at the requirement approval gate.
+- Superseded: WFST-AR-00005 by WFST-AR-00159, WFST-AR-00063 by WFST-AR-00160.
+- New: WFST-AR-00161, the closed list of commands with a result line; WFST-FR-00207 and WFST-FR-00208, the result lines of `finding close` and `finding reopen`.
+- Unchanged: WFST-FR-00164, WFST-FR-00165, and WFST-FR-00189 hold as written, because the result line stands before the next work answer; the vocabulary term Result line ties them to WFST-AR-00161.
+- Code impact: none expected; tests that cite WFST-AR-00005 or WFST-AR-00063 move to the new IDs, and the ignored test of WFST-AR-00005 is replaced by a test of WFST-AR-00159.
+
+## Change-request-22 and Change-request-23, Exit Status 2 Verification
+
+- Date: 2026-12-03.
+- Source: reviewer findings Major-1 and Major-2 of the WFST-STORY-00006 acceptance pass; product owner answers "Apply" of 2026-12-03, recorded under Task-10.
+- The reviewer numbers 22 and 23 were free and are kept.
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- Change-request-22, decision gap of DD-017: WFST-AR-00164 to WFST-AR-00166 state what DD-017 decides; the test name `exit_2` and the filter text stay in DD-017.
+  - WFST-AR-00143 is unchanged: a run as root still uses one test command, with the filter of WFST-AR-00166.
+  - Not applied, raised as an open question: Nit-3, the permission tests of WFST-AR-00009 that still pass as root.
+- Change-request-23: WFST-AR-00007 superseded by WFST-AR-00162, the directory sync, verified by test, and WFST-AR-00163, the status report write, verified by inspection.
+  - Architect choice, DD-018: inspection instead of a fault seam; the product owner decides at the requirement approval gate.
+  - WFST-AR-00167 states the security consideration of the request: no caller input makes a write of the tool fail.
+- Code impact: tests that cite WFST-AR-00007 move to WFST-AR-00162 or WFST-AR-00163; no change to the tool expected.
+- Approved on 2026-12-03, product owner answer "Approve all": WFST-AR-00162 to WFST-AR-00167 approved, WFST-AR-00007 superseded with replacement WFST-AR-00162, DD-018 accepted.
+  - The tool keeps one replacement ID; the superseded table names both WFST-AR-00162 and WFST-AR-00163.
+
+## Change-request-24, Permission Tests of Exit Status 5
+
+- Date: 2026-12-03.
+- Source: planner change request from Nit-3 of the WFST-STORY-00006 acceptance review; product owner answer to Q-9 of 2026-12-03, recorded under WFST-STORY-00002: "Yes: the architect adds a requirement for the WFST-AR-00009 permission tests and renames the test filter of WFST-AR-00166".
+- Approved requirements count as committed, because git cannot read this repository.
+- New: WFST-AR-00168, the rule of WFST-AR-00164 for the tests of WFST-AR-00009.
+- Superseded: WFST-AR-00166 by WFST-AR-00169, the filter that also leaves out the tests of WFST-AR-00168; WFST-AR-00165 by WFST-AR-00170, because WFST-AR-00165 cited WFST-AR-00166.
+  - WFST-AR-00170 keeps the scope of WFST-AR-00165, the tests of WFST-AR-00164 only.
+- DD-017 extended; the filter text `exit_2` becomes `unprivileged_only`.
+- Not applied, raised as an open question: whether the failure message of a WFST-AR-00168 test names the cause and the filter.
+- Code impact: the WFST-AR-00009 permission tests in `tests/command_line.rs` fail instead of returning early; the exit status 2 tests are renamed; the planned Task-19 and Task-14 move from WFST-AR-00165 and WFST-AR-00166 to the new IDs.
+- Rejected on 2026-12-03 at the requirement approval gate, product owner answer "Option A": WFST-AR-00168 to WFST-AR-00170 retired and kept in the retired table; WFST-AR-00165 and WFST-AR-00166 stayed approved; the edits to REQUIREMENTS.md, USER_STORIES.md, and DD-017 were reverted.
+
+## Change-request-25, No Test Run as uid 0
+
+- Date: 2026-12-03.
+- Source: product owner answer "Option A" of 2026-12-03 at the Change-request-24 gate: the devtools tests never run as root, uid 0, in CI or locally, and the rootless Docker branch of `gui_editor/container/tool_image.sh` runs as a non-root user or refuses to run.
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- New: WFST-AR-00171, no test run as uid 0; WFST-AR-00172, refusal of a tool image run that cannot avoid uid 0; WFST-AR-00173, files on the host belong to the host user.
+- Superseded: WFST-AR-00165 by WFST-AR-00174, the failure message without the filter.
+- Retired: WFST-AR-00166, the skip filter, because no run as uid 0 remains to skip.
+- Unchanged: WFST-AR-00164 stays as the safeguard that makes a run as uid 0 fail; WFST-AR-00009, WFST-AR-00143, and WFST-AR-00162 hold as written.
+  - Nit-3 of the WFST-STORY-00006 review is closed by WFST-AR-00171: the WFST-AR-00009 permission tests run only as a non-root user.
+- Devtools requirements, not GEDT: the need concerns the tests of the tool; `gui_editor` owns the script, and no GEDT requirement states the container user.
+- Architect choices, decided by the product owner at the approval gate: WFST-AR-00173 keeps the ownership intent that the script comment of `select_user_args` stated without an ID; DD-019 refuses rootless Docker and a host user with uid 0.
+- Code impact: `select_user_args` in `gui_editor/container/tool_image.sh`; the exit status 2 helper drops `--skip exit_2` from its message, now `run_with_failed_sync` in `tests/cli_support/mod.rs` with the guard `assert_sync_can_fail`; documents that name `--skip exit_2`.
+- Approved on 2026-12-03, product owner answer "Approve all": WFST-AR-00171 to WFST-AR-00174 approved, WFST-AR-00165 superseded with replacement WFST-AR-00174, WFST-AR-00166 retired, DD-017 change and DD-019 accepted.
+  - The gate question stated that DD-019 refuses rootless Docker and a host user with uid 0 for every tool image command, `gui_editor` builds and tests included.
+
+## Change-request-26, Failed Engine Query
+
+- Date: 2026-12-03.
+- Source: reviewer finding Minor-1 and Nit-1 of Task-20, WFST-STORY-00007; product owner answer "Fail closed" of 2026-12-03, recorded under Task-20.
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- No requirement change: the refusal after a failed `docker info` is the means by which the script keeps WFST-AR-00173; DD-019 records the choice.
+  - WFST-AR-00171 and WFST-AR-00172 hold as written: the container uid is never 0 on that path.
+  - No GEDT requirement: GEDT-AR-00025 does not state the container user, as under Change-request-25.
+- Scope as answered: a non-zero exit of `info`; a successful `info` without the rootless entry still counts as rootful Docker.
+- Nit-1 applied: the DD-019 refusal covers every command of the script, `build` included.
+- Documentation drift fixed: DD-017 Consequences and the Change-request-25 code impact name `run_with_failed_sync` and `assert_sync_can_fail` in `tests/cli_support/mod.rs`.
+- WFST-AR-00167 stays Secondary, mandatory security from the product owner answer to Change-request-23; Task-19 of WFST-STORY-00006 covers the requirement, and the tool derives that story mapping from the task, WFST-FR-00045, so no trace changes.
+
+## Change-request-27, Story State Diagram
+
+- Date: 2026-12-04.
+- Source: developer change request of Task-12, WFST-STORY-00007, called Change-request-1 in the developer report; product owner answer "Go with option a" of 2026-12-03, recorded under Task-12.
+- Trigger: WFST-STORY-00007-Criterion-2 asks for a test of each allowed story transition, while WFST-AR-00141 names the transitions of the story state diagram, which left out transitions the tool allows.
+- No requirement change: the story state diagram of the state machine draft is completed, and WFST-AR-00141 holds as written.
+- Added, each checked against the rules: planned, in progress, waiting, ready for acceptance, and done to deferred, WFST-FR-00031; new story to ready for acceptance by `story add`, WFST-FR-00027; deferred to ready for acceptance, WFST-FR-00020, WFST-FR-00027, WFST-FR-00088; planned to waiting, WFST-FR-00026; in progress to planned and waiting to planned, WFST-FR-00013; waiting to ready for acceptance; ready for acceptance and done to planned, WFST-FR-00081.
+  - Every transition the developer listed is allowed; none was left out.
+- Labels widened on existing arrows, so that each pair of states has one arrow, as the completeness test of `tests/story_transitions.rs` needs.
+- Not drawn: changes that keep the story state, and changes that only an imported state reaches, other than the entries to planned and deferred and the bring back of a deferred story to planned that the diagram already held.
+- The diagram now holds 31 transitions instead of 18.
+- WFST-STORY-00003-Criterion-2 also cites the story state machine of the draft; the tool behaviour is unchanged, so its acceptance needs no re-check.

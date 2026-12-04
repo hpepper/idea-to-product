@@ -121,6 +121,8 @@ fn wfst_fr_00009_new_task_stores_every_field() {
         depends_on: Vec::new(),
     })
     .unwrap();
+    plan.set_requirement_status(id("Req-1"), "draft".parse().unwrap(), None)
+        .unwrap();
     plan.set_requirement_status(id("Req-1"), "approved".parse().unwrap(), None)
         .unwrap();
     plan.add_task(new_task("Task-1", "Story-1", &[])).unwrap();

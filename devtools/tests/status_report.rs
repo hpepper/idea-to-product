@@ -82,10 +82,14 @@ fn change(plan: &mut Plan, task: &str, to: TaskState, reason: Option<&str>) {
 fn ordered_plan() -> Plan {
     let mut plan = Plan::default();
     for requirement in ["Req-3", "Req-1", "Req-2"] {
+        plan.set_requirement_status(id(requirement), RequirementStatus::Draft, None)
+            .unwrap();
         plan.set_requirement_status(id(requirement), RequirementStatus::Approved, None)
             .unwrap();
     }
     plan.set_requirement_status(id("Req-5"), RequirementStatus::Draft, None)
+        .unwrap();
+    plan.set_requirement_status(id("Req-4"), RequirementStatus::Draft, None)
         .unwrap();
     plan.set_requirement_status(id("Req-4"), RequirementStatus::Approved, None)
         .unwrap();
@@ -167,6 +171,7 @@ fn wfst_ar_00085_parts_follow_the_required_order() {
         "## Tasks",
         "## Requirement Coverage",
         "## Answers",
+        "## Security Findings",
     ];
     let positions: Vec<usize> = parts.iter().map(|part| position(&text, part)).collect();
     assert!(
@@ -190,6 +195,8 @@ fn wfst_ar_00085_next_work_is_the_answer_of_the_plan() {
     assert!(section(&text, "Next Work")[0].contains("item plan"));
     add_story(&mut plan, "Story-1", "Inc-1");
     plan.record_answer(answer("plan", None, true, "Approved."))
+        .unwrap();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
         .unwrap();
     plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
         .unwrap();
@@ -260,9 +267,9 @@ fn wfst_ar_00085_coverage_lists_only_approved_requirements() {
     assert_eq!(
         section(&text, "Requirement Coverage"),
         [
-            "- Req-1: implemented, verified",
-            "- Req-2: not implemented, not verified",
-            "- Req-3: not implemented, not verified",
+            "- Req-1: implemented, verified, covering tasks Task-1 done",
+            "- Req-2: not implemented, not verified, covering tasks none",
+            "- Req-3: not implemented, not verified, covering tasks none",
         ]
     );
 }
@@ -434,6 +441,8 @@ const MARKUP_ESCAPED: &str =
 /// The fields of WFST-AR-00047 in one plan, each holding `MARKUP`.
 fn plan_with_markup_everywhere() -> Plan {
     let mut plan = Plan::default();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
         .unwrap();
     add_story(&mut plan, "Story-1", "Inc-1");
@@ -545,6 +554,8 @@ fn wfst_ar_00047_report_holds_no_unescaped_markup() {
 fn wfst_ar_00047_wait_reason_in_plan_waiting_next_work_is_escaped() {
     let mut plan = Plan::default();
     add_story(&mut plan, "Story-1", "Inc-1");
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
         .unwrap();
     add_task(&mut plan, "Task-1", "Story-1", "Inc-1", &[]);
@@ -573,6 +584,8 @@ fn wfst_ar_00047_identifiers_and_structure_are_not_escaped() {
 
 fn plain_plan() -> Plan {
     let mut plan = Plan::default();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
         .unwrap();
     add_story(&mut plan, "Story-1", "Inc-1");

@@ -78,7 +78,6 @@ Work through these stages in order.
 
 ## Story acceptance mode
 
-The orchestrator starts this mode when every task of a story is done.
 The pass proves that the tasks together meet the whole story.
 
 - Expect the `story show` output with the re-check requirement IDs, the story with all its acceptance criteria, all its `FEAT-TYPE-nnnnn` items, the answers recorded for the story, the `task show` output of every task of the story with its changed files, and any test findings from the last acceptance review.
@@ -117,10 +116,15 @@ The architect is the only writer of `<app>/docs/REQUIREMENTS.md`.
 
 ## Design decisions
 
-The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
+`<app>/docs/REQUIREMENTS.md` is the source of truth for what the product must do.
+`<app>/docs/DESIGN.md` records why a choice was made; a decision binds only through the requirement that states it.
 
+- Test from the requirements; never read a decision in `<app>/docs/DESIGN.md` as a requirement.
+- When a decision and a requirement disagree, follow the requirement and list the mismatch as a note in the output; the reviewer raises the dispute with the product owner.
+- The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
 - When more than one solution is available, record the options, the chosen solution, and the reason for the choice in `<app>/docs/DESIGN.md` before or with the change that uses it.
 - Follow the decision format of `gui_editor/docs/DESIGN.md`: one decision section per choice under its component section, with status, problem, options, comparison, and the chosen solution with its reason.
+- Do not raise a requirement change request to turn a decision into a requirement; the reviewer checks that the requirements state each decision.
 
 ## Security testing
 

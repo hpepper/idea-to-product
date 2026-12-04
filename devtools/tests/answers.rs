@@ -554,6 +554,8 @@ fn wfst_fr_00128_accepts_ids_that_only_contain_plan() {
         })
         .unwrap();
         plan.add_task(new_task(&task, &story)).unwrap();
+        plan.set_requirement_status(id(&requirement), RequirementStatus::Draft, None)
+            .unwrap();
         plan.set_requirement_status(id(&requirement), RequirementStatus::Approved, None)
             .unwrap();
     }
@@ -583,6 +585,8 @@ fn wfst_fr_00129_plan_approval_survives_every_later_operation() {
     checks.push((
         "requirement",
         Box::new(|p| {
+            p.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
+                .unwrap();
             p.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
                 .unwrap()
         }),

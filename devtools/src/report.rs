@@ -1,5 +1,6 @@
 //! The status report, `<app>/docs/PLAN_STATUS.md`, WFST-AR-00015, WFST-AR-00085,
-//! WFST-AR-00025, and WFST-AR-00038.
+//! WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, WFST-AR-00139, WFST-AR-00157,
+//! and WFST-AR-00158.
 //!
 //! Every item is one line,
 //! so line-based tools such as grep and sed can process the report.
@@ -214,7 +215,8 @@ pub fn write(plan: &Plan) -> String {
     if plan.tasks().is_empty() {
         let _ = writeln!(report, "- none");
     }
-    for task in plan.tasks_in_plan_order() {
+    let tasks_in_plan_order = plan.tasks_in_plan_order();
+    for task in &tasks_in_plan_order {
         let _ = writeln!(report, "{}", task_line(task));
     }
 
@@ -225,9 +227,17 @@ pub fn write(plan: &Plan) -> String {
     for requirement in requirements {
         if let Some(coverage) = plan.coverage(&requirement.id) {
             any = true;
+            // WFST-AR-00139 names every task that covers the requirement,
+            // so retired tasks and tasks of retired stories are listed,
+            // although they are not counted tasks of WFST-FR-00046; see DD-016.
+            let covering: Vec<String> = tasks_in_plan_order
+                .iter()
+                .filter(|task| task.covers.contains(&requirement.id))
+                .map(|task| format!("{} {}", task.id, task.state))
+                .collect();
             let _ = writeln!(
                 report,
-                "- {}: {}, {}",
+                "- {}: {}, {}, covering tasks {}",
                 requirement.id,
                 if coverage.implemented {
                     "implemented"
@@ -238,7 +248,8 @@ pub fn write(plan: &Plan) -> String {
                     "verified"
                 } else {
                     "not verified"
-                }
+                },
+                join(&covering)
             );
         }
     }

@@ -114,6 +114,8 @@ fn done_story() -> Plan {
 }
 
 fn approved(plan: &mut Plan, requirement: &str) {
+    plan.set_requirement_status(id(requirement), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id(requirement), RequirementStatus::Approved, None)
         .unwrap();
 }
@@ -639,6 +641,8 @@ fn wfst_fr_00089_accepts_recheck_id_in_any_status() {
     let mut plan = done_story();
     approved(&mut plan, "Req-new");
     plan.set_requirement_status(id("Req-draft"), RequirementStatus::Draft, None)
+        .unwrap();
+    plan.set_requirement_status(id("Req-old"), RequirementStatus::Draft, None)
         .unwrap();
     plan.set_requirement_status(id("Req-old"), RequirementStatus::Approved, None)
         .unwrap();

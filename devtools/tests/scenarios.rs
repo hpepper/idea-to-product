@@ -6,8 +6,9 @@
 //! state changes, `next` answers, gate lines, refusals, and request replays.
 //! Agent steps of the path are not tested; the test sends what the agent would send.
 //!
-//! Scenarios without a test, with the reason from the Tool commands column:
-//! - u, v, y2, z2, z3, z6, z7: none, agent integration.
+//! Each test name starts with `scenario_<id>_`;
+//! `tests/scenario_table.rs` fails for each scenario with a tool command
+//! that no test names, WFST-AR-00144.
 //!
 //! All data is synthetic.
 
@@ -347,6 +348,7 @@ fn scenario_e_change_request_rejected_answer_is_binding() {
 fn scenario_f_requirement_change_reaches_done_story_through_shared_interface() {
     let app = App::new("scenario_f");
     approved_plan(&app);
+    req(&app, "Req-2", "draft");
     req(&app, "Req-2", "approved");
     finish(&app, "Task-1");
     acceptance(&app, "Story-1", "passed");
@@ -1033,6 +1035,7 @@ fn scenario_w_product_owner_rejects_a_defect_task() {
 #[test]
 fn scenario_x_session_starts_on_unapproved_plan() {
     let app = App::new("scenario_x");
+    req(&app, "Req-1", "draft");
     req(&app, "Req-1", "approved");
     app.change(&["story", "add", "--id", "Story-1", "--increment", "Inc-1"]);
     task_add(&app, "Task-1", "Story-1", "story", &["Req-1"]);
@@ -1212,6 +1215,7 @@ fn scenario_z5_product_owner_rejects_change_at_approval_gate() {
 fn scenario_z8_retired_story_loses_last_trace_of_requirement() {
     let app = App::new("scenario_z8");
     approved_plan(&app);
+    req(&app, "Req-2", "draft");
     req(&app, "Req-2", "approved");
     app.change(&["story", "add", "--id", "Story-2", "--increment", "Inc-1"]);
     task_add(&app, "Task-2", "Story-2", "story", &["Req-1", "Req-2"]);

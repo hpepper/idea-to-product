@@ -47,12 +47,12 @@ fn add_task(plan: &mut Plan, task: &str, depends_on: &[&str]) {
 /// where Task-2 depends on Task-1; the plan is approved.
 fn plan() -> Plan {
     let mut plan = Plan::default();
-    for (requirement, status) in [
-        ("Req-1", RequirementStatus::Approved),
-        ("Req-2", RequirementStatus::Approved),
-        ("Req-3", RequirementStatus::Draft),
-    ] {
-        plan.set_requirement_status(id(requirement), status, None)
+    for requirement in ["Req-1", "Req-2", "Req-3"] {
+        plan.set_requirement_status(id(requirement), RequirementStatus::Draft, None)
+            .unwrap();
+    }
+    for requirement in ["Req-1", "Req-2"] {
+        plan.set_requirement_status(id(requirement), RequirementStatus::Approved, None)
             .unwrap();
     }
     plan.add_story(NewStory {
@@ -282,6 +282,7 @@ const R: &str = "--request";
 
 fn cli_fixture(app: &App) {
     cli_support::approved_plan(app);
+    app.change(&["req", "status", "--id", "Req-2", "--status", "draft"]);
     app.change(&["req", "status", "--id", "Req-2", "--status", "approved"]);
     app.change(&["req", "status", "--id", "Req-3", "--status", "draft"]);
     for (task, depends) in [("Task-2", Some("Task-1")), ("Task-3", None)] {

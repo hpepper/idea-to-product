@@ -207,6 +207,22 @@ impl RequirementStatus {
             Self::Retired => "retired",
         }
     }
+
+    /// Status change table of WFST-FR-00204,
+    /// where `None` is a requirement without a status.
+    /// Superseded and retired are final, so a requirement ID is never reused,
+    /// WFST-STORY-00001-Criterion-7.
+    /// The replacement rules of WFST-FR-00052 and WFST-FR-00055 to WFST-FR-00057
+    /// are checked in `Plan::set_requirement_status`.
+    pub fn can_change(from: Option<Self>, to: Self) -> bool {
+        use RequirementStatus::{Approved, Draft, Retired, Superseded};
+        matches!(
+            (from, to),
+            (None, Draft)
+                | (Some(Draft), Approved | Retired)
+                | (Some(Approved), Draft | Superseded | Retired)
+        )
+    }
 }
 
 impl FromStr for RequirementStatus {

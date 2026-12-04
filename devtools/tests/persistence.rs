@@ -13,8 +13,11 @@
 //! except the child process helper of the WFST-AR-00027 test.
 //! Tests named after a fixed defect, Defect-1 to Defect-3, stay as regression tests.
 //! All data is synthetic.
-//! File system tests work only inside a fresh directory under `std::env::temp_dir()`,
+//! File system tests work only inside a fresh private test directory
+//! of `cli_support::create_test_dir`, WFST-AR-00153 to WFST-AR-00156,
 //! which each test removes at the end.
+
+mod cli_support;
 
 use std::fmt::Debug;
 use std::fs;
@@ -108,9 +111,15 @@ fn change(plan: &mut Plan, task: &str, to: TaskState, reason: Option<&str>) {
 /// so that plan order differs from the order the items were added.
 fn rich_plan() -> Plan {
     let mut plan = Plan::default();
+    plan.set_requirement_status(id("Req-2"), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id("Req-2"), RequirementStatus::Approved, None)
         .unwrap();
+    plan.set_requirement_status(id("Req-1"), RequirementStatus::Draft, None)
+        .unwrap();
     plan.set_requirement_status(id("Req-1"), RequirementStatus::Approved, None)
+        .unwrap();
+    plan.set_requirement_status(id("Req-3"), RequirementStatus::Draft, None)
         .unwrap();
     plan.set_requirement_status(id("Req-3"), RequirementStatus::Approved, None)
         .unwrap();
@@ -362,20 +371,14 @@ fn record_ids(text: &str, kind: &str, key: &str) -> Vec<String> {
 
 // File system helpers.
 
-/// A fresh directory under the system temporary directory, removed on drop.
-/// The name holds the process ID and the test name, so parallel tests never share it.
+/// A fresh private test directory of `cli_support::create_test_dir`, removed on drop.
 struct TestDir {
     root: PathBuf,
 }
 
 impl TestDir {
     fn new(test: &str) -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "devtools-persistence-{}-{test}",
-            std::process::id()
-        ));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
+        let root = cli_support::create_test_dir("devtools-persistence", test);
         Self { root }
     }
 

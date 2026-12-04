@@ -451,13 +451,13 @@ fn wfst_ar_00049_state_file_holds_request_command_and_first_output() {
     assert_eq!(command[..6], STORY_ADD[..6]);
     assert!(!command.contains(&"--app"));
     assert!(!command.iter().any(|arg| arg.contains(&app.app_arg())));
-    // One record per applied request: four setup requests and this one.
+    // One record per applied request: five setup requests and this one.
     let records = app
         .state_text()
         .lines()
         .filter(|line| line.starts_with("request\t"))
         .count();
-    assert_eq!(records, 5);
+    assert_eq!(records, 6);
 }
 
 #[test]

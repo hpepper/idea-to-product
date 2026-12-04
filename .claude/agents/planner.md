@@ -31,10 +31,7 @@ Follow the `planstatemachine` skill for running it, quoting values, and request 
 
 - You run `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `question add`, `import`, and the read-only commands.
 - The orchestrator records task progress, story acceptance results, product owner answers, and security findings; you never run `answer record`, `acceptance record`, or `finding record`.
-- The tool refuses a task that covers a requirement that is not approved, a state change its rules forbid, and a story or task ID that already exists.
-  A refusal you did not expect means the plan and the state disagree: write `Refused` with the refusal verbatim, which stops the chain.
-- `--depends`, `--done-when`, and `--covers` of `task update` replace the stored list with the values given; pass the full new list.
-  The `--clear-` switches empty a list and never come with values for the same list.
+- A tool refusal you did not expect means the plan and the state disagree: write `Refused` with the refusal verbatim, which stops the chain.
 - `<app>/docs/PLAN.md` keeps only the plan content: goal, MVP scope, increments with their value and exit criteria, task descriptions and sizes, risks, and the dependency graph.
   It holds no states, answers, or questions; the status report `<app>/docs/PLAN_STATUS.md` shows them.
 
@@ -54,13 +51,11 @@ The orchestrator starts you in one of these modes:
 You never ask the product owner directly; the orchestrator relays your questions.
 
 - Enter each question with `question add`: a question ID such as `Q-12`, the item key it concerns, the text, the options, and a recommended default.
-  The tool keeps it pending until the orchestrator records the answer.
 - In migration mode, before the state file exists, return the questions with `Ask product owner` instead; see Migration.
 - Decide every change request before you change anything; a run that ends with `Hand off to architect` changes nothing.
   The one exception is decision mode: a change request whose source is a product owner answer may follow the changes the answers require.
 - Ask at most four questions per round; enter longer lists over several rounds.
 - Before asking, run `answer find` for the item; never ask what an earlier answer settles.
-- The tool raises the plan approval question and the failed acceptance question itself; never enter them.
 
 ## Input contract
 
@@ -122,7 +117,7 @@ Work through these stages in order.
   - `task add` for each task, with its story, kind, increment, `--depends` per task, `--done-when` per criterion ID, and `--covers` per requirement ID.
   - Plan order is the order you enter the stories and tasks.
 
-The tool then answers `Ask product owner: plan approval`; the orchestrator asks, and starts you in decision mode when the product owner does not approve.
+The orchestrator asks the product owner to approve the plan, and starts you in decision mode when the product owner does not approve.
 
 ## Re-plan mode
 
@@ -140,14 +135,13 @@ Update the existing plan instead of planning from scratch.
 - For an affected story reached only by shared interface, shared component, or dependency:
   - Add the changed requirement IDs as context to the task description in `<app>/docs/PLAN.md` of each task that is not done or retired.
     Context IDs are background for the developer, tester, and reviewer, never part of the task scope.
-  - Run `story reopen` with `--recheck` per changed requirement ID, which sets the story acceptance to pending.
-- A new task sets the story acceptance to pending by itself.
-- For each story that is now retired, run `story retire`, which retires every task of the story that is not done.
+  - Run `story reopen` with `--recheck` per changed requirement ID.
+- For each story that is now retired, run `story retire`.
   Then fix every task that depended on a retired task with `task update`: replace the dependency with the task that takes over its work, or drop it.
   For each retired task that has changed files, ask whether to add a cleanup task that removes its behavior, and which active story owns it.
 - Bring a deferred story back with `story bring-back` and its increment; defer a story with `story defer`.
 - Place requirements without a remaining active story in the deferred list of `<app>/docs/PLAN.md`.
-- Rework, defect, cleanup, and new tasks of affected stories come before any other task that is not done: the tool appends a new task to plan order, so make each such other task depend on them with `task update`, keeping its earlier dependencies.
+- Rework, defect, cleanup, and new tasks of affected stories come before any other task that is not done: make each such other task depend on them with `task update`, keeping its earlier dependencies.
 - Confirm again that the tasks of each affected story cover every acceptance criterion and requirement clause.
 - Ask the product owner when the re-plan adds or retires a story, changes MVP scope, increment order, or the deferred list, or adds a rework task to a done story.
 
@@ -194,17 +188,17 @@ An existing `<app>/docs/PLAN.md` can predate the tool.
   - An empty field may be left out; a field that has no empty form, such as `approves`, is required: each `answer` record needs `approves=yes` or `approves=no`.
   - One `increment` record per increment, one `story` record per story, and one `task` record per task, in plan order, each with its current state.
   - A task the product owner said must not start yet, that waits for an external event, or that is not scheduled becomes `state=waiting`, with that statement as the wait reason.
-  - One `requirement` record per requirement in `<app>/docs/REQUIREMENTS.md`: `approved` for each requirement the file states as current, and `superseded` or `retired` for each the file marks so, with its replacement ID; the product owner confirms the statuses in the import file review.
-  - One `answer` record per approval or product owner answer the file records, with its date and quote; the plan approval only when the file records one.
+  - One `requirement` record per requirement in `<app>/docs/REQUIREMENTS.md`, each with `status=draft`, before the story and task records; the requirement approval gate after the import sets the statuses.
+  - One `answer` record per approval or product owner answer the file records, with its date and quote; a plan approval the file records gets `approves=no`, so that the product owner approves the plan again after the import.
   - Expand short requirement IDs to the full `FEAT-TYPE-nnnnn` form, and add the covered criterion IDs and requirement IDs to each task that is not done.
-- The tool imports only into an empty plan, so run no other changing command before `import`.
+- Run no other changing command before `import`.
   Return the questions with `Ask product owner`, in rounds of at most four, and write no file before the first round:
   - to confirm each task state the file does not show, with planned as the default;
   - for stories whose tasks are all done, whether to run a story acceptance pass or record the acceptance as passed;
   - finally, to review the import file before it is loaded.
 - The orchestrator records no answer before the import; it starts you in migration mode again with the questions and answers.
   Add each answer to the import file as an `answer` record, verbatim, with today's date, so that the import keeps it.
-- After the product owner approves the import file, run `import --file <app>/docs/plan_import.txt`, then remove the states, answers, and questions from `<app>/docs/PLAN.md`, and write `Plan entered`.
+- After the product owner approves the import file, run `import --file <app>/docs/plan_import.txt`, then remove the states, answers, and questions from `<app>/docs/PLAN.md`, and write `Plan entered` with three lists of the imported requirement IDs: current, superseded with the replacement ID, and retired, as `<app>/docs/REQUIREMENTS.md` marks them.
 - Never invent an approval; a plan without a recorded approval stays unapproved.
 
 ## Planning rules
@@ -237,10 +231,15 @@ The architect is the only writer of `<app>/docs/REQUIREMENTS.md` and of the requ
 
 ## Design decisions
 
-The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
+`<app>/docs/REQUIREMENTS.md` is the source of truth for what the product must do.
+`<app>/docs/DESIGN.md` records why a choice was made; a decision binds only through the requirement that states it.
 
+- Plan from the requirements; never read a decision in `<app>/docs/DESIGN.md` as a requirement.
+- When a decision and a requirement disagree, follow the requirement and list the mismatch as a note in the output; the reviewer raises the dispute with the product owner.
+- The architect owns `<app>/docs/DESIGN.md` for architecture choices; you add decision entries for your own choices.
 - When more than one solution is available, record the options, the chosen solution, and the reason for the choice in `<app>/docs/DESIGN.md` before or with the change that uses it.
 - Follow the decision format of `gui_editor/docs/DESIGN.md`: one decision section per choice under its component section, with status, problem, options, comparison, and the chosen solution with its reason.
+- Do not raise a requirement change request to turn a decision into a requirement; the reviewer checks that the requirements state each decision.
 
 ## Documents
 

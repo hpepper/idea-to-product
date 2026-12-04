@@ -84,9 +84,9 @@ impl Plan {
     }
 
     /// Coverage of an approved requirement, WFST-FR-00045 to WFST-FR-00047.
-    /// The stories that map to the requirement are the stories of its covering tasks.
-    /// Retired tasks, and every task of a retired story, cover nothing.
-    /// A requirement without a covering task is neither implemented nor verified.
+    /// The stories that map to the requirement are the stories of its counted tasks.
+    /// Retired tasks, and every task of a retired story, do not count toward coverage.
+    /// A requirement without a counted task is neither implemented nor verified.
     /// Returns None for an unknown requirement or one that is not approved.
     pub fn coverage(&self, id: &RequirementId) -> Option<Coverage> {
         if self.requirement(id)?.status != RequirementStatus::Approved {

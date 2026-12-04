@@ -344,6 +344,8 @@ fn wfst_ar_00080_help_and_version_lines_match_what_is_accepted() {
 #[test]
 fn wfst_ar_00080_parser_accepts_no_command_missing_from_help() {
     let app = App::new("help_commands_complete");
+    // A missing application inside the test directory, so no command writes anywhere else.
+    let missing = app.root.join("missing").display().to_string();
     let listed: BTreeSet<String> = help_lines().iter().map(|line| words_of(line)).collect();
     let mut firsts: BTreeSet<&str> = BTreeSet::new();
     let mut seconds: BTreeSet<&str> = BTreeSet::new();
@@ -369,7 +371,7 @@ fn wfst_ar_00080_parser_accepts_no_command_missing_from_help() {
             continue;
         }
         let mut args: Vec<&str> = candidate.split(' ').collect();
-        args.extend(["--app", "placeholder"]);
+        args.extend(["--app", missing.as_str()]);
         let outcome = run_words(&args);
         let parser_knows = !outcome.stderr.contains("unknown command");
         assert_eq!(

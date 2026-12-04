@@ -57,7 +57,7 @@ The rows follow the order in which the tool chooses the next work.
 | --- | --- |
 | `Ask product owner: pending questions` | Relay each `Question:` line with `AskUserQuestion`, with its options and default; record each answer with `answer record --item <item> --agent planner --question-id <ID>`; then start the planner in decision mode with each question and answer, quoted verbatim. |
 | `Ask product owner: plan approval` | Ask the plan approval question with the plan summary from `<app>/docs/PLAN.md`; record the answer with `--item plan`, and with `--approves-plan` when the product owner approves; on approve, route the printed next work; otherwise start the planner in decision mode with the answer. |
-| `Ask product owner: failed acceptance` | Relay the question; record the answer with `--item <story>`, which resets the failed acceptance count; on continue, route the printed next work; on wait or stop, start the planner in decision mode with the answer. |
+| `Ask product owner: failed acceptance` | Relay the question; record the answer with `--item <story>`; on continue, route the printed next work; on wait or stop, start the planner in decision mode with the answer. |
 | `Story acceptance: <story>` | Start the tester in story acceptance mode with the story and its `Re-check:` requirement IDs. |
 | `Hand off to developer: <task>` | When `task show` gives the state planned, run `task state --to in-progress`; then start the developer with the task. |
 | `Hand off to tester: <task>` | Start the tester in task mode; a verified task needs a fresh test report after a session ends. |
@@ -82,13 +82,13 @@ The rows are sorted by sender, then mode.
 | architect, `Hand off to business-analyst` | None | Start the business-analyst with the story gaps and the full architect output. |
 | architect, `Hand off to planner` or `Hand off to planner for re-plan` | None | Requirement approval gate; see Gates. |
 | architect, `No requirement change` | None | Start the requesting agent again with its original input and the architect output; when the request came from planner decision mode, start the planner in resume mode instead, because decision mode already applied the answers. |
-| architect, approval mode, `Requirements approved` | None | Start the planner in plan mode, or in re-plan mode for a re-plan, with the full architect output of the run that wrote the requirements. |
-| architect, approval mode, `Requirements rejected` | None | Start the agent that requested the change again, with its original input and the answer; when the request came from planner decision mode, start the planner in resume mode instead; for story mode, report the rejection to the product owner and stop the chain. |
+| architect, approval mode, `Requirements approved` | None | Start the planner in plan mode, or in re-plan mode for a re-plan, with the full architect output of the run that wrote the requirements; after a migration import, run `next` and route the next work instead. |
+| architect, approval mode, `Requirements rejected` | None | Start the agent that requested the change again, with its original input and the answer; when the request came from planner decision mode, start the planner in resume mode instead; for story mode, report the rejection to the product owner and stop the chain; do the same after a migration import. |
 | business-analyst, `Done` | None | Report the answer or reason to the product owner. |
 | business-analyst, `Hand off to architect` | None | Start the architect in story mode with the full business-analyst output. |
 | business-analyst, `Hand off to planner for defect` | None | Start the planner in defect mode with the full business-analyst output. |
 | developer, `Hand off to tester` | None | Start the tester in task mode. |
-| planner, `Plan entered` | None | Run `next` and route the next work. |
+| planner, `Plan entered` | None | After a migration import, requirement approval gate; see Gates; otherwise run `next` and route the next work. |
 | reviewer, story acceptance mode, approve or approve with nits | None | Run `acceptance record --result passed` with the test files of the pass. |
 | reviewer, story acceptance mode, request changes with code findings | None | Run `acceptance record --result failed` with the test files of the pass; keep the test findings for the next pass; start the planner in defect mode with the story and the code findings as defects. |
 | reviewer, story acceptance mode, request changes with test findings only | None | Start the tester in story acceptance mode with the test findings. |
@@ -109,13 +109,13 @@ Every product owner answer is binding for the item it answers and must survive t
 
 - Record every answer with `answer record`, verbatim, with the asking agent, the question, and the item key: the task, story, or requirement the question concerns, the increment for the `Increment done` gate, or `plan`.
   Record answers to stops and gates the same way, with `orchestrator` as the agent when you asked the question yourself.
-- Record a stop answer under the task it concerns; for a stop about a whole story, use the first task of the story, because an answer about a story at three failed acceptance passes resets the count.
+- Record a stop answer under the task it concerns; for a stop about a whole story, use the first task of the story.
   The one exception is accepting the findings at the loop limit of a story acceptance pass: that answer goes under the story, because it is a waiver.
-- While the planner is in migration mode, before the import, record nothing: pass the answers to the planner, which writes them into the import file, because the tool imports only into an empty plan.
-- For an answer to a pending tool question, add `--question-id`; the tool then removes the question.
+- While the planner is in migration mode, before the import, record nothing: pass the answers to the planner, which writes them into the import file.
+- For an answer to a pending tool question, add `--question-id`.
 - Before relaying an agent question or asking a stop or gate question, run `answer find` for its item; never ask what an earlier answer settles.
 - Always relay the questions the tool's next work raises: pending questions, the plan approval, and the failed acceptance question.
-  The asking agent already checked earlier answers, and the tool removes a question once it is answered.
+  The asking agent already checked earlier answers.
 
 ## Stops
 
@@ -144,9 +144,10 @@ Include the agent, the task or story, the reason verbatim, and the files the age
 
 A gate asks the product owner, records the answer, then continues with the next action.
 
-- Requirement approval gate, on `Hand off to planner` or `Hand off to planner for re-plan` from the architect:
+- Requirement approval gate, on `Hand off to planner` or `Hand off to planner for re-plan` from the architect, or on `Plan entered` from the planner after a migration import:
   - Ask one question for the whole architect run: approve or reject the new, changed, superseded, and retired requirement IDs the output lists, each with its text or its change.
     An answer that approves only part of them is a reject; the architect restores the run, and the answer is the source of the next change request.
+    After a migration import, ask about every imported requirement ID the planner output lists: current, superseded with its replacement, and retired.
   - Record the answer once per listed requirement ID.
   - Then start the architect in approval mode with the requirement IDs, the answer, and the full output of the run.
   - When the output lists no new, changed, superseded, or retired requirement, skip the gate and start the planner directly.
@@ -154,7 +155,7 @@ A gate asks the product owner, records the answer, then continues with the next 
 - `Increment done`: continue or stop.
 - `Security finding`, from the developer, tester, or reviewer, with the findings outside the task scope, asked after the task state change of the event and before its next action:
   - Skip a finding that `finding find` shows as recorded.
-  - Raise a change request: start the architect in change request mode with the finding, the reporting agent, its task, and the answer as the source; then follow the architect instead of the next action of the event; the task state change already ran, so the next work of the tool resumes the task.
+  - Raise a change request: start the architect in change request mode with the finding, the reporting agent, its task, and the answer as the source; then follow the architect instead of the next action of the event.
   - Record for later: run `finding record` with the reporting agent, the task as item, or the story in story acceptance mode, the location, and the text; the next action of the output continues.
   - Stop the chain.
 
@@ -176,7 +177,7 @@ Pass everything the agent needs, verbatim and complete:
 
 - architect, story mode: full business-analyst output, including the new, changed, and retired story IDs.
 - architect, change request mode: the change request, the requesting or reporting agent, the task or story it concerns, and the product owner answer that approved it.
-- architect, approval mode: the requirement IDs of the gate, the product owner answer verbatim, and the full output of the architect run that wrote them.
+- architect, approval mode: the requirement IDs of the gate, the product owner answer verbatim, and the full output of the architect run that wrote them, or of the planner migration run.
 - business-analyst: the paths of `<app>/docs/02_opportunity_*.md` and `<app>/docs/01_initial_charter.md`, plus the product owner request or bug verbatim when there is one; or the story gaps and full architect output.
 - developer: the `task show` output, its `FEAT-TYPE-nnnnn` requirements, the `FEAT-STORY-nnnnn` story with its acceptance criteria, the task description from `<app>/docs/PLAN.md`, and any open defects or code review findings.
 - planner, decision mode: each question and answer, verbatim, plus the task and open findings for a loop limit.
@@ -195,7 +196,6 @@ Never summarize away requirement IDs, acceptance criteria, or security requireme
 - Stop after three developer and tester rounds of a task without a verified task.
 - Stop after three reviewer rounds of a task, or of a story acceptance pass, without approval.
 - Stop when two consecutive rounds return the same findings.
-- The tool counts failed story acceptance passes and asks after the third, as `Ask product owner: failed acceptance`.
 
 ## Session start
 
@@ -205,7 +205,7 @@ Never summarize away requirement IDs, acceptance criteria, or security requireme
   - Both exist: start the planner in resume mode, which completes an interrupted run, then follow the planner.
   - Only the state file exists: the chain stopped before the first plan; start the business-analyst again with the opportunity assessment and the charter.
     Each stage repeats nothing it already did.
-  - A requirement approval gate that a session end interrupted is not resumed: its requirements stay draft, and the planner's first task that covers one is refused, which stops the chain with the reason.
+  - A requirement approval gate that a session end interrupted is not resumed: its requirements stay draft.
   - Only `<app>/docs/PLAN.md` exists: start the planner in migration mode.
   - Neither exists: ask the product owner for the input to start from.
 
