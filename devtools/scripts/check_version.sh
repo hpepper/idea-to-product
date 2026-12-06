@@ -3,14 +3,14 @@
 # a branch that changes the devtools program code, its manifest, or its lock file
 # must set the devtools package version higher than the version on the base branch.
 #
-#   devtools/check_version.sh <base ref>
+#   devtools/scripts/check_version.sh <base ref>    run from the repository root
 #
 # <base ref> is a git revision that holds the base branch, for example origin/master.
 # Exit status 0 when the rule holds, 1 when it is broken, 2 on a usage or input error.
 set -euo pipefail
 
 if [[ $# -ne 1 || -z "$1" ]]; then
-    echo "usage: devtools/check_version.sh <base ref>" >&2
+    echo "usage: devtools/scripts/check_version.sh <base ref>" >&2
     exit 2
 fi
 base_ref="$1"

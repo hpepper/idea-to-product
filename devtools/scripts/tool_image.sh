@@ -4,14 +4,14 @@
 # TODO what the actual fuck does this script actually do? should we have a script that checks this script......
 
 # Builds, checks, and runs the gui_editor tool image (GEDT-AR-00034, T-54, T-60).
-# The image comes from container/Containerfile:
+# The image comes from devtools/scripts/Containerfile:
 # the pinned official Rust image plus cargo-audit, cargo-deny, clippy, rustfmt,
 # and the Debian trixie shellcheck package.
-# build.sh sources this file; agents run it directly.
+# build_gui_editor.sh sources this file; agents run it directly.
 #
-#   container/tool_image.sh build
+#   devtools/scripts/tool_image.sh build
 #       build the image when its tag is missing, check it, and print its reference
-#   container/tool_image.sh run <dir> <command> [<argument>...]
+#   devtools/scripts/tool_image.sh run <dir> <command> [<argument>...]
 #       the same, then run the command in <dir>, a top-level directory of the repository,
 #       or `.` for the repository root
 #
@@ -45,7 +45,7 @@ cargo-deny ${CARGO_DENY_VERSION}
 ${RUSTFMT_VERSION_LINE}
 ${CLIPPY_VERSION_LINE}"
 # One command per line, in the order of EXPECTED_TOOL_VERSIONS.
-# build.sh runs cargo-audit and cargo-deny by the same absolute paths,
+# build_gui_editor.sh runs cargo-audit and cargo-deny by the same absolute paths,
 # so the check covers the binaries that run and no cargo [alias] can replace them.
 # The shellcheck package has no version pin (GEDT-AR-00034),
 # so the last command only proves that it starts, and prints nothing.
@@ -60,9 +60,10 @@ dpkg --verify shellcheck
 
 TOOL_IMAGE_REPOSITORY="localhost/gui_editor-tools"
 BASE_LABEL="org.opencontainers.image.base.name"
+# This file lives in devtools/scripts, two levels below the repository root.
 TOOL_IMAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOOL_IMAGE_GUI_DIR="$(dirname "$TOOL_IMAGE_DIR")"
-TOOL_IMAGE_REPO_DIR="$(dirname "$TOOL_IMAGE_GUI_DIR")"
+TOOL_IMAGE_REPO_DIR="$(dirname "$(dirname "$TOOL_IMAGE_DIR")")"
+TOOL_IMAGE_GUI_DIR="$TOOL_IMAGE_REPO_DIR/gui_editor"
 
 # Fails unless $1 is pinned by version tag and digest.
 require_pinned_base_image() {
@@ -133,7 +134,7 @@ select_user_args() {
 # cargo prefers .cargo/config over the committed .cargo/config.toml,
 # and rust-toolchain or rust-toolchain.toml can point rustup at a toolchain in a mount.
 # The repository commits none of these files, so any of them was planted,
-# for example by an older build.sh, a build script, or a test.
+# for example by an older build script, a cargo build script, or a test.
 # -L also catches a symlink that dangles on the host but resolves in the container.
 require_no_cargo_overrides() {
     local cargo_home="$1" dir path
@@ -262,6 +263,10 @@ check_tool_image() {
 # Needs ENGINE and BASE_IMAGE; sets TOOL_IMAGE.
 # Engine output goes to stderr, so `build` prints only the reference on stdout.
 # "--" ends the engine options, so no argument is ever parsed as an option.
+# The Containerfile goes in on stdin, as the `-` build context,
+# so the build has no context:
+# the Containerfile copies nothing, and the scripts and policy files next to it
+# must not reach the engine.
 ensure_tool_image() {
     select_tool_image || return 1
     if ! "$ENGINE" image inspect -- "$TOOL_IMAGE" >/dev/null 2>&1; then
@@ -269,19 +274,20 @@ ensure_tool_image() {
         "$ENGINE" build \
             --tag "$TOOL_IMAGE" \
             --build-arg "BASE_IMAGE=$BASE_IMAGE" \
-            --file "$TOOL_IMAGE_DIR/Containerfile" \
             -- \
-            "$TOOL_IMAGE_DIR" >&2 || return 1
+            - <"$TOOL_IMAGE_DIR/Containerfile" >&2 || return 1
     fi
     check_tool_image
 }
 
 # Runs a command in the tool image, in a top-level directory of the repository.
 # The whole repository, <dir> included, is mounted read-only, so no build script,
-# proc macro, or test can change a file that later runs on the host, such as build.sh,
-# this script, or a policy file such as deny-gui_editor.toml (D-T54-04).
+# proc macro, or test can change a file that later runs on the host,
+# such as build_gui_editor.sh, this script,
+# or a policy file such as deny-gui_editor.toml (D-T54-04).
 # The command can write only to:
-# - gui_editor/.cargo-home, the crate registry cache shared with build.sh, as /cargo-home;
+# - gui_editor/.cargo-home, the crate registry cache shared with build_gui_editor.sh,
+#   as /cargo-home;
 # - <dir>/test-output, the git-ignored test output folder of the crate, at the same path;
 # - the container /tmp.
 # /tmp holds the build output in /tmp/target, std::env::temp_dir, CARGO_TARGET_TMPDIR,
@@ -343,7 +349,7 @@ tool_image_main() {
     fi
 }
 
-# Runs only when executed; build.sh sources the functions above.
+# Runs only when executed; build_gui_editor.sh sources the functions above.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     tool_image_main "$@"
 fi

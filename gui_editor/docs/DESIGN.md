@@ -16,7 +16,7 @@ Readers are the product owner, the architect, the planner, and the developers.
 - Included file: SAD XML file named by an `<Include>` element of the including project file.
 - Main file: Project file the user selects; the file that holds the `<Include>` elements.
 - SAD: Software Architecture Documentation.
-- Tool image: Build image of GEDT-AR-00034, defined in `gui_editor/container/Containerfile`.
+- Tool image: Build image of GEDT-AR-00034, defined in `devtools/scripts/Containerfile`.
 
 ### References
 
@@ -24,7 +24,7 @@ Readers are the product owner, the architect, the planner, and the developers.
 - Plan and tasks: [PLAN.md](PLAN.md)
 - Story cards: [USER_STORIES.md](USER_STORIES.md)
 - SAD DTD: [software_architecture_documentation.dtd](../../sad_xml_sql/tests/software_architecture_documentation.dtd)
-- Tool image definition: [Containerfile](../container/Containerfile)
+- Tool image definition: [Containerfile](../../devtools/scripts/Containerfile)
 
 ### Reading this document
 
@@ -693,7 +693,7 @@ GEDT-AR-00034 requires a base built from the Docker Official Image for Rust, pin
 The official Rust image comes in several variants that differ in the operating system, the C library, and the installed packages.
 The variant also sets the package archive that [DD-014](#dd-014-shellcheck-source) takes shellcheck from.
 
-Current choice, in `gui_editor/container/Containerfile` and `gui_editor/container/tool_image.sh`:
+Current choice, in `devtools/scripts/Containerfile` and `devtools/scripts/tool_image.sh`:
 
 - `docker.io/library/rust:1.100.0-trixie@sha256:223cc32ddca8f3ee90c436dbc94b6b5f052ea7f9653c5201e9612f08ad7d21b8`.
 - Rust toolchain version 1.100.0; no reason for this version is recorded.
@@ -753,7 +753,7 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 - Resolve dependencies from the committed `Cargo.lock` with `--locked`.
 - Install `cargo-audit` 0.23.0 and `cargo-deny` 0.22.0 in the tool image with `cargo install --locked --version`.
 - Run both tools by the absolute paths `/usr/local/cargo/bin/cargo-audit` and `/usr/local/cargo/bin/cargo-deny`, so no cargo `[alias]` replaces them.
-- Keep the deny policy in `gui_editor/deny.toml` and `gui_editor/deny-gui_editor.toml`, and the audit exceptions in `gui_editor/.cargo/audit.toml`.
+- Keep the deny policy in `devtools/scripts/deny.toml` and `devtools/scripts/deny-gui_editor.toml`, and the audit exceptions in `devtools/scripts/.cargo/audit.toml`.
 
 ### DD-012 Rationale
 
@@ -796,7 +796,7 @@ The `PLAN.md` row records "as for clippy" for rustfmt; no reason is recorded for
 
 ### DD-013 Consequences
 
-- `gui_editor/container/tool_image.sh` checks the reported clippy and rustfmt versions against the expected lines.
+- `devtools/scripts/tool_image.sh` checks the reported clippy and rustfmt versions against the expected lines.
 
 ## DD-014: Shellcheck source
 
@@ -866,7 +866,7 @@ The other options of Task-54 question 1 are not recorded in REQUIREMENTS.md or P
 - Build output directory: `target/`.
 - Dependency cache directory: `.cargo-home`.
 - Test output directory: `<crate>/test-output`, git-ignored.
-- `build.sh` and `tool_image.sh run` mount every other path read-only.
+- `build_gui_editor.sh` and `tool_image.sh run` mount every other path read-only.
 
 ### DD-015 Rationale
 

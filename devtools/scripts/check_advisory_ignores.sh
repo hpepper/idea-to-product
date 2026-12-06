@@ -8,7 +8,7 @@
 # Uses only bash, grep, sed, and sort,
 # so it runs in the pinned Rust image without extra tools.
 #
-#   ./check_advisory_ignores.sh    run from any directory;
+#   devtools/scripts/check_advisory_ignores.sh    run from any directory;
 #   checks the files next to the script
 #
 # The check is an allow-list parse of a TOML subset, not a TOML parser.
@@ -60,7 +60,13 @@ done
 [[ -f "$AUDIT_TOML" ]] || fail "$AUDIT_TOML not found"
 # cargo audit also reads $CARGO_HOME/audit.toml,
 # which would add an uncommitted exception list.
-[[ ! -e .cargo-home/audit.toml ]] || fail ".cargo-home/audit.toml must not exist"
+# The build scripts keep CARGO_HOME in the .cargo-home directory of their crate.
+# This file lives in devtools/scripts, two levels below the repository root.
+for CARGO_HOME_DIR in ../../gui_editor/.cargo-home ../../tui_editor/.cargo-home \
+    ${CARGO_HOME:+"$CARGO_HOME"}; do
+    [[ ! -e "$CARGO_HOME_DIR/audit.toml" && ! -L "$CARGO_HOME_DIR/audit.toml" ]] \
+        || fail "$CARGO_HOME_DIR/audit.toml must not exist"
+done
 
 strip_comments() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$1"; }
 

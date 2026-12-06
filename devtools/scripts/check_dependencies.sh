@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # Dependency checks of GEDT-AR-00025 for sad2md and sad_xml_sql,
 # the checked crates of GEDT-AR-00060 that have no build script running these checks.
-# gui_editor/build.sh and tui_editor/build.sh run the same checks for their own crates.
+# build_gui_editor.sh and build_tui_editor.sh run the same checks for their own crates.
 # Fails on any `cargo audit` or `cargo deny` finding that no committed ignore entry lists.
-# The checks run in the pinned tool image through container/tool_image.sh,
+# The checks run in the pinned tool image through tool_image.sh,
 # which refuses rootful docker (GEDT-AR-00061) and mounts the repository read-only:
 #
-#   gui_editor/check_dependencies.sh
+#   devtools/scripts/check_dependencies.sh
 #
-# CONTAINER_ENGINE and RUST_IMAGE work as for container/tool_image.sh.
+# CONTAINER_ENGINE and RUST_IMAGE work as for tool_image.sh.
 
 # The crate list is fixed here and never read from the caller.
 DEPENDENCY_CHECKED_CRATES=(sad2md sad_xml_sql)
 
 # The container script reads the crate names as arguments, never from interpolated text.
+# tool_image.sh mounts the repository at /repo.
 # check_advisory_ignores.sh first proves that both tools share one exception list.
-# `cargo audit` reads .cargo/audit.toml from its working directory, so it runs in gui_editor.
+# `cargo audit` reads .cargo/audit.toml from its working directory,
+# so it runs in devtools/scripts.
 # deny.toml is the shared policy of the crates other than gui_editor.
 # Both tools keep their advisory databases in the container /tmp,
 # so each run reads only databases that it fetched itself (GEDT-AR-00059):
@@ -28,13 +30,15 @@ DEPENDENCY_CHECKED_CRATES=(sad2md sad_xml_sql)
 DEPENDENCY_CHECK_SCRIPT='
 set -euo pipefail
 export ADVISORY_DB_DIR=/tmp/advisory-dbs
-bash ./check_advisory_ignores.sh
+SCRIPTS_DIR=/repo/devtools/scripts
+bash "$SCRIPTS_DIR/check_advisory_ignores.sh"
 for crate in "$@"; do
     echo "Dependency checks: $crate" >&2
-    /usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings \
-        --file "../$crate/Cargo.lock"
-    /usr/local/cargo/bin/cargo-deny --manifest-path "../$crate/Cargo.toml" --locked \
-        --config deny.toml check --deny warnings
+    (cd "$SCRIPTS_DIR" &&
+        /usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings \
+        --file "/repo/$crate/Cargo.lock")
+    /usr/local/cargo/bin/cargo-deny --manifest-path "/repo/$crate/Cargo.toml" --locked \
+        --config "$SCRIPTS_DIR/deny.toml" check --deny warnings
 done
 '
 
@@ -44,8 +48,8 @@ check_dependencies_main() {
         echo "usage: $0" >&2
         return 1
     fi
-    # shellcheck source=SCRIPTDIR/container/tool_image.sh
-    source "$(dirname "${BASH_SOURCE[0]}")/container/tool_image.sh"
+    # shellcheck source=SCRIPTDIR/tool_image.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/tool_image.sh"
     BASE_IMAGE="${RUST_IMAGE:-$PINNED_RUST_IMAGE}"
     require_pinned_base_image "$BASE_IMAGE"
     select_engine

@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 # Build tui_editor inside a pinned Rust container and run the supply-chain checks.
-# The binary ends up in ./target/release/tui_editor, owned by you.
+# The binary ends up in tui_editor/target/release/tui_editor, owned by you.
 # The build fails on any unignored `cargo audit` or `cargo deny` finding (GEDT-AR-00025).
-# The checks use the shared policy files of gui_editor.
+# The checks use the shared policy files in devtools/scripts.
 #
-#   ./build.sh            release build
-#   ./build.sh --debug    debug build
-#   RUST_IMAGE=<image>:<tag>@sha256:<digest> ./build.sh   use another pinned toolchain
+#   devtools/scripts/build_tui_editor.sh            release build
+#   devtools/scripts/build_tui_editor.sh --debug    debug build
+#   RUST_IMAGE=<image>:<tag>@sha256:<digest> devtools/scripts/build_tui_editor.sh
+#       use another pinned toolchain
+#
+# Runs from any directory.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+# This file lives in devtools/scripts, two levels below the repository root.
+# The build output and the crate registry cache stay in the crate directory.
+cd "$SCRIPTS_DIR/../../tui_editor"
 
 # Pinned by version and digest so that a retagged upstream image cannot change the build.
 # Update the tag and the digest together.
@@ -82,25 +88,27 @@ USER_ARGS=()
 # `--deny warnings` turns unmaintained, unsound, and yanked advisories into failures.
 # check_advisory_ignores.sh first proves that both tools share one exception list.
 # No audit.toml in CARGO_HOME, because a list there would bypass the mirrored lists.
-# `cargo audit` reads .cargo/audit.toml from its working directory, so it runs in gui_editor.
-# `--config` makes `cargo deny` use the gui_editor policy instead of a missing local deny.toml.
+# `cargo audit` reads .cargo/audit.toml from its working directory,
+# so it runs in devtools/scripts.
+# `--config` makes `cargo deny` use the shared policy,
+# instead of a missing local deny.toml.
 # Audit and deny run before the build,
 # so a flagged dependency never runs its build script or proc macros on the mounts.
 # Neither check needs a build: audit reads Cargo.lock, and deny reads `cargo metadata`.
 # shellcheck disable=SC2016 # Expanded by bash inside the container, not here.
 CONTAINER_SCRIPT='
 set -euo pipefail
-bash ../gui_editor/check_advisory_ignores.sh
+bash ../devtools/scripts/check_advisory_ignores.sh
 test ! -e "$CARGO_HOME/audit.toml"
 cargo install --locked cargo-audit --version "$CARGO_AUDIT_VERSION"
 cargo install --locked cargo-deny --version "$CARGO_DENY_VERSION"
-(cd ../gui_editor && cargo audit --deny warnings --file ../tui_editor/Cargo.lock)
-cargo deny --locked --config ../gui_editor/deny.toml check --deny warnings
+(cd ../devtools/scripts && cargo audit --deny warnings --file /src/tui_editor/Cargo.lock)
+cargo deny --locked --config ../devtools/scripts/deny.toml check --deny warnings
 cargo build --locked $PROFILE_FLAG
 '
 
 # The sibling directories keep their relative paths,
-# so the `../sad_xml_sql` path dependency and the gui_editor policy files resolve.
+# so the `../sad_xml_sql` path dependency and the devtools/scripts policy files resolve.
 # Only tui_editor is writable; the siblings are read-only inputs.
 # :Z relabels the private tui_editor mount for SELinux (Fedora/RHEL); harmless elsewhere.
 # :z relabels the shared read-only mounts, so other builds can still use them.
@@ -109,7 +117,7 @@ cargo build --locked $PROFILE_FLAG
     "${USER_ARGS[@]}" \
     -v "$PWD":/src/tui_editor:Z \
     -v "$PWD/../sad_xml_sql":/src/sad_xml_sql:ro,z \
-    -v "$PWD/../gui_editor":/src/gui_editor:ro,z \
+    -v "$SCRIPTS_DIR":/src/devtools/scripts:ro,z \
     -w /src/tui_editor \
     -e CARGO_HOME=/src/tui_editor/.cargo-home \
     -e CARGO_TARGET_DIR=/src/tui_editor/target \
@@ -122,4 +130,4 @@ cargo build --locked $PROFILE_FLAG
 
 BIN="target/$PROFILE_DIR/tui_editor"
 echo
-echo "Built $BIN, run it with: ./$BIN"
+echo "Built $PWD/$BIN, run it with: $PWD/$BIN"

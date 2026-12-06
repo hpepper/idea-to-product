@@ -5,24 +5,25 @@
 # and GEDT-AR-00056, plus the container user of WFST-AR-00176 and WFST-TR-00177
 # and the one test command of WFST-STORY-00007-Criterion-3,
 # without a container engine:
-# static inspection of build.sh, the Containerfile, and the policy files,
-# plus build.sh, check_shellcheck.sh, check_dependencies.sh,
-# and container/tool_image.sh runs against a fake engine,
+# static inspection of build_gui_editor.sh, the Containerfile, and the policy files,
+# plus build_gui_editor.sh, check_shellcheck.sh, check_dependencies.sh,
+# and tool_image.sh runs against a fake engine,
 # which records its arguments instead of starting a container.
 # The deny.toml and Containerfile structure checks are in
-# tests/test_build_pipeline_config.rs.
+# gui_editor/tests/test_build_pipeline_config.rs.
 # Needs bash, git, and sha256sum.
 #
-#   gui_editor/tests/pipeline/test_build_pipeline.sh
+#   devtools/scripts/test_build_pipeline.sh
 
 # TODO What in xxx is this script for? And what is up with the comments at the top, I read it and I have no clue what this slop does.
 
 # shellcheck disable=SC2016 # Expected lines are literal text, so '$VAR' stays unexpanded.
 set -euo pipefail
 
+# SCRIPT_DIR is devtools/scripts, two levels below the repository root.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-GUI_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-REPO_DIR="$(cd "$GUI_DIR/.." && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+GUI_DIR="$REPO_DIR/gui_editor"
 OFFICIAL_RUST_IMAGE_RE='^docker\.io/library/rust:[0-9]+\.[0-9]+\.[0-9]+-[a-z]+@sha256:[0-9a-f]{64}$'
 VALID_DIGEST="sha256:$(printf 'a%.0s' {1..64})"
 OTHER_DIGEST="sha256:$(printf 'b%.0s' {1..64})"
@@ -35,36 +36,44 @@ failed=0
 pass() { passed=$((passed + 1)); echo "PASS $1"; }
 fail() { failed=$((failed + 1)); echo "FAIL $1: $2"; }
 
-# Fake runs use a scratch copy of build.sh and container/,
+# Fake runs use a scratch copy of the scripts in SANDBOX_SCRIPTS_DIR,
 # so .cargo-home never lands in the repository.
-# $WORK plays the repository root for container/tool_image.sh.
+# $WORK plays the repository root for tool_image.sh,
+# and SANDBOX plays the gui_editor crate directory, which holds .cargo-home and target.
 SANDBOX="$WORK/gui_editor"
-mkdir -p "$SANDBOX/container"
-cp "$GUI_DIR/build.sh" "$GUI_DIR/check_shellcheck.sh" "$GUI_DIR/check_dependencies.sh" "$SANDBOX/"
-cp "$GUI_DIR/container/Containerfile" "$GUI_DIR/container/tool_image.sh" "$SANDBOX/container/"
-CHECK_SHELLCHECK_SH="$SANDBOX/check_shellcheck.sh"
-CHECK_DEPENDENCIES_SH="$SANDBOX/check_dependencies.sh"
-# The shellcheck gate of build.sh reads the tracked scripts from git,
-# so $WORK is a git checkout that tracks the scratch scripts before each build.sh run.
-# Some tests below delete or rebuild $WORK/.git; the next build.sh run restores it.
-SANDBOX_SCRIPTS=(gui_editor/build.sh gui_editor/check_shellcheck.sh gui_editor/container/tool_image.sh)
+SANDBOX_SCRIPTS_DIR="$WORK/devtools/scripts"
+mkdir -p "$SANDBOX" "$SANDBOX_SCRIPTS_DIR"
+cp "$SCRIPT_DIR/build_gui_editor.sh" "$SCRIPT_DIR/check_shellcheck.sh" \
+    "$SCRIPT_DIR/check_dependencies.sh" "$SCRIPT_DIR/Containerfile" \
+    "$SCRIPT_DIR/tool_image.sh" "$SANDBOX_SCRIPTS_DIR/"
+BUILD_SH="$SANDBOX_SCRIPTS_DIR/build_gui_editor.sh"
+CONTAINERFILE="$SANDBOX_SCRIPTS_DIR/Containerfile"
+CHECK_SHELLCHECK_SH="$SANDBOX_SCRIPTS_DIR/check_shellcheck.sh"
+CHECK_DEPENDENCIES_SH="$SANDBOX_SCRIPTS_DIR/check_dependencies.sh"
+# The shellcheck gate of build_gui_editor.sh reads the tracked scripts from git,
+# so $WORK is a git checkout that tracks the scratch scripts
+# before each build_gui_editor.sh run.
+# Some tests below delete or rebuild $WORK/.git;
+# the next build_gui_editor.sh run restores it.
+SANDBOX_SCRIPTS=(devtools/scripts/build_gui_editor.sh devtools/scripts/check_shellcheck.sh
+    devtools/scripts/tool_image.sh)
 track_sandbox_scripts() {
     git -C "$WORK" init -q
     git -C "$WORK" add -- "${SANDBOX_SCRIPTS[@]}"
 }
-TOOL_IMAGE_SH="$SANDBOX/container/tool_image.sh"
-# shellcheck source=SCRIPTDIR/../../container/tool_image.sh
+TOOL_IMAGE_SH="$SANDBOX_SCRIPTS_DIR/tool_image.sh"
+# shellcheck source=SCRIPTDIR/tool_image.sh
 PINNED_DEFAULT="$(source "$TOOL_IMAGE_SH" && echo "$PINNED_RUST_IMAGE")"
 # Prints the reference that tool_image.sh must use for the base $1:
 # the tag is the sha256 over the Containerfile bytes, one NUL byte,
 # and the base reference.
 expected_tool_image() {
     local hash
-    hash="$({ cat "$SANDBOX/container/Containerfile"; printf '\0%s' "$1"; } | sha256sum)"
+    hash="$({ cat "$CONTAINERFILE"; printf '\0%s' "$1"; } | sha256sum)"
     echo "localhost/gui_editor-tools:${hash%% *}"
 }
 EXPECTED_TOOL_IMAGE="$(expected_tool_image "$PINNED_DEFAULT")"
-# shellcheck source=SCRIPTDIR/../../container/tool_image.sh
+# shellcheck source=SCRIPTDIR/tool_image.sh
 PINNED_TOOL_VERSIONS="$(source "$TOOL_IMAGE_SH" && echo "$EXPECTED_TOOL_VERSIONS")"
 
 # The fake engine keeps the image state in $FAKE_STATE, shared by all fake engines:
@@ -108,6 +117,7 @@ case "${1:-}" in
         ;;
     build)
         printf '%s\n' "$@" >"$FAKE_STATE/build.argv"
+        cat >"$FAKE_STATE/build.stdin"
         [[ ! -e "$FAKE_STATE/build-fails" ]] || exit 3
         previous=""
         for arg in "$@"; do
@@ -121,7 +131,13 @@ case "${1:-}" in
         done
         ;;
     run)
-        if [[ " $* " == *" /usr/bin/shellcheck "* ]]; then
+        # Only an exact argument marks the shellcheck run;
+        # the version check script names /usr/bin/shellcheck inside one argument.
+        is_shellcheck_run=false
+        for arg in "$@"; do
+            [[ "$arg" != /usr/bin/shellcheck ]] || is_shellcheck_run=true
+        done
+        if $is_shellcheck_run; then
             printf '%s\n' "$@" >"$FAKE_STATE/shellcheck.argv"
             cat "$FAKE_STATE/shellcheck.out" 2>/dev/null
             exit "$(cat "$FAKE_STATE/shellcheck.rc" 2>/dev/null || echo 0)"
@@ -149,17 +165,18 @@ remove_fake_image() {
     rm -f "$FAKE_STATE/image.present" "$FAKE_STATE/image.label" "$FAKE_STATE/build-fails"
     printf '%s\n' "$PINNED_TOOL_VERSIONS" >"$FAKE_STATE/tool.versions"
 }
-# Runs the scratch build.sh with the image state left as it is; sets $rc and $out.
+# Runs the scratch build_gui_editor.sh with the image state left as it is;
+# sets $rc and $out.
 run_build_cached() {
     rm -f "$WORK/argv" "$FAKE_STATE/build.argv" "$FAKE_STATE/check.argv" \
         "$FAKE_STATE/inspect.argv" "$FAKE_STATE/calls" "$FAKE_STATE/shellcheck.argv"
     track_sandbox_scripts
     set +e
-    out="$(env "$@" "$SANDBOX/build.sh" "${BUILD_ARGS[@]}" 2>&1)"
+    out="$(env "$@" "$BUILD_SH" "${BUILD_ARGS[@]}" 2>&1)"
     rc=$?
     set -e
 }
-# Runs the scratch build.sh without a built image; sets $rc and $out.
+# Runs the scratch build_gui_editor.sh without a built image; sets $rc and $out.
 run_build() {
     remove_fake_image
     run_build_cached "$@"
@@ -175,9 +192,9 @@ base_build_arg() {
 }
 engine_called() { [[ -s "$FAKE_STATE/calls" ]]; }
 
-# --- GEDT-AR-00025 / T-01 AC1: build.sh builds gui_editor, not amber-dos ---
-if grep -q 'amber-dos' "$GUI_DIR/build.sh"; then
-    fail "AR-00025_AC1_no_amber_dos" "build.sh still names amber-dos"
+# --- GEDT-AR-00025 / T-01 AC1: build_gui_editor.sh builds gui_editor, not amber-dos ---
+if grep -q 'amber-dos' "$SCRIPT_DIR/build_gui_editor.sh"; then
+    fail "AR-00025_AC1_no_amber_dos" "build_gui_editor.sh still names amber-dos"
 else
     pass "AR-00025_AC1_no_amber_dos"
 fi
@@ -196,10 +213,10 @@ if [[ "$default_base" =~ $OFFICIAL_RUST_IMAGE_RE && "$default_base" == "$PINNED_
 else
     fail "AR-00034_T54_default_base_pinned_version_and_digest" "base=$default_base"
 fi
-containerfile_base="$(sed -n 's/^ARG BASE_IMAGE=//p' "$GUI_DIR/container/Containerfile")"
+containerfile_base="$(sed -n 's/^ARG BASE_IMAGE=//p' "$SCRIPT_DIR/Containerfile")"
 if [[ "$containerfile_base" == "$default_base" ]] \
-    && grep -qxF 'FROM ${BASE_IMAGE}' "$GUI_DIR/container/Containerfile" \
-    && [[ "$(grep -c '^FROM ' "$GUI_DIR/container/Containerfile")" -eq 1 ]]; then
+    && grep -qxF 'FROM ${BASE_IMAGE}' "$SCRIPT_DIR/Containerfile" \
+    && [[ "$(grep -c '^FROM ' "$SCRIPT_DIR/Containerfile")" -eq 1 ]]; then
     pass "AR-00034_T54_containerfile_base_matches_tool_image_sh"
 else
     fail "AR-00034_T54_containerfile_base_matches_tool_image_sh" "containerfile=$containerfile_base"
@@ -211,7 +228,7 @@ else
 fi
 # The tag differs from the hash of the Containerfile alone,
 # so the base is part of the input.
-containerfile_only_hash="$(sha256sum "$SANDBOX/container/Containerfile")"
+containerfile_only_hash="$(sha256sum "$CONTAINERFILE")"
 if [[ "$EXPECTED_TOOL_IMAGE" != *":${containerfile_only_hash%% *}" ]]; then
     pass "AR-00034_T54_tag_hash_includes_base"
 else
@@ -226,21 +243,21 @@ for expected in \
     'RUN rustup component add clippy' \
     'RUN rustup component add rustfmt' \
     'RUN apt-get update && apt-get install --yes --no-install-recommends shellcheck && rm -rf /var/lib/apt/lists/*'; do
-    if grep -qxF -- "$expected" "$GUI_DIR/container/Containerfile"; then
+    if grep -qxF -- "$expected" "$SCRIPT_DIR/Containerfile"; then
         pass "AR-00034_T54_containerfile_pins_tool[$expected]"
     else
         fail "AR-00034_T54_containerfile_pins_tool[$expected]" "missing from the Containerfile"
     fi
 done
-if [[ "$(grep -c '^RUN ' "$GUI_DIR/container/Containerfile")" -eq 5 ]]; then
+if [[ "$(grep -c '^RUN ' "$SCRIPT_DIR/Containerfile")" -eq 5 ]]; then
     pass "AR-00034_T60_containerfile_adds_only_five_tools"
 else
     fail "AR-00034_T60_containerfile_adds_only_five_tools" "other RUN lines"
 fi
-if ! grep -q 'cargo install' "$GUI_DIR/build.sh" "$GUI_DIR/container/tool_image.sh"; then
+if ! grep -q 'cargo install' "$SCRIPT_DIR/build_gui_editor.sh" "$SCRIPT_DIR/tool_image.sh"; then
     pass "AR-00034_T54_no_cargo_install_per_run"
 else
-    fail "AR-00034_T54_no_cargo_install_per_run" "build.sh or tool_image.sh runs cargo install"
+    fail "AR-00034_T54_no_cargo_install_per_run" "build_gui_editor.sh or tool_image.sh runs cargo install"
 fi
 
 # Unpinned or malformed overrides must stop before the engine runs.
@@ -302,7 +319,8 @@ if [[ "$(grep -B2 -xF bash "$WORK/argv" | head -1)" == "--" ]]; then
 else
     fail "AR-00025_AC2_image_after_end_of_options" "no -- before the image"
 fi
-if [[ "$(tail -2 "$FAKE_STATE/build.argv" | head -1)" == "--" ]]; then
+# The build context is `-`, the Containerfile on stdin, so no file reaches the engine.
+if [[ "$(tail -2 "$FAKE_STATE/build.argv")" == $'--\n-' ]]; then
     pass "AR-00034_T54_build_context_after_end_of_options"
 else
     fail "AR-00034_T54_build_context_after_end_of_options" "no -- before the build context"
@@ -331,7 +349,7 @@ BUILD_ARGS=()
 run_build CONTAINER_ENGINE="$WORK/bin/docker"
 if [[ $rc -eq 0 ]] && build_argv_has_line "$EXPECTED_TOOL_IMAGE" \
     && build_argv_has_line "--tag" \
-    && build_argv_has_line "$SANDBOX/container/Containerfile"; then
+    && cmp -s -- "$FAKE_STATE/build.stdin" "$CONTAINERFILE"; then
     pass "AR-00034_T54_builds_missing_tag_from_containerfile"
 else
     fail "AR-00034_T54_builds_missing_tag_from_containerfile" "rc=$rc build=$(tr '\n' ' ' 2>/dev/null <"$FAKE_STATE/build.argv")"
@@ -418,8 +436,8 @@ else
     fail "AR-00034_T54_same_digest_from_mirror_passes" "rc=$rc out=$out"
 fi
 # A changed Containerfile gives another tag, so the image is built again.
-cp "$SANDBOX/container/Containerfile" "$WORK/Containerfile.orig"
-echo "# changed" >>"$SANDBOX/container/Containerfile"
+cp "$CONTAINERFILE" "$WORK/Containerfile.orig"
+echo "# changed" >>"$CONTAINERFILE"
 changed_tool_image="$(expected_tool_image "$PINNED_DEFAULT")"
 run_build_cached CONTAINER_ENGINE="$WORK/bin/docker"
 if [[ $rc -eq 0 && "$changed_tool_image" != "$EXPECTED_TOOL_IMAGE" ]] \
@@ -428,7 +446,7 @@ if [[ $rc -eq 0 && "$changed_tool_image" != "$EXPECTED_TOOL_IMAGE" ]] \
 else
     fail "AR-00034_T54_changed_containerfile_builds_new_tag" "rc=$rc image=$(image_arg) out=$out"
 fi
-cp "$WORK/Containerfile.orig" "$SANDBOX/container/Containerfile"
+cp "$WORK/Containerfile.orig" "$CONTAINERFILE"
 remove_fake_image
 
 wrong_audit="${PINNED_TOOL_VERSIONS/0.23.0/0.22.9}"
@@ -460,7 +478,8 @@ run_build_cached CONTAINER_ENGINE="$WORK/bin/docker"
 expect_check_stops "AR-00034_T54_failed_image_build_stops" "Building"
 remove_fake_image
 
-# A cargo-home bin directory would shadow the checked tools, so build.sh stops first.
+# A cargo-home bin directory would shadow the checked tools,
+# so build_gui_editor.sh stops first.
 mkdir -p "$SANDBOX/.cargo-home/bin"
 run_build CONTAINER_ENGINE="$WORK/bin/docker"
 if [[ $rc -eq 1 && "$out" == *".cargo-home/bin"* ]] && ! engine_called; then
@@ -476,8 +495,8 @@ run_build CONTAINER_ENGINE="$WORK/bin/docker"
 script="$(sed -n '/^set -euo pipefail$/,$p' "$WORK/argv")"
 for expected in \
     'cargo build --locked $PROFILE_FLAG' \
-    '/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings' \
-    '/usr/local/cargo/bin/cargo-deny --locked --config deny-gui_editor.toml check --deny warnings' \
+    '/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings --file /app/Cargo.lock' \
+    '/usr/local/cargo/bin/cargo-deny --locked --config /scripts/deny-gui_editor.toml check --deny warnings' \
     'set -euo pipefail'; do
     if grep -qxF -- "$expected" <<<"$script"; then
         pass "AR-00025_AC3_AC4_container_runs[$expected]"
@@ -535,7 +554,7 @@ BUILD_ARGS=()
 
 # GEDT-AR-00025 AC1: a fake `docker` whose `--version` and `info` replies come from files,
 # so a case can mimic rootless docker or a broken engine.
-# Runs build.sh against a probe engine; sets $rc, $out, and $probe_dir.
+# Runs build_gui_editor.sh against a probe engine; sets $rc, $out, and $probe_dir.
 run_probe() {
     probe_dir="$WORK/probe-$1"
     make_engine "$probe_dir/docker" 0 "$2" "$3" "$4"
@@ -643,7 +662,8 @@ else
     fail "AR-00025_engine_path_with_space" "rc=$rc out=$out"
 fi
 
-# A failing container step (cargo audit or cargo deny) fails build.sh with the same code.
+# A failing container step (cargo audit or cargo deny) fails build_gui_editor.sh
+# with the same code.
 run_build CONTAINER_ENGINE="$WORK/bin/failing-engine"
 if [[ $rc -eq 4 && "$out" != *"Built "* ]]; then
     pass "AR-00025_AC4_container_failure_propagates"
@@ -652,15 +672,16 @@ else
 fi
 
 # GEDT-AR-00025: no engine found fails cleanly, with a clear message and no run.
-# bash runs build.sh directly, so the shebang's `env bash` lookup cannot fail first.
-# The PATH holds only the tools that build.sh uses before the engine check,
+# bash runs build_gui_editor.sh directly,
+# so the shebang's `env bash` lookup cannot fail first.
+# The PATH holds only the tools that build_gui_editor.sh uses before the engine check,
 # so the check itself, not a missing tool, ends the run.
 CORE_BIN="$WORK/core-bin"
 mkdir -p "$CORE_BIN"
 ln -s "$(command -v dirname)" "$CORE_BIN/dirname"
 rm -f "$WORK/argv"
 set +e
-out="$(env CONTAINER_ENGINE="" PATH="$CORE_BIN" /bin/bash "$SANDBOX/build.sh" 2>&1)"
+out="$(env CONTAINER_ENGINE="" PATH="$CORE_BIN" /bin/bash "$BUILD_SH" 2>&1)"
 rc=$?
 set -e
 if [[ $rc -eq 1 && "$out" == *"docker not found"* && ! -e "$WORK/argv" ]]; then
@@ -669,7 +690,7 @@ else
     fail "AR-00025_no_engine_fails" "rc=$rc out=$out"
 fi
 
-# --- T-54: container/tool_image.sh, used by build.sh and agents ---
+# --- T-54: tool_image.sh, used by build_gui_editor.sh and agents ---
 # Runs the scratch tool_image.sh without a built image; sets $rc, $out (stdout), and $err.
 run_tool_image() {
     remove_fake_image
@@ -788,12 +809,14 @@ fi
 # Each crate gets the advisory check of its own lock file and the shared policy check,
 # and every finding fails the run.
 for expected in \
-    'bash ./check_advisory_ignores.sh' \
+    'bash "$SCRIPTS_DIR/check_advisory_ignores.sh"' \
     'export ADVISORY_DB_DIR=/tmp/advisory-dbs' \
-    '    /usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings' \
-    '        --file "../$crate/Cargo.lock"' \
-    '    /usr/local/cargo/bin/cargo-deny --manifest-path "../$crate/Cargo.toml" --locked' \
-    '        --config deny.toml check --deny warnings'; do
+    'SCRIPTS_DIR=/repo/devtools/scripts' \
+    '    (cd "$SCRIPTS_DIR" &&' \
+    '        /usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings' \
+    '        --file "/repo/$crate/Cargo.lock")' \
+    '    /usr/local/cargo/bin/cargo-deny --manifest-path "/repo/$crate/Cargo.toml" --locked' \
+    '        --config "$SCRIPTS_DIR/deny.toml" check --deny warnings'; do
     if grep -qF -- "$expected" "$WORK/argv" 2>/dev/null; then
         pass "AR-00025_check_dependencies_script[$expected]"
     else
@@ -908,11 +931,12 @@ else
 fi
 rmdir "$SANDBOX/.cargo-home/bin"
 
-# --- T-54 D-T54-01: planted cargo and rustup overrides stop build.sh and run ---
+# --- T-54 D-T54-01: planted cargo and rustup overrides stop the build and run ---
 # A file planted in a writable mount could replace or weaken the checked tools,
 # and the content check runs without mounts, so both scripts stop before the main run.
 # Each case plants one path, as a file and as a symlink that dangles on the host.
-# Prints "ok" when build.sh and `run gui_editor` both stopped and named the path in $1.
+# Prints "ok" when build_gui_editor.sh and `run gui_editor` both stopped
+# and named the path in $1.
 expect_both_stop() {
     local planted="$1" build_ok=no
     run_build CONTAINER_ENGINE="$WORK/bin/docker"
@@ -961,7 +985,7 @@ for planted in .cargo/config rust-toolchain rust-toolchain.toml; do
 done
 rmdir "$WORK/.cargo"
 # The committed .cargo/config.toml is expected, so the guard lets it pass.
-# build.sh mounts gui_editor read-only and does not ask git;
+# build_gui_editor.sh mounts gui_editor read-only and does not ask git;
 # `run` needs git to track the file, so $WORK becomes a git checkout for this case.
 mkdir -p "$SANDBOX/.cargo"
 printf '%s\n' '[build]' 'target-dir = "/tmp/gui_editor"' >"$SANDBOX/.cargo/config.toml"
@@ -1026,14 +1050,14 @@ expect_run_refuses_config othercrate/.cargo/config.toml "AR-00034_T54_Q2A_tracke
 # git must answer for the repository itself.
 rm -rf "$WORK/.git"
 OUTER="$WORK/outer"
-mkdir -p "$OUTER/inner/gui_editor/container" "$OUTER/inner/othercrate/.cargo"
-cp "$SANDBOX/container/Containerfile" "$SANDBOX/container/tool_image.sh" \
-    "$OUTER/inner/gui_editor/container/"
+mkdir -p "$OUTER/inner/devtools/scripts" "$OUTER/inner/othercrate/.cargo"
+cp "$CONTAINERFILE" "$TOOL_IMAGE_SH" \
+    "$OUTER/inner/devtools/scripts/"
 printf '%s\n' '[alias]' 'zzprobe = "version"' >"$OUTER/inner/othercrate/.cargo/config.toml"
 git -C "$OUTER" init -q
 git -C "$OUTER" add -- inner/othercrate/.cargo/config.toml
 run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" \
-    bash "$OUTER/inner/gui_editor/container/tool_image.sh" run othercrate true
+    bash "$OUTER/inner/devtools/scripts/tool_image.sh" run othercrate true
 expect_run_refuses_config othercrate/.cargo/config.toml "AR-00034_T54_Q2A_outer_git_checkout_refused"
 rm -rf "$OUTER" "$WORK/othercrate" "$SANDBOX/.cargo"
 # `run .` reads only the repository root config, which is always refused (D-T54-05).
@@ -1242,7 +1266,7 @@ run_build CONTAINER_ENGINE="$WORK/bin/docker"
 if [[ $rc -ne 0 && ! -e "$WORK/argv" ]]; then
     pass "AR-00034_T54_tester_build_stops_on_dangling_cargo_home_bin_symlink"
 else
-    fail "AR-00034_T54_tester_build_stops_on_dangling_cargo_home_bin_symlink" "rc=$rc; build.sh ran with .cargo-home/bin -> /app/.cargo-home/shadow"
+    fail "AR-00034_T54_tester_build_stops_on_dangling_cargo_home_bin_symlink" "rc=$rc; build_gui_editor.sh ran with .cargo-home/bin -> /app/.cargo-home/shadow"
 fi
 rm -f "$SANDBOX/.cargo-home/bin"
 ln -s /cargo-home/shadow "$SANDBOX/.cargo-home/bin"
@@ -1333,11 +1357,13 @@ is_writable_in_container() {
     return 1
 }
 # Host files that run on the host or set the checks, relative to $WORK.
-host_only_files=(gui_editor/build.sh gui_editor/container/tool_image.sh
-    gui_editor/container/Containerfile gui_editor/check_advisory_ignores.sh
-    gui_editor/deny-gui_editor.toml gui_editor/deny.toml gui_editor/.cargo/audit.toml
+host_only_files=(devtools/scripts/build_gui_editor.sh devtools/scripts/tool_image.sh
+    devtools/scripts/Containerfile devtools/scripts/check_advisory_ignores.sh
+    devtools/scripts/deny-gui_editor.toml devtools/scripts/deny.toml
+    devtools/scripts/.cargo/audit.toml devtools/scripts/release_sad2md.sh
+    devtools/scripts/build_tui_editor.sh
     gui_editor/.cargo/config.toml gui_editor/Cargo.lock gui_editor/src/main.rs
-    sad2md/release.sh sad2md/.cargo/config.toml tui_editor/build.sh .git/config)
+    sad2md/.cargo/config.toml .git/config)
 # Prints "ok" when no file of host_only_files is writable in the main run,
 # and every path in the arguments is.
 check_writable_paths() {
@@ -1356,6 +1382,7 @@ check_writable_paths() {
 }
 run_build CONTAINER_ENGINE="$WORK/bin/docker"
 expected_volumes="$SANDBOX:/app:ro,Z
+$SANDBOX_SCRIPTS_DIR:/scripts:ro,Z
 $SANDBOX/target:/app/target:Z
 $SANDBOX/.cargo-home:/app/.cargo-home:Z"
 if [[ $rc -eq 0 && "$(volume_args)" == "$expected_volumes" ]]; then
@@ -1369,7 +1396,8 @@ if [[ "$result" == ok ]]; then
 else
     fail "AR-00034_T54_D04_build_writes_only_target_and_cargo_home" "$result"
 fi
-# build.sh creates target/ on the host, so the engine does not create it as root.
+# build_gui_editor.sh creates target/ on the host,
+# so the engine does not create it as root.
 if [[ -d "$SANDBOX/target" && ! -L "$SANDBOX/target" && -O "$SANDBOX/target" ]]; then
     pass "AR-00034_T54_D04_build_creates_target_owned_by_caller"
 else
@@ -1482,7 +1510,7 @@ run_build CONTAINER_ENGINE="$WORK/bin/docker"
 expect_no_tmp_mount "AR-00025_T54_R01_build_mounts_nothing_in_tmp"
 build_script="$(sed -n '/^set -euo pipefail$/,$p' "$WORK/argv")"
 for expected in 'export ADVISORY_DB_DIR=/tmp/advisory-dbs' \
-    '/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings'; do
+    '/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings --file /app/Cargo.lock'; do
     if grep -qxF -- "$expected" <<<"$build_script"; then
         pass "AR-00025_T54_R01_build_db_in_tmp[$expected]"
     else
@@ -1493,8 +1521,8 @@ run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$TOOL_IMAGE_SH" \
     run gui_editor env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny check
 expect_no_tmp_mount "AR-00025_T54_R01_run_mounts_nothing_in_tmp"
 for policy in deny.toml deny-gui_editor.toml; do
-    if [[ "$(grep -cxF 'db-path = "$ADVISORY_DB_DIR/cargo-deny"' "$GUI_DIR/$policy")" == 1 ]] \
-        && [[ "$(grep -c 'db-path' "$GUI_DIR/$policy")" == 1 ]]; then
+    if [[ "$(grep -cxF 'db-path = "$ADVISORY_DB_DIR/cargo-deny"' "$SCRIPT_DIR/$policy")" == 1 ]] \
+        && [[ "$(grep -c 'db-path' "$SCRIPT_DIR/$policy")" == 1 ]]; then
         pass "AR-00025_T54_R01_deny_db_path[$policy]"
     else
         fail "AR-00025_T54_R01_deny_db_path[$policy]" "db-path missing, changed, or repeated"
@@ -1526,7 +1554,7 @@ for host_value in /app/.cargo-home /cargo-home ''; do
 done
 # The image must not ship a database that a run would reuse instead of fetching a clean one:
 # no Containerfile instruction names /tmp, an advisory database, a fetch, or a volume.
-if ! grep -vE '^[[:space:]]*(#|$)' "$GUI_DIR/container/Containerfile" \
+if ! grep -vE '^[[:space:]]*(#|$)' "$SCRIPT_DIR/Containerfile" \
     | grep -qiE 'tmp|advisor|fetch|VOLUME'; then
     pass "AR-00025_T54_tester_R01_image_seeds_no_advisory_db"
 else
@@ -1534,7 +1562,7 @@ else
 fi
 # Every cargo-audit and cargo-deny step fetches: none skips the fetch,
 # which would read whatever database the path already holds.
-path=gui_editor/build.sh
+path=devtools/scripts/build_gui_editor.sh
 lines="$(grep -E '/usr/local/cargo/bin/cargo-(audit|deny) ' "$REPO_DIR/$path" \
     | grep -vE '^[[:space:]]*#' | grep -v -- '--version' || true)"
 if [[ "$(wc -l <<<"$lines")" == 2 ]] \
@@ -1550,8 +1578,8 @@ fi
 
 # --- T-01 AC4: cargo audit and cargo deny share one advisory exception list ---
 # The container runs the ignore-list check before any cargo step.
-if grep -qxF 'bash ./check_advisory_ignores.sh' <<<"$script" \
-    && [[ "$(grep -nxF 'bash ./check_advisory_ignores.sh' <<<"$script" | cut -d: -f1)" \
+if grep -qxF 'bash /scripts/check_advisory_ignores.sh' <<<"$script" \
+    && [[ "$(grep -nxF 'bash /scripts/check_advisory_ignores.sh' <<<"$script" | cut -d: -f1)" \
         -lt "$(grep -nxF 'cargo build --locked $PROFILE_FLAG' <<<"$script" | cut -d: -f1)" ]]; then
     pass "AR-00025_AC4_container_checks_ignore_lists_first"
 else
@@ -1562,9 +1590,11 @@ fi
 # The exact sequence also rules out any other command slipping in before the checks.
 expected_script='set -euo pipefail
 export ADVISORY_DB_DIR=/tmp/advisory-dbs
-bash ./check_advisory_ignores.sh
-/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings
-/usr/local/cargo/bin/cargo-deny --locked --config deny-gui_editor.toml check --deny warnings
+bash /scripts/check_advisory_ignores.sh
+cd /scripts
+/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings --file /app/Cargo.lock
+cd /app
+/usr/local/cargo/bin/cargo-deny --locked --config /scripts/deny-gui_editor.toml check --deny warnings
 cargo build --locked $PROFILE_FLAG'
 actual_script="$(grep -v '^[[:space:]]*$' <<<"$script" || true)"
 if [[ "$actual_script" == "$expected_script" ]]; then
@@ -1572,15 +1602,17 @@ if [[ "$actual_script" == "$expected_script" ]]; then
 else
     fail "AR-00025_AC4_container_order_checks_before_build" "script=$actual_script"
 fi
-if bash "$GUI_DIR/check_advisory_ignores.sh" >/dev/null 2>&1 \
-    && [[ -f "$GUI_DIR/.cargo/audit.toml" ]]; then
+if bash "$SCRIPT_DIR/check_advisory_ignores.sh" >/dev/null 2>&1 \
+    && [[ -f "$SCRIPT_DIR/.cargo/audit.toml" ]]; then
     pass "AR-00025_AC4_committed_ignore_lists_match"
 else
     fail "AR-00025_AC4_committed_ignore_lists_match" "check fails or .cargo/audit.toml missing"
 fi
-IGN="$WORK/ignores"
+# IGN plays devtools/scripts, two levels below the scratch repository root IGN_ROOT.
+IGN_ROOT="$WORK/ignores"
+IGN="$IGN_ROOT/devtools/scripts"
 mkdir -p "$IGN/.cargo"
-cp "$GUI_DIR/check_advisory_ignores.sh" "$IGN/"
+cp "$SCRIPT_DIR/check_advisory_ignores.sh" "$IGN/"
 # Runs the check on a scratch audit.toml and on two scratch policy files,
 # deny.toml and deny-gui_editor.toml, with the same content; sets $rc.
 check_ignores() {
@@ -1632,11 +1664,22 @@ expect_check fail "AR-00025_AC4_audit_toml_other_setting_fails"
 check_ignores "$deny_one" '[advisories]
 ignore = ["RUSTSEC-2021-0003", "GHSA-xxxx-xxxx-xxxx"]'
 expect_check fail "AR-00025_AC4_audit_toml_non_rustsec_id_fails"
-mkdir -p "$IGN/.cargo-home"
-touch "$IGN/.cargo-home/audit.toml"
-check_ignores "$deny_one" "$audit_one"
-expect_check fail "AR-00025_AC4_cargo_home_audit_toml_fails"
-rm -rf "$IGN/.cargo-home"
+# Each build script keeps CARGO_HOME in the .cargo-home directory of its crate.
+for crate in gui_editor tui_editor; do
+    mkdir -p "$IGN_ROOT/$crate/.cargo-home"
+    touch "$IGN_ROOT/$crate/.cargo-home/audit.toml"
+    check_ignores "$deny_one" "$audit_one"
+    expect_check fail "AR-00025_AC4_cargo_home_audit_toml_fails[$crate]"
+    rm -rf "${IGN_ROOT:?}/$crate"
+done
+mkdir -p "$WORK/cargo-home-env"
+touch "$WORK/cargo-home-env/audit.toml"
+set +e
+(cd "$IGN" && CARGO_HOME="$WORK/cargo-home-env" bash ./check_advisory_ignores.sh >/dev/null 2>&1)
+rc=$?
+set -e
+expect_check fail "AR-00025_AC4_cargo_home_audit_toml_fails[CARGO_HOME]"
+rm -rf "$WORK/cargo-home-env"
 # TOML literal strings ('...') are valid in both files, and both tools honour them.
 # The check must not let a single-quoted ID skip the reason and mirroring rules.
 check_ignores "[advisories]
@@ -1782,7 +1825,7 @@ for path in gui_editor/test-output/x sad2md/test-output/x sad_xml_sql/test-outpu
 done
 # Code in the container can write any file or symlink into test-output,
 # so no host-side script reads, sources, or runs anything from it.
-for path in gui_editor/build.sh gui_editor/check_advisory_ignores.sh; do
+for path in devtools/scripts/build_gui_editor.sh devtools/scripts/check_advisory_ignores.sh; do
     if [[ -f "$REPO_DIR/$path" ]] && ! grep -q "test-output" "$REPO_DIR/$path"; then
         pass "AR-00034_T54_tester_test_output_unused_on_host[$path]"
     else
@@ -1793,7 +1836,7 @@ done
 # TODO are you insane what the fuck is all this shit good for? are you truing to prove that an application works? The first leason in theoretical computing is was proven that you cannot prove that a program works. What is someone sees this test and then create an evil application that can asnwer these questions correctly? are you indicating that we can't trust the debian releases?????????
 
 # --- T-60 GEDT-AR-00034: shellcheck comes from the Debian archive through apt ---
-# shellcheck source=SCRIPTDIR/../../container/tool_image.sh
+# shellcheck source=SCRIPTDIR/tool_image.sh
 TOOL_VERSION_SCRIPT_TEXT="$(source "$TOOL_IMAGE_SH" && echo "$TOOL_VERSION_SCRIPT")"
 expected="/usr/bin/shellcheck --version >/dev/null"
 if grep -qxF -- "$expected" <<<"$TOOL_VERSION_SCRIPT_TEXT"; then
@@ -1803,7 +1846,7 @@ else
 fi
 # apt installs the Debian package with no version pin,
 # and with no option that turns off the archive signature check.
-shellcheck_install="$(grep -F 'shellcheck' "$GUI_DIR/container/Containerfile" | grep -v '^#')"
+shellcheck_install="$(grep -F 'shellcheck' "$SCRIPT_DIR/Containerfile" | grep -v '^#')"
 if [[ "$shellcheck_install" != *"shellcheck="* ]]; then
     pass "AR-00034_T60_shellcheck_package_not_pinned"
 else
@@ -1813,7 +1856,7 @@ weakening_option_found=no
 for option in allow-unauthenticated AllowUnauthenticated allow-insecure-repositories \
     AllowInsecureRepositories AllowDowngradeToInsecureRepositories trusted=yes \
     Check-Valid-Until force-yes allow-downgrades sources.list; do
-    if grep -qiF -- "$option" "$GUI_DIR/container/Containerfile"; then
+    if grep -qiF -- "$option" "$SCRIPT_DIR/Containerfile"; then
         weakening_option_found="$option"
     fi
 done
@@ -1852,9 +1895,9 @@ run_build CONTAINER_ENGINE="$WORK/bin/docker"
 expected_command="/usr/bin/shellcheck
 --norc
 --
-gui_editor/build.sh
-gui_editor/check_shellcheck.sh
-gui_editor/container/tool_image.sh"
+devtools/scripts/build_gui_editor.sh
+devtools/scripts/check_shellcheck.sh
+devtools/scripts/tool_image.sh"
 if [[ $rc -eq 0 && "$(shellcheck_command)" == "$expected_command" ]]; then
     pass "AR-00055_T60_build_runs_shellcheck_at_default_settings_over_tracked_scripts"
 else
@@ -1879,7 +1922,8 @@ else
     fail "AR-00055_T60_gate_runs_in_checked_tool_image" "argv=$(tr '\n' ' ' <"$FAKE_STATE/shellcheck.argv")"
 fi
 
-# A planted script with one finding stops build.sh before the build container runs.
+# A planted script with one finding stops build_gui_editor.sh
+# before the build container runs.
 plant sad2md/planted.sh '#!/usr/bin/env bash' 'x="a b"' 'echo $x'
 printf '%s\n' 'In sad2md/planted.sh line 3: SC2086 (info): Double quote' >"$FAKE_STATE/shellcheck.out"
 printf '%s\n' 1 >"$FAKE_STATE/shellcheck.rc"
@@ -1895,7 +1939,10 @@ rm -f -- "${FAKE_STATE:?}/shellcheck.out" "${FAKE_STATE:?}/shellcheck.rc"
 unplant sad2md/planted.sh
 
 # Scripts are found by .sh or .bash extension or by a bash interpreter line,
-# under the four checked directories, from the git index only.
+# under the five checked directories, from the git index only.
+# devtools outside devtools/scripts is out of scope.
+plant devtools/scripts/planted.sh 'echo planted'
+plant devtools/src/out_of_scope.sh '#!/bin/bash'
 plant sad_xml_sql/tool.bash 'echo tool'
 plant tui_editor/planted '#!/bin/bash' 'echo planted'
 plant gui_editor/src/lib.rs '#![allow(dead_code)]' 'fn f() {}'
@@ -1907,9 +1954,10 @@ run_build CONTAINER_ENGINE="$WORK/bin/docker"
 expected_command="/usr/bin/shellcheck
 --norc
 --
-gui_editor/build.sh
-gui_editor/check_shellcheck.sh
-gui_editor/container/tool_image.sh
+devtools/scripts/build_gui_editor.sh
+devtools/scripts/check_shellcheck.sh
+devtools/scripts/planted.sh
+devtools/scripts/tool_image.sh
 sad_xml_sql/tool.bash
 tui_editor/planted"
 if [[ $rc -eq 0 && "$(shellcheck_command)" == "$expected_command" ]]; then
@@ -1918,7 +1966,7 @@ else
     fail "AR-00055_T60_gate_selects_tracked_scripts_of_checked_crates" "rc=$rc command=$(shellcheck_command | tr '\n' ' ') out=$out"
 fi
 unplant sad_xml_sql/tool.bash tui_editor/planted gui_editor/src/lib.rs gui_editor/notes.md \
-    aws2xml/out_of_scope.sh root.sh
+    aws2xml/out_of_scope.sh root.sh devtools/scripts/planted.sh devtools/src/out_of_scope.sh
 rm -f -- "${WORK:?}/gui_editor/untracked.sh"
 
 # A disable directive needs a reason comment after it on the same line (GEDT-AR-00056).
@@ -1945,7 +1993,7 @@ remove_fake_image
 track_sandbox_scripts
 run_check_shellcheck CONTAINER_ENGINE="$WORK/bin/docker" bash "$CHECK_SHELLCHECK_SH"
 if [[ $rc -eq 0 && -e "$FAKE_STATE/check.argv" && ! -e "$WORK/argv" ]] \
-    && shellcheck_command | grep -qxF gui_editor/check_shellcheck.sh; then
+    && shellcheck_command | grep -qxF devtools/scripts/check_shellcheck.sh; then
     pass "AR-00055_T60_standalone_gate_checks_image_then_runs_shellcheck"
 else
     fail "AR-00055_T60_standalone_gate_checks_image_then_runs_shellcheck" "rc=$rc out=$out"
@@ -1964,10 +2012,10 @@ else
     fail "AR-00055_T60_standalone_gate_stops_on_failed_image_check" "rc=$rc out=$out"
 fi
 remove_fake_image
-# build.sh runs the gate after the image check and before the build container.
-gate_line="$(grep -n -xF 'run_shellcheck_gate || exit 1' "$GUI_DIR/build.sh" | cut -d: -f1)"
-ensure_line="$(grep -n -xF 'ensure_tool_image || exit 1' "$GUI_DIR/build.sh" | cut -d: -f1)"
-run_line="$(grep -n '^"\$ENGINE" run --rm' "$GUI_DIR/build.sh" | cut -d: -f1)"
+# build_gui_editor.sh runs the gate after the image check and before the build container.
+gate_line="$(grep -n -xF 'run_shellcheck_gate || exit 1' "$SCRIPT_DIR/build_gui_editor.sh" | cut -d: -f1)"
+ensure_line="$(grep -n -xF 'ensure_tool_image || exit 1' "$SCRIPT_DIR/build_gui_editor.sh" | cut -d: -f1)"
+run_line="$(grep -n '^"\$ENGINE" run --rm' "$SCRIPT_DIR/build_gui_editor.sh" | cut -d: -f1)"
 if [[ -n "$gate_line" && -n "$ensure_line" && -n "$run_line" ]] \
     && (( ensure_line < gate_line && gate_line < run_line )); then
     pass "AR-00055_T60_build_sh_runs_gate_between_image_check_and_build"

@@ -2,11 +2,11 @@
 //! T-01, T-54, T-55, and T-60.
 //! Covers GEDT-AR-00025, GEDT-AR-00030, GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00034,
 //! and GEDT-AR-00055, by inspecting `deny.toml`, `deny-gui_editor.toml`,
-//! the tool image files in `container/`,
+//! the tool image files in `devtools/scripts`,
 //! and the languages of all files that git tracks in the repository.
-//! The pipeline script tests the behaviour of `build.sh`, `container/tool_image.sh`,
+//! The pipeline script tests the behaviour of `build_gui_editor.sh`, `tool_image.sh`,
 //! and `check_advisory_ignores.sh`:
-//! `tests/pipeline/test_build_pipeline.sh` runs them against a fake container engine.
+//! `devtools/scripts/test_build_pipeline.sh` runs them against a fake container engine.
 //!
 //! Product owner rule for T-01:
 //! the tests use only the Rust standard library, no parser crate.
@@ -37,6 +37,11 @@ fn repo_dir() -> PathBuf {
         .parent()
         .expect("gui_editor has a parent directory")
         .to_path_buf()
+}
+
+/// The build, support, and release scripts and the supply-chain policy files.
+fn scripts_dir() -> PathBuf {
+    repo_dir().join("devtools/scripts")
 }
 
 /// Panics when the file is missing, so a deleted file fails every test that reads it,
@@ -167,13 +172,13 @@ fn parse_toml(text: &str) -> Vec<TomlTable> {
 
 /// The shared policy of sad2md, sad_xml_sql, and tui_editor.
 fn deny_toml() -> Vec<TomlTable> {
-    parse_toml(&read(&gui_dir().join("deny.toml")))
+    parse_toml(&read(&scripts_dir().join("deny.toml")))
 }
 
 /// The gui_editor policy: the shared policy,
 /// plus the gui_editor `licenses.exceptions` and `bans.skip` entries (T-02).
 fn gui_deny_toml() -> Vec<TomlTable> {
-    parse_toml(&read(&gui_dir().join("deny-gui_editor.toml")))
+    parse_toml(&read(&scripts_dir().join("deny-gui_editor.toml")))
 }
 
 fn table<'a>(cfg: &'a [TomlTable], name: &str) -> &'a TomlTable {
@@ -327,7 +332,7 @@ fn test_ar_00025_ac4_deny_advisories_deny_yanked_and_unmaintained() {
 // cargo-deny keeps its advisory databases in the container /tmp.
 // An earlier container could edit a database in the writable .cargo-home,
 // which would then hide advisories from a later build.
-// db-path names ADVISORY_DB_DIR, which build.sh sets;
+// db-path names ADVISORY_DB_DIR, which build_gui_editor.sh sets;
 // cargo-deny fails when the variable is unset, so no run falls back to another path.
 #[test]
 fn test_ar_00025_t54_deny_advisory_db_in_container_tmp() {
@@ -731,7 +736,7 @@ fn empty_array_value(text: &str, table: &str, key: &str) -> String {
 
 /// deny-gui_editor.toml with its gui_editor-only values emptied.
 fn gui_deny_text_without_own_entries() -> String {
-    let gui = read(&gui_dir().join("deny-gui_editor.toml"));
+    let gui = read(&scripts_dir().join("deny-gui_editor.toml"));
     let gui = empty_array_value(&gui, "licenses", "exceptions");
     empty_array_value(&gui, "bans", "skip")
 }
@@ -742,7 +747,7 @@ fn gui_deny_text_without_own_entries() -> String {
 // every other setting and comment is identical.
 #[test]
 fn test_ar_00025_t02_deny_policies_differ_only_in_gui_entries() {
-    let shared = read(&gui_dir().join("deny.toml"));
+    let shared = read(&scripts_dir().join("deny.toml"));
     let gui = gui_deny_text_without_own_entries();
     if gui != shared {
         let first = gui
@@ -1012,10 +1017,10 @@ fn test_ar_00025_t52_path_dependencies_without_version_reader() {
     );
 }
 
-/// Reads `NAME="value"` from `container/tool_image.sh`,
-/// which pins the base image and the tool versions for build.sh.
+/// Reads `NAME="value"` from `devtools/scripts/tool_image.sh`,
+/// which pins the base image and the tool versions for build_gui_editor.sh.
 fn tool_image_sh_assignment(name: &str) -> String {
-    let text = read(&gui_dir().join("container/tool_image.sh"));
+    let text = read(&scripts_dir().join("tool_image.sh"));
     let prefix = format!("{name}=\"");
     text.lines()
         .find_map(|l| l.strip_prefix(&prefix)?.strip_suffix('"'))
@@ -1026,7 +1031,7 @@ fn tool_image_sh_assignment(name: &str) -> String {
 // --- GEDT-AR-00034, T-54: the tool image ---
 
 fn containerfile_text() -> String {
-    let text = read(&gui_dir().join("container/Containerfile"));
+    let text = read(&scripts_dir().join("Containerfile"));
     assert_plain_text("Containerfile", &text);
     text
 }
@@ -1156,7 +1161,7 @@ fn test_ar_00055_t60_image_shellcheck_fails_planted_finding() {
         Path::new(GATE_SHELLCHECK_BIN).is_file(),
         "{GATE_SHELLCHECK_BIN} is missing; run the tests in the tool image"
     );
-    let gate_script = read(&gui_dir().join("check_shellcheck.sh"));
+    let gate_script = read(&scripts_dir().join("check_shellcheck.sh"));
     assert!(
         gate_script.contains("/usr/bin/shellcheck --norc -- \"${CHECKED_SCRIPTS[@]}\""),
         "the gate command in check_shellcheck.sh differs from the command this test runs"
@@ -1227,13 +1232,13 @@ fn test_ar_00034_t54_base_and_tool_pins_agree() {
 }
 
 // GEDT-AR-00034, T-54 and T-60:
-// build.sh and the shellcheck gate use the tool image and install no tool per run.
+// build_gui_editor.sh and the shellcheck gate use the tool image and install no tool per run.
 #[test]
 fn test_ar_00034_t54_no_tool_install_per_run() {
     let files = [
-        ("build.sh", read(&gui_dir().join("build.sh"))),
-        ("tool_image.sh", read(&gui_dir().join("container/tool_image.sh"))),
-        ("check_shellcheck.sh", read(&gui_dir().join("check_shellcheck.sh"))),
+        ("build_gui_editor.sh", read(&scripts_dir().join("build_gui_editor.sh"))),
+        ("tool_image.sh", read(&scripts_dir().join("tool_image.sh"))),
+        ("check_shellcheck.sh", read(&scripts_dir().join("check_shellcheck.sh"))),
     ];
     for (file, text) in &files {
         assert!(!text.contains("cargo install"), "{file} runs cargo install");
@@ -1242,36 +1247,47 @@ fn test_ar_00034_t54_no_tool_install_per_run() {
 }
 
 // GEDT-AR-00032 and GEDT-AR-00033, T-54:
-// the container directory holds only the Containerfile,
-// a configuration format, and Bash scripts.
+// devtools/scripts holds only Bash scripts and configuration formats:
+// the Containerfile, the TOML policy files, and .cargo/audit.toml.
 #[test]
-fn test_ar_00032_ar_00033_t54_container_files_are_config_or_bash() {
-    let dir = gui_dir().join("container");
-    let mut names: Vec<String> = fs::read_dir(&dir)
-        .unwrap_or_else(|err| panic!("cannot read {}: {err}", dir.display()))
-        .map(|entry| entry.expect("directory entry").file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort_unstable();
-    assert_eq!(names, ["Containerfile", "tool_image.sh"], "container files");
-    let script = read(&dir.join("tool_image.sh"));
-    assert!(
-        script.starts_with("#!/usr/bin/env bash\n"),
-        "tool_image.sh is not a Bash script"
-    );
+fn test_ar_00032_ar_00033_t54_script_files_are_config_or_bash() {
+    let dir = scripts_dir();
+    let names = |dir: &Path| -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap_or_else(|err| panic!("cannot read {}: {err}", dir.display()))
+            .map(|entry| entry.expect("directory entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort_unstable();
+        names
+    };
+    assert_eq!(names(&dir.join(".cargo")), ["audit.toml"], "devtools/scripts/.cargo files");
+    // Other hidden entries are untracked tool state;
+    // the committed-language check of T-55 covers every tracked file.
+    for name in names(&dir) {
+        if name.starts_with('.') || name == "Containerfile" || name.ends_with(".toml") {
+            continue;
+        }
+        assert!(name.ends_with(".sh"), "devtools/scripts/{name} is not a Bash script");
+        let script = read(&dir.join(&name));
+        assert!(
+            script.starts_with("#!/usr/bin/env bash\n") || script.starts_with("#!/bin/bash\n"),
+            "devtools/scripts/{name} is not a Bash script"
+        );
+    }
 }
 
 // Product owner decision for T-01: no Python in the pipeline tests.
-// T-54 extends the rule to build.sh and the tool image files.
+// T-54 extends the rule to build_gui_editor.sh and the tool image files.
 #[test]
 fn test_ar_00025_ac6_pipeline_tests_use_no_python() {
     for (file, text) in [
         (
             "test_build_pipeline.sh",
-            read(&gui_dir().join("tests/pipeline/test_build_pipeline.sh")),
+            read(&scripts_dir().join("test_build_pipeline.sh")),
         ),
-        ("build.sh", read(&gui_dir().join("build.sh"))),
+        ("build_gui_editor.sh", read(&scripts_dir().join("build_gui_editor.sh"))),
         ("Containerfile", containerfile_text()),
-        ("tool_image.sh", read(&gui_dir().join("container/tool_image.sh"))),
+        ("tool_image.sh", read(&scripts_dir().join("tool_image.sh"))),
     ] {
         let text = text.to_lowercase();
         for needle in ["python", "pyyaml"] {
@@ -1284,7 +1300,7 @@ fn test_ar_00025_ac6_pipeline_tests_use_no_python() {
 // so each build starts from the pinned base.
 #[test]
 fn test_ar_00034_t54_tool_image_uses_no_layer_cache() {
-    let tool_image_sh = read(&gui_dir().join("container/tool_image.sh"));
+    let tool_image_sh = read(&scripts_dir().join("tool_image.sh"));
     for needle in ["--cache-from", "--cache-to", "buildx", "docker load"] {
         assert!(!tool_image_sh.contains(needle), "tool_image.sh contains {needle}");
     }
@@ -1346,7 +1362,7 @@ struct TrackedFile {
 }
 
 /// Builds a git command for `repo` that sees no caller environment (D-T54-06),
-/// as `container/tool_image.sh` does:
+/// as `devtools/scripts/tool_image.sh` does:
 /// a GIT_* variable could make git answer for another checkout or index,
 /// and system or user configuration could start a monitor command.
 fn git(repo: &Path) -> Command {

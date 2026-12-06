@@ -23,7 +23,7 @@ Environment variables:
 - `OTLP_TRACE_BACKEND_URL`: OTLP gRPC endpoint for traces. Defaults to `http://localhost:4317`.
 
 With the local compose stack, set the three `OTLP_*` variables to `http://127.0.0.1:4319` (the collector).
-[tst_gen.sh](tst_gen.sh) does this for you.
+[aws2xml_test_dump.sh](../devtools/scripts/aws2xml_test_dump.sh) does this for you.
 
 ### Traces
 

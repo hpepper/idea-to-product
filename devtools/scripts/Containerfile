@@ -5,14 +5,14 @@
 # cargo-audit, cargo-deny, clippy, rustfmt, and shellcheck.
 # The image runs the supply-chain checks, the shellcheck gate, the build, and the tests;
 # it is not a dev shell, and the GUI does not run in a container.
-# container/tool_image.sh builds the image,
+# devtools/scripts/tool_image.sh builds the image,
 # tags it with the sha256 over this file and the base,
 # and checks the base label and the tools before each use.
 #
 # The base is pinned by version tag and digest,
 # so a retagged upstream image cannot change it.
 # Update the tag and the digest together,
-# and with them PINNED_RUST_IMAGE in container/tool_image.sh.
+# and with them PINNED_RUST_IMAGE in devtools/scripts/tool_image.sh.
 # tool_image.sh passes BASE_IMAGE only after checking that it is pinned the same way.
 # TODO why is this pinned? how and when will it be updated?????
 ARG BASE_IMAGE=docker.io/library/rust:1.100.0-trixie@sha256:223cc32ddca8f3ee90c436dbc94b6b5f052ea7f9653c5201e9612f08ad7d21b8

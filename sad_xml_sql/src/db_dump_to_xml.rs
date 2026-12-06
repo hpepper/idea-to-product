@@ -434,7 +434,7 @@ mod tests {
 
     /// Returns the path of `name` in the git-ignored `test-output` folder of the crate,
     /// and creates the folder.
-    /// `gui_editor/container/tool_image.sh run` mounts the crate read-only,
+    /// `devtools/scripts/tool_image.sh run` mounts the crate read-only,
     /// except this folder (T-54), so the tests cannot write into the crate root.
     /// Each test passes its own `name`, so parallel tests do not share a file.
     fn test_output_file(name: &str) -> String {

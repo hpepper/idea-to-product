@@ -1,4 +1,4 @@
-//! The version rule of `devtools/check_version.sh`, WFST-AR-00110:
+//! The version rule of `devtools/scripts/check_version.sh`, WFST-AR-00110:
 //! a branch that changes the devtools code or manifest raises the package version
 //! above the version on the base branch.
 //! Exit status 0 when the rule holds, 1 when it is broken, 2 on a usage or input error.
@@ -94,7 +94,7 @@ impl Drop for Repo {
 }
 
 fn script() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("check_version.sh")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/check_version.sh")
 }
 
 fn manifest(version: &str) -> String {

@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
 # Build gui_editor inside the pinned tool image and run the supply-chain checks.
-# The binary ends up in ./target/release/gui_editor, owned by you.
+# The binary ends up in gui_editor/target/release/gui_editor, owned by you.
 # The build fails on any unignored `cargo audit` or `cargo deny` finding (GEDT-AR-00025).
 # The shellcheck gate of check_shellcheck.sh runs first (GEDT-AR-00055, GEDT-AR-00056).
-# The tool image comes from container/Containerfile (GEDT-AR-00034);
-# container/tool_image.sh builds it when its tag is missing and checks it before each use.
+# The tool image comes from Containerfile (GEDT-AR-00034);
+# tool_image.sh builds it when its tag is missing and checks it before each use.
 #
-#   ./build.sh            release build
-#   ./build.sh --debug    debug build
-#   RUST_IMAGE=<image>:<tag>@sha256:<digest> ./build.sh   use another pinned base
+#   devtools/scripts/build_gui_editor.sh            release build
+#   devtools/scripts/build_gui_editor.sh --debug    debug build
+#   RUST_IMAGE=<image>:<tag>@sha256:<digest> devtools/scripts/build_gui_editor.sh
+#       use another pinned base
+#
+# Runs from any directory.
 set -euo pipefail
 
-cd "$(dirname "$0")"
-
-# shellcheck source=SCRIPTDIR/container/tool_image.sh
-source container/tool_image.sh
+SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=SCRIPTDIR/tool_image.sh
+source "$SCRIPTS_DIR/tool_image.sh"
 # shellcheck source=SCRIPTDIR/check_shellcheck.sh
-source check_shellcheck.sh
+source "$SCRIPTS_DIR/check_shellcheck.sh"
+
+# The build output and the crate registry cache stay in the crate directory.
+cd "$TOOL_IMAGE_GUI_DIR"
 
 BASE_IMAGE="${RUST_IMAGE:-$PINNED_RUST_IMAGE}"
 require_pinned_base_image "$BASE_IMAGE" || exit 1
@@ -59,6 +64,8 @@ run_shellcheck_gate || exit 1
 # check_advisory_ignores.sh first proves that both tools share one exception list.
 # cargo deny reads deny-gui_editor.toml, the gui_editor policy;
 # deny.toml is the shared policy of the other crates.
+# The policy files and .cargo/audit.toml live in devtools/scripts, mounted at /scripts;
+# `cargo audit` reads .cargo/audit.toml from its working directory, so it runs there.
 # Audit and deny run before the build,
 # so a flagged dependency never runs its build script or proc macros on the /app mount.
 # Neither check needs a build: audit reads Cargo.lock, and deny reads `cargo metadata`.
@@ -71,15 +78,18 @@ run_shellcheck_gate || exit 1
 CONTAINER_SCRIPT='
 set -euo pipefail
 export ADVISORY_DB_DIR=/tmp/advisory-dbs
-bash ./check_advisory_ignores.sh
-/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings
-/usr/local/cargo/bin/cargo-deny --locked --config deny-gui_editor.toml check --deny warnings
+bash /scripts/check_advisory_ignores.sh
+cd /scripts
+/usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings --file /app/Cargo.lock
+cd /app
+/usr/local/cargo/bin/cargo-deny --locked --config /scripts/deny-gui_editor.toml check --deny warnings
 cargo build --locked $PROFILE_FLAG
 '
 
 # The gui_editor source is mounted read-only,
 # so no build script or proc macro can change a file that later runs on the host,
 # such as this script, or a policy file such as deny-gui_editor.toml (D-T54-04).
+# devtools/scripts is mounted read-only at /scripts for the same reason.
 # Only target/ and .cargo-home/ are mounted writable, on top of the read-only /app.
 # The read-only parent keeps the container from replacing either mount point,
 # or from creating any other path in /app.
@@ -91,6 +101,7 @@ cargo build --locked $PROFILE_FLAG
 "$ENGINE" run --rm \
     "${USER_ARGS[@]}" \
     -v "$PWD":/app:ro,Z \
+    -v "$SCRIPTS_DIR":/scripts:ro,Z \
     -v "$PWD/target":/app/target:Z \
     -v "$PWD/.cargo-home":/app/.cargo-home:Z \
     -w /app \
@@ -103,4 +114,4 @@ cargo build --locked $PROFILE_FLAG
 
 BIN="target/$PROFILE_DIR/gui_editor"
 echo
-echo "Built $BIN, run it with: ./$BIN"
+echo "Built $PWD/$BIN, run it with: $PWD/$BIN"

@@ -30,7 +30,7 @@ fn test_xml_load_and_dump() {
     db_create_in_mem_db(&db_conn);
     db_populate_from_xml(&db_conn, &filename);
     print_db_info(&db_conn);
-    // `gui_editor/container/tool_image.sh run` mounts the crate read-only,
+    // `devtools/scripts/tool_image.sh run` mounts the crate read-only,
     // except the git-ignored test-output folder (T-54).
     let output_dir = concat!(env!("CARGO_MANIFEST_DIR"), "/test-output");
     fs::create_dir_all(output_dir)

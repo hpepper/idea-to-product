@@ -53,9 +53,9 @@ Current status:
 #### Repository map
 
 - `Cargo.toml`: crate manifest, with the `planstatemachine` binary.
-- `check_version.sh`: the version rule check against a base branch.
 - `../.claude/hooks/`: the agent guard hooks, with their test script `tests/guards_test.sh`.
 - `docs/`: charter, requirements, design decisions, state machine draft, and running notes.
+- `scripts/`: the build, support, and release scripts of the repository, and the supply-chain policy files; see [Scripts](#scripts).
 - `src/bin/planstatemachine.rs`: the command line entry point.
 - `src/derive.rs`: story state, increment done, and requirement coverage.
 - `src/files.rs`: locking, reading, and atomic writing of the state file and the status report.
@@ -67,6 +67,33 @@ Current status:
 - `src/report.rs`: the status report text.
 - `src/store.rs`: the state file format, with its consistency checks.
 - `tests/`: integration tests, one file per subject, each test named after its requirement ID.
+
+#### Scripts
+
+`devtools/scripts` holds the build, support, and release scripts of every crate in the repository.
+Each script runs from any directory unless the table says otherwise.
+The shellcheck gate checks every script here (GEDT-AR-00055).
+
+| File | Purpose |
+|---|---|
+| `.cargo/audit.toml` | `cargo audit` advisory exceptions, mirrored in both deny policy files. |
+| `Containerfile` | Definition of the pinned tool image (GEDT-AR-00034). |
+| `aws2xml_test_dump.sh` | Runs `aws2xml` against the current AWS account, then renders the dump with `sad2md`. |
+| `build_aws2xml.sh` | Builds `aws2xml` with the host cargo; `--debug` for a debug build. |
+| `build_gui_editor.sh` | Builds `gui_editor` in the tool image after the shellcheck gate and the supply-chain checks; `--debug` for a debug build. |
+| `build_tui_editor.sh` | Builds `tui_editor` in a pinned Rust container after the supply-chain checks; `--debug` for a debug build. |
+| `check_advisory_ignores.sh` | Fails when the advisory exception lists of `.cargo/audit.toml` and the deny policy files differ. |
+| `check_dependencies.sh` | Runs `cargo audit` and `cargo deny` for `sad2md` and `sad_xml_sql` in the tool image. |
+| `check_shellcheck.sh` | Shellcheck gate over the tracked scripts (GEDT-AR-00055, GEDT-AR-00056). |
+| `check_version.sh` | Version rule check of `devtools` against a base ref (WFST-AR-00187); run from the repository root. |
+| `deny-gui_editor.toml` | `cargo deny` policy of `gui_editor`. |
+| `deny.toml` | `cargo deny` policy of `sad2md`, `sad_xml_sql`, and `tui_editor`. |
+| `release_sad2md.sh` | Builds `sad2md` inside the release container; `release_sad2md_in_docker.sh` runs it. |
+| `release_sad2md_in_docker.sh` | Builds `sad2md` in a Rust container and copies the binary to `$HOME/bin`. |
+| `test_build_pipeline.sh` | Tests the build pipeline scripts against a fake container engine. |
+| `tool_image.sh` | Builds, checks, and runs the tool image: `build`, or `run <dir> <command>`. |
+
+Every container script refuses rootful docker (GEDT-AR-00061).
 
 ## Development environment
 
@@ -84,16 +111,16 @@ Run the build checks in the pinned `gui_editor` tool image, from the repository 
 The dependency checks come first, so no `devtools` code compiles before they pass:
 
 ```bash
-bash gui_editor/check_advisory_ignores.sh
-bash gui_editor/container/tool_image.sh run gui_editor /usr/local/cargo/bin/cargo-audit audit --db /tmp/advisory-dbs/cargo-audit --deny warnings --file ../devtools/Cargo.lock
-bash gui_editor/container/tool_image.sh run devtools env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny --locked --config ../gui_editor/deny.toml check --deny warnings
-bash gui_editor/container/tool_image.sh run devtools cargo fmt --check
-bash gui_editor/container/tool_image.sh run devtools cargo clippy --locked --all-targets -- -D warnings
-bash gui_editor/container/tool_image.sh run devtools cargo test --locked
+bash devtools/scripts/check_advisory_ignores.sh
+bash devtools/scripts/tool_image.sh run devtools bash -c 'cd scripts && /usr/local/cargo/bin/cargo-audit audit --db /tmp/advisory-dbs/cargo-audit --deny warnings --file ../Cargo.lock'
+bash devtools/scripts/tool_image.sh run devtools env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny --locked --config scripts/deny.toml check --deny warnings
+bash devtools/scripts/tool_image.sh run devtools cargo fmt --check
+bash devtools/scripts/tool_image.sh run devtools cargo clippy --locked --all-targets -- -D warnings
+bash devtools/scripts/tool_image.sh run devtools cargo test --locked
 ```
 
-- `cargo audit` runs in `gui_editor`, because it reads `.cargo/audit.toml` from the working directory.
-- Check the version rule with `bash devtools/check_version.sh <base ref>`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
+- `cargo audit` runs in `devtools/scripts`, because it reads `.cargo/audit.toml` from the working directory.
+- Check the version rule with `bash devtools/scripts/check_version.sh <base ref>`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
 - Run the guard hook tests on the host with `bash .claude/hooks/tests/guards_test.sh`, because the tool image has no `jq`.
 
 ### Test environment

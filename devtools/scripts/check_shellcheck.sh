@@ -4,16 +4,17 @@
 # TODO What needs to be updated in claude instructions to turn these shit comments into something that can be read by a human being???????
 
 # Shellcheck gate (GEDT-AR-00055, GEDT-AR-00056, T-60).
-# Fails when a script that git tracks under gui_editor, sad2md, sad_xml_sql, or tui_editor
-# has a shellcheck finding,
+# Fails when a script that git tracks under devtools/scripts, gui_editor, sad2md,
+# sad_xml_sql, or tui_editor has a shellcheck finding,
 # or a disable directive with no reason comment on the same line.
-# build.sh sources this file and runs the gate before the build; agents run it directly:
+# build_gui_editor.sh sources this file and runs the gate before the build;
+# agents run it directly:
 #
-#   gui_editor/check_shellcheck.sh
+#   devtools/scripts/check_shellcheck.sh
 #
-# CONTAINER_ENGINE and RUST_IMAGE work as for container/tool_image.sh.
+# CONTAINER_ENGINE and RUST_IMAGE work as for tool_image.sh.
 
-SHELLCHECK_DIRS=(gui_editor sad2md sad_xml_sql tui_editor)
+SHELLCHECK_DIRS=(devtools/scripts gui_editor sad2md sad_xml_sql tui_editor)
 # An interpreter line starts with #!/,
 # so a Rust inner attribute such as #![allow] never matches.
 BASH_INTERPRETER_RE='^#!/.*bash'
@@ -65,7 +66,7 @@ check_disable_reasons() {
 
 # Runs shellcheck at default settings over CHECKED_SCRIPTS in the tool image
 # (GEDT-AR-00055).
-# Needs ENGINE, USER_ARGS, and TOOL_IMAGE from container/tool_image.sh.
+# Needs ENGINE, USER_ARGS, and TOOL_IMAGE from tool_image.sh.
 # --norc keeps any .shellcheckrc from changing the default settings.
 # One run over all scripts lets shellcheck follow a sourced tracked script without -x.
 # The repository is mounted read-only,
@@ -88,8 +89,8 @@ check_shellcheck_main() {
         echo "usage: $0" >&2
         return 1
     fi
-    # shellcheck source=SCRIPTDIR/container/tool_image.sh
-    source "$(dirname "${BASH_SOURCE[0]}")/container/tool_image.sh"
+    # shellcheck source=SCRIPTDIR/tool_image.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/tool_image.sh"
     BASE_IMAGE="${RUST_IMAGE:-$PINNED_RUST_IMAGE}"
     require_pinned_base_image "$BASE_IMAGE"
     select_engine
@@ -98,7 +99,7 @@ check_shellcheck_main() {
     run_shellcheck_gate
 }
 
-# Runs only when executed; build.sh sources the functions above.
+# Runs only when executed; build_gui_editor.sh sources the functions above.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     check_shellcheck_main "$@"
 fi

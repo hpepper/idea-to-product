@@ -5,9 +5,9 @@
 # which stay empty in deny.toml.
 # cargo-deny reports an exception or a skip entry that a crate does not need,
 # so the gui_editor entries would fail the other crates.
-# `tests/test_build_pipeline_config.rs` fails when the files differ in anything else,
+# `gui_editor/tests/test_build_pipeline_config.rs` fails when the files differ in anything else,
 # so edit both files together.
-# `build.sh` passes the file with `--config` and runs `check --deny warnings`,
+# The build and check scripts pass the file with `--config` and runs `check --deny warnings`,
 # so every finding fails the build.
 # Add an exception only as an explicit entry with a reason, never by lowering a level.
 # Reference: https://embarkstudios.github.io/cargo-deny/checks/cfg.html
@@ -22,7 +22,7 @@ targets = ["x86_64-unknown-linux-gnu"]
 version = 2
 yanked = "deny"
 unmaintained = "all"
-# build.sh sets ADVISORY_DB_DIR to a folder in the container /tmp,
+# The build and check scripts set ADVISORY_DB_DIR to a folder in the container /tmp,
 # so every run fetches a clean database that no earlier container could edit (R-T54-01).
 # cargo-deny fails when the variable is unset, so other runs must set it too.
 db-path = "$ADVISORY_DB_DIR/cargo-deny"
@@ -51,22 +51,14 @@ unused-allowed-license = "allow"
 # Only deny-gui_editor.toml lists an exception, by product owner decision for T-02:
 # OFL-1.1 and Ubuntu-font-1.0 for the font files that epaint_default_fonts embeds.
 # The font licenses never apply to code crates, so they stay out of the allow list.
-exceptions = [
-    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
-]
+exceptions = []
 
 [bans]
 multiple-versions = "deny"
 wildcards = "deny"
 # Each entry needs { crate = "name@version", reason = "..." }.
 # Only deny-gui_editor.toml lists entries: Linux duplicates of the eframe windowing stack.
-skip = [
-    { crate = "linux-raw-sys@0.4.15", reason = "eframe 0.37 needs winit 0.30 and calloop 0.13, which pin rustix 0.38 and so linux-raw-sys 0.4, while x11rb, wayland-backend, and polling need rustix 1; remove in T-43" },
-    { crate = "rustix@0.38.44", reason = "eframe 0.37 needs winit 0.30 and calloop 0.13, which pin rustix 0.38, while x11rb, wayland-backend, and polling need rustix 1; remove in T-43" },
-    { crate = "syn@2.0.119", reason = "eframe 0.37 needs winit 0.30 and calloop 0.13, which pin thiserror 1 and so syn 2 through thiserror-impl 1, while bytemuck_derive 1.12 needs syn 3; remove in T-43" },
-    { crate = "thiserror-impl@1.0.69", reason = "eframe 0.37 needs winit 0.30 and calloop 0.13, which pin thiserror 1 and so thiserror-impl 1, while vello_cpu 0.2 through epaint 0.37 needs thiserror 2; remove in T-43" },
-    { crate = "thiserror@1.0.69", reason = "eframe 0.37 needs winit 0.30 and calloop 0.13, which pin thiserror 1, also through smithay-client-toolkit 0.19, while vello_cpu 0.2 through epaint 0.37 needs thiserror 2; remove in T-43" },
-]
+skip = []
 
 [sources]
 unknown-registry = "deny"

@@ -1,8 +1,8 @@
 # cargo-audit exception list for gui_editor, sad2md, sad_xml_sql, and tui_editor
 # (GEDT-AR-00025).
-# `tui_editor/build.sh` runs `cargo audit` for its crate from gui_editor with `--file`,
+# The build and check scripts run `cargo audit` from devtools/scripts with `--file`,
 # because `cargo audit` reads this file from its working directory.
-# `build.sh` runs `cargo audit --deny warnings`, so every finding fails the build.
+# They run `cargo audit --deny warnings`, so every finding fails the build.
 # Mirroring rule:
 # this list must hold exactly the advisory IDs in deny.toml and deny-gui_editor.toml
 # (advisories.ignore).
