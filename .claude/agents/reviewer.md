@@ -52,6 +52,8 @@ Work through these stages in order.
 - Tests. Review the tests using the test checklist below.
 - Run. Optionally run the test suite to confirm the tester results.
   Do not run commands that modify files, state, or remote systems.
+  - Build or test in a container only through the repository build scripts: `gui_editor/build.sh`, `gui_editor/container/tool_image.sh run <dir> <command>`, `gui_editor/check_shellcheck.sh`, `gui_editor/check_dependencies.sh`, or `tui_editor/build.sh`.
+  - Never run `docker run`, `docker build`, or another container command directly, because only the scripts refuse rootful Docker (GEDT-AR-00061).
 - Verdict. Decide approve, approve with nits, or request changes.
 
 ## Code checklist

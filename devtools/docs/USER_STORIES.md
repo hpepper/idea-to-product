@@ -115,8 +115,8 @@ Measurable outcomes, from the charter objectives:
   - WFST-STORY-00002-Criterion-7: A state-changing command that names no caller is refused, and the state stays unchanged.
   - WFST-STORY-00002-Criterion-8: A state-changing command whose caller is not the orchestrator, the planner, or the architect is refused, and the state stays unchanged.
 - Dependent on: WFST-STORY-00001
-- Change note:
-- Requirements: WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00009, WFST-AR-00031, WFST-AR-00033, WFST-AR-00034, WFST-AR-00049, WFST-AR-00050, WFST-AR-00054 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00071, WFST-AR-00073, WFST-AR-00074, WFST-AR-00093, WFST-AR-00094, WFST-AR-00098, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00125, WFST-AR-00159, WFST-AR-00171, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00019, WFST-FR-00022 to WFST-FR-00024, WFST-FR-00070 to WFST-FR-00072, WFST-FR-00117, WFST-FR-00135 to WFST-FR-00138, WFST-FR-00141 to WFST-FR-00152, WFST-FR-00195 to WFST-FR-00198, WFST-FR-00205, WFST-FR-00206
+- Change note: 2026-12-04, WFST-AR-00171 retired (product owner decision, option B of the read-only mount). 2026-12-04, WFST-AR-00210 replaces WFST-AR-00009 with verification by inspection (product owner decision).
+- Requirements: WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00031, WFST-AR-00033, WFST-AR-00034, WFST-AR-00049, WFST-AR-00050, WFST-AR-00054 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00071, WFST-AR-00073, WFST-AR-00074, WFST-AR-00093, WFST-AR-00094, WFST-AR-00098, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00125, WFST-AR-00159, WFST-AR-00210, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00019, WFST-FR-00022 to WFST-FR-00024, WFST-FR-00070 to WFST-FR-00072, WFST-FR-00117, WFST-FR-00135 to WFST-FR-00138, WFST-FR-00141 to WFST-FR-00152, WFST-FR-00195 to WFST-FR-00198, WFST-FR-00205, WFST-FR-00206
 
 ### Derived State
 
@@ -201,8 +201,8 @@ Measurable outcomes, from the charter objectives:
   - WFST-STORY-00006-Criterion-4: Free text in the status report is escaped, so a value cannot change the Markdown structure or inject markup.
   - WFST-STORY-00006-Criterion-5: When the state file is saved and the report write fails, the tool reports the failed write with a distinct exit status, and the next accepted command regenerates the report.
 - Dependent on: WFST-STORY-00001, WFST-STORY-00004
-- Change note:
-- Requirements: WFST-AR-00014, WFST-AR-00015, WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, WFST-AR-00052, WFST-AR-00053, WFST-AR-00085, WFST-AR-00086, WFST-AR-00139, WFST-AR-00157, WFST-AR-00158, WFST-AR-00162 to WFST-AR-00164, WFST-AR-00171, WFST-AR-00174, WFST-FR-00007, WFST-FR-00130
+- Change note: 2026-12-04, WFST-TR-00164 and WFST-TR-00174 replace WFST-AR-00164 and WFST-AR-00174 (test requirements take the TR type); WFST-AR-00184 and WFST-AR-00185 replace WFST-AR-00162 and WFST-AR-00163, WFST-TR-00183 added, and WFST-AR-00171 retired (product owner decision, option B of the read-only mount). 2026-12-04, WFST-TR-00183 retired (product owner decision: no read-only mount). 2026-12-04, WFST-AR-00209 replaces WFST-AR-00185 with verification by inspection, and WFST-TR-00164 and WFST-TR-00174 retired (product owner decision: exit status 2 verified by inspection).
+- Requirements: WFST-AR-00014, WFST-AR-00015, WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, WFST-AR-00052, WFST-AR-00053, WFST-AR-00085, WFST-AR-00086, WFST-AR-00139, WFST-AR-00157, WFST-AR-00158, WFST-AR-00184, WFST-AR-00209, WFST-FR-00007, WFST-FR-00130
 
 ## Adoption
 
@@ -222,8 +222,8 @@ Measurable outcomes, from the charter objectives:
   - WFST-STORY-00007-Criterion-3: The tests run with one command and fail when any scenario fails.
   - WFST-STORY-00007-Criterion-4: A scenario that uses a tool command, added to the draft without a test, is reported as a gap.
 - Dependent on: WFST-STORY-00002, WFST-STORY-00003, WFST-STORY-00004, WFST-STORY-00005
-- Change note:
-- Requirements: WFST-AR-00081, WFST-AR-00099, WFST-AR-00102, WFST-AR-00103, WFST-AR-00140 to WFST-AR-00144, WFST-AR-00164, WFST-AR-00171 to WFST-AR-00174
+- Change note: 2026-12-04, WFST-TR-00081, WFST-TR-00140 to WFST-TR-00144, WFST-TR-00164, WFST-TR-00174, and WFST-TR-00177 replace the AR IDs with the same numbers (test requirements take the TR type); WFST-TR-00183 added, and WFST-AR-00171 and WFST-AR-00172 retired (product owner decision, option B of the read-only mount); WFST-AR-00099 retired. 2026-12-04, WFST-TR-00183 retired (product owner decision: no read-only mount). 2026-12-04, WFST-TR-00164 and WFST-TR-00174 retired (product owner decision: exit status 2 verified by inspection).
+- Requirements: WFST-TR-00081, WFST-AR-00102, WFST-AR-00103, WFST-TR-00140 to WFST-TR-00144, WFST-AR-00176, WFST-TR-00177
 
 ### Agent Definitions
 
@@ -244,8 +244,8 @@ Measurable outcomes, from the charter objectives:
   - WFST-STORY-00008-Criterion-6: Each agent runs only the tool commands of its role.
   - WFST-STORY-00008-Criterion-7: No agent approves a requirement or the plan in place of the product owner.
 - Dependent on: WFST-STORY-00004, WFST-STORY-00005, WFST-STORY-00006
-- Change note: 2026-12-04, WFST-AR-00175 replaces WFST-AR-00145 (product owner decision on Deviation-1 of Task-15).
-- Requirements: WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, WFST-AR-00137, WFST-AR-00138, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00175
+- Change note: 2026-12-04, WFST-AR-00175 replaces WFST-AR-00145 (product owner decision on Deviation-1 of Task-15); WFST-AR-00178 to WFST-AR-00182 added (product owner request of 2026-12-04: requirement sources and conflict reports); WFST-TR-00138 replaces WFST-AR-00138 (test requirements take the TR type); WFST-TR-00186 replaces WFST-TR-00138. 2026-12-06, WFST-AR-00211 replaces WFST-AR-00134 and WFST-AR-00212 added (product owner decision, option 2: the orchestrator closes and reopens security findings on a product owner answer); WFST-TR-00213 replaces WFST-TR-00186.
+- Requirements: WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00133, WFST-AR-00135, WFST-AR-00137, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00175, WFST-AR-00178 to WFST-AR-00182, WFST-AR-00211, WFST-AR-00212, WFST-TR-00213
 
 ### Migration
 

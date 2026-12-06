@@ -1,6 +1,6 @@
 //! Tester cases of Task-11 for WFST-STORY-00007-Criterion-2, task state part.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00140, over the rule of WFST-FR-00013.
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00140, over the rule of WFST-FR-00013.
 //! The developer tests run the command in process and print state names through the code;
 //! these cases run the real binary with literal command-line words taken from WFST-FR-00013,
 //! so a renamed state word or a changed refusal text fails here.
@@ -117,7 +117,7 @@ fn task_in(test: &str, state: &str) -> App {
 }
 
 #[test]
-fn wfst_ar_00140_matrix_from_fr_00013_has_14_allowed_and_22_refused_pairs() {
+fn wfst_tr_00140_matrix_from_fr_00013_has_14_allowed_and_22_refused_pairs() {
     let refused = STATES
         .iter()
         .flat_map(|from| STATES.iter().map(move |to| (*from, *to)))
@@ -134,7 +134,7 @@ fn wfst_ar_00140_matrix_from_fr_00013_has_14_allowed_and_22_refused_pairs() {
 }
 
 #[test]
-fn wfst_ar_00140_real_binary_accepts_each_allowed_change_with_literal_state_words() {
+fn wfst_tr_00140_real_binary_accepts_each_allowed_change_with_literal_state_words() {
     for (index, (from, to)) in ALLOWED.iter().enumerate() {
         let app = task_in(&format!("t11_accept_{index}"), from);
         let output = bin(&app, &state_change(to, "Probe-1"));
@@ -160,7 +160,7 @@ fn wfst_ar_00140_real_binary_accepts_each_allowed_change_with_literal_state_word
 }
 
 #[test]
-fn wfst_ar_00140_real_binary_refuses_each_other_change_with_exact_message() {
+fn wfst_tr_00140_real_binary_refuses_each_other_change_with_exact_message() {
     let mut checked = 0;
     for from in STATES {
         let app = task_in(&format!("t11_refuse_{from}"), from);

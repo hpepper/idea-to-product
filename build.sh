@@ -11,8 +11,8 @@ set -euo pipefail
 #pwd
 
 IMAGE="${RUST_IMAGE:-docker.io/library/rust:latest}"
-ENGINE="${CONTAINER_ENGINE:-$(command -v podman || command -v docker || true)}"
-[[ -n "$ENGINE" ]] || { echo "error: neither podman nor docker found" >&2; exit 1; }
+ENGINE="${CONTAINER_ENGINE:-$(command -v docker || true)}"
+[[ -n "$ENGINE" ]] || { echo "error: docker not found" >&2; exit 1; }
 
 PROFILE_FLAG="--release"
 [[ "${1:-}" == "--debug" ]] && PROFILE_FLAG=""
@@ -20,13 +20,26 @@ PROFILE_FLAG="--release"
 # Keep the crate registry inside the project so repeat builds don't re-download.
 mkdir -p .cargo-home
 
-# Run as the calling user so build output isn't root-owned.
-# Rootless podman needs keep-id for that; docker takes the uid directly.
-if [[ "$(basename "$ENGINE")" == podman ]]; then
-    USER_ARGS=(--userns=keep-id)
-else
-    USER_ARGS=(--user "$(id -u):$(id -g)")
+# Rootful docker is never used, because access to it is root access to the host
+# (GEDT-AR-00061), so the build stops unless docker is rootless.
+# Rootless docker maps container root to you, so build output is owned by you
+# without a user flag.
+# The engine reports rootless mode as the "name=rootless" entry of its security options;
+# any other output, or a failing `info`, stops the build.
+# Engine output is only compared as text, never evaluated.
+ROOTLESS_DOCKER_RE='^\[(.*,)?"name=rootless(,[^"]*)?"(,.*)?\]$'
+is_rootless_docker() {
+    local security_options
+    security_options="$("$ENGINE" info --format '{{json .SecurityOptions}}' 2>/dev/null)" \
+        || return 1
+    [[ "$security_options" =~ $ROOTLESS_DOCKER_RE ]]
+}
+if ! is_rootless_docker; then
+    echo "error: docker is not rootless, or docker info failed;" \
+        "rootful docker is never used, so run rootless docker" >&2
+    exit 1
 fi
+USER_ARGS=()
 
 # :Z relabels the mount for SELinux (Fedora/RHEL); harmless elsewhere.
 "$ENGINE" run --rm \

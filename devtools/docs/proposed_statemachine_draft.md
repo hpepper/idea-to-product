@@ -107,7 +107,7 @@ flowchart LR
 | architect | `req status`, and the read-only commands | Approval mode, after the requirement approval gate: approved, then superseded with `--replaced-by`, retired; on reject, retired for new drafts. | Bash guard of DD-013, role architect: `req status`, `help`, `version`, read-only commands, and `git show HEAD:<app>/docs/REQUIREMENTS.md`. |
 | business-analyst | None; reads the status report | Before asking, to find recorded answers. | No Bash; edits only `<app>/docs`. |
 | developer | `task show`, `answer find`, `finding find` | At the start of a task, and before raising a question, a change request, or a security finding. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
-| orchestrator | `task state`, `task update`, `answer record`, `finding record`, `acceptance record`, and the read-only commands | At every task state change, for tester defects on a task in progress, after every product owner answer, after a story acceptance pass, for a finding recorded for later, and to route the next work. | Bash guard of DD-013, role orchestrator: these commands, `help`, and `version`, WFST-AR-00134. |
+| orchestrator | `task state`, `task update`, `answer record`, `finding record`, `finding close`, `finding reopen`, `acceptance record`, and the read-only commands | At every task state change, for tester defects on a task in progress, after every product owner answer, after a story acceptance pass, for a finding recorded for later, for a finding the product owner closes or reopens, and to route the next work. | Bash guard of DD-013, role orchestrator: these commands, `help`, and `version`, WFST-AR-00211. |
 | planner | `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `question add`, `import`, and the read-only commands | In plan, re-plan, defect, decision, resume, and migration modes. | Bash guard of DD-013, role planner: these commands, `help`, and `version`, WFST-AR-00135; edits only `<app>/docs`. |
 | reviewer | `task show`, `story show`, `answer find`, `finding find` | At the start of a review, and before reporting a finding again. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
 | tester | `task show`, `story show`, `answer find`, `finding find` | At the start of a test round or acceptance pass, and before reporting a finding again. | Unrestricted Bash; read-only use by prompt rule and the `--by` check. |
@@ -118,7 +118,7 @@ flowchart LR
 - The orchestrator records tester defects on a task that stays in progress with `task update --finding`, WFST-FR-00152.
 - The planner enters stories, tasks, and its questions, writes only plan content in `PLAN.md`, and ends with `Plan entered`, `Hand off to architect`, `Ask product owner` in migration mode, `Refused`, or `Blocked`.
 - The planner cannot approve a requirement or the plan: the guard allows it no `req status` and no `answer record`, WFST-AR-00135.
-- The orchestrator records the plan approval of the product owner with `answer record --approves-plan`, and has no `req status`, WFST-AR-00134; that it records only an approval the product owner gave rests on its prompt.
+- The orchestrator records the plan approval of the product owner with `answer record --approves-plan`, and has no `req status`, WFST-AR-00211; that it records only an approval the product owner gave, and closes or reopens a finding only on a product owner answer, rests on its prompt.
 - The orchestrator acts on the tool output in one fixed order: record the answer or state, run the gate lines, then route the next work.
 - Every agent follows the `planstatemachine` skill for running the tool, quoting values, and request IDs.
 
@@ -135,11 +135,10 @@ High-level work, in order, to reach a working tool used by the agents:
 - Add answers, questions, and findings, with unit tests.
 - Add persistence: the state file, interrupted-write safety, request IDs, and the status report.
 - Add the command line, exit status, and output format.
-- Turn every scenario in the scenario table that uses a tool command into an automated test, WFST-AR-00081.
+- Turn every scenario in the scenario table that uses a tool command into an automated test, WFST-TR-00081.
 - Test the scenarios without a tool command in the agent integration work item.
 - Add the tool to the build: tool image, format, lint, dependency checks, and version rule.
-  - Done on 2026-12-02: a separate CI workflow, [DD-012](DESIGN.md#dd-012-separate-ci-workflow), WFST-AR-00099 to WFST-AR-00109.
-  - Done on 2026-12-02: the version rule of `gui_editor` applies to devtools, checked on every pull request, WFST-AR-00110 to WFST-AR-00112.
+  - Done on 2026-12-02: the version rule of `gui_editor` applies to devtools, WFST-AR-00110 and WFST-AR-00187.
 - Add the guard hooks for the orchestrator and the planner, and extend the architect hook.
   - Done on 2026-12-02: one Bash guard for the orchestrator, the planner, and the architect, and a write guard for every agent, [DD-013](DESIGN.md#dd-013-allow-list-guard-hooks), WFST-AR-00119 to WFST-AR-00133.
 - Rewrite the agent definitions to use the tool, and remove the prose rules the tool now enforces.
@@ -689,7 +688,7 @@ Status values:
 - Passed: the tester traced the scenario through the agent prompts and the tool as built, on 2026-12-02 in three rounds, without an open defect.
 - Open: not passed yet; z2, z3, z6, z7, and z12 wait for the reviewer requirement review, which is deferred.
 
-The Tool commands column names the `planstatemachine` commands a scenario uses; WFST-AR-00081 requires a passing automated test of those commands.
+The Tool commands column names the `planstatemachine` commands a scenario uses; WFST-TR-00081 requires a passing automated test of those commands.
 A scenario with none (agent integration) is tested in the agent integration work item.
 
 | ID | Scenario | Expected path | Tool commands | Status |
@@ -748,7 +747,7 @@ A scenario with none (agent integration) is tested in the agent integration work
 - The `Story done` and `Increment done` gates live only in the memory of the orchestrator; a restart after the gate line and before the question skips the gate, because the tool prints a gate line only once.
 - A requirement approval gate interrupted by a session end is not resumed: its requirements stay draft, and the first `task add` of the planner that covers one is refused, which stops the chain with the reason.
   - No command lists draft requirements, so the orchestrator cannot find an interrupted gate at session start; the same gap as Finding-27.
-- No agent closes or reopens a security finding; the product owner runs `finding close` and `finding reopen` from a main session.
+- The orchestrator closes or reopens a security finding only on a recorded product owner answer about that finding, WFST-AR-00212.
 - The `waivers` story field of WFST-FR-00025 has no command; a waiver is a recorded product owner answer instead.
 - An answer without a question ID whose item key is a story at the failed acceptance limit resets the count, WFST-FR-00199, even when the answer settles a stop rather than the failed acceptance question.
   - The orchestrator therefore records a stop answer about a whole story under the first task of the story, so that only the answer to the failed acceptance question names the story.

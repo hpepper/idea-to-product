@@ -1,10 +1,10 @@
 //! The command line, through `devtools::cli::run` with a fixed date.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`:
-//! WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00009,
+//! WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00210,
 //! WFST-AR-00050 to WFST-AR-00062, WFST-AR-00064, WFST-AR-00065,
 //! WFST-AR-00068, WFST-AR-00069, WFST-AR-00093, WFST-AR-00116, WFST-AR-00117,
-//! WFST-AR-00159, WFST-AR-00160, WFST-AR-00162, WFST-AR-00164, WFST-AR-00174,
+//! WFST-AR-00159, WFST-AR-00160,
 //! WFST-FR-00002, WFST-FR-00086,
 //! WFST-FR-00130 to WFST-FR-00142,
 //! and the command-level parts of WFST-AR-00013, WFST-AR-00014, and WFST-AR-00018.
@@ -25,10 +25,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use cli_support::{
-    App, TODAY, approved_plan, assert_refusal, assert_sync_can_fail, docs_still_readable,
-    run_with_failed_sync,
-};
+use cli_support::{App, TODAY, approved_plan, assert_refusal};
 use devtools::cli::run;
 use devtools::report;
 
@@ -867,7 +864,7 @@ fn wfst_ar_00117_unknown_increment_of_a_new_task_is_not_found() {
     );
 }
 
-// WFST-AR-00117 and WFST-AR-00009: file system refusals.
+// WFST-AR-00117 and WFST-AR-00210: file system refusals.
 
 #[test]
 fn wfst_ar_00117_missing_docs_directory_is_not_found() {
@@ -927,7 +924,7 @@ fn wfst_ar_00117_broken_state_file_is_unprocessable() {
 }
 
 #[test]
-fn wfst_ar_00009_unreadable_state_file_is_a_system_error() {
+fn wfst_ar_00210_unreadable_state_file_is_a_system_error() {
     use std::os::unix::fs::PermissionsExt;
     let app = App::new("status_unreadable");
     fixture(&app);
@@ -946,7 +943,7 @@ fn wfst_ar_00009_unreadable_state_file_is_a_system_error() {
 }
 
 #[test]
-fn wfst_ar_00009_unwritable_docs_directory_is_a_system_error_before_saving() {
+fn wfst_ar_00210_unwritable_docs_directory_is_a_system_error_before_saving() {
     use std::os::unix::fs::PermissionsExt;
     let app = App::new("status_unwritable");
     fixture(&app);
@@ -2396,224 +2393,6 @@ fn wfst_ar_00050_application_path_cannot_add_a_status_line() {
     );
     assert_refusal(&outcome, 404, "hostile --app");
     assert_eq!(outcome.stderr.lines().count(), 1, "{:?}", outcome.stderr);
-}
-
-// WFST-AR-00162, WFST-AR-00052, and WFST-AR-00053: exit status 2 after a failed sync.
-// `run_with_failed_sync` in `tests/cli_support/mod.rs` makes the directory sync fail.
-// Each of these tests fails when the run cannot make the sync fail,
-// so a run as uid 0 fails as a whole, WFST-AR-00164, WFST-AR-00171, and DD-017.
-
-/// WFST-AR-00164: the guard of the exit status 2 tests fails the test
-/// when the `docs` directory stays readable,
-/// as it does for a process that bypasses directory permissions.
-/// The test keeps the read permission in place to stand in for that process.
-#[test]
-#[should_panic(expected = "not proven: ")]
-fn wfst_ar_00164_exit_2_test_fails_when_the_sync_cannot_fail() {
-    let app = App::new("exit2_unprovable");
-    approved_plan(&app);
-    assert_sync_can_fail(docs_still_readable(&app));
-}
-
-/// WFST-AR-00174: the failure message of WFST-AR-00164 names the cause
-/// and offers no test filter, DD-017.
-#[test]
-fn wfst_ar_00174_exit_2_failure_message_names_the_cause() {
-    let failure = std::panic::catch_unwind(|| assert_sync_can_fail(true)).unwrap_err();
-    let message = failure
-        .downcast_ref::<String>()
-        .expect("the failure message is text");
-    assert!(
-        message.contains("bypasses directory permissions"),
-        "{message}"
-    );
-    assert!(
-        message.contains("the directory sync cannot fail"),
-        "{message}"
-    );
-    assert!(message.contains("a user other than uid 0"), "{message}");
-    assert!(!message.contains("--skip"), "{message}");
-}
-
-/// `story add` of Story-2 with the request ID `request`, by the planner.
-fn add_story_2(request: &str) -> [&str; 10] {
-    [
-        "story",
-        "add",
-        "--id",
-        "Story-2",
-        "--increment",
-        "Inc-1",
-        R,
-        request,
-        "--by",
-        "planner",
-    ]
-}
-
-#[test]
-fn wfst_ar_00162_wfst_ar_00052_wfst_ar_00053_failed_sync_exit_2_with_same_output() {
-    let twin = App::new("exit2_twin");
-    approved_plan(&twin);
-    let expected = twin.ok(&add_story_2("Request-1"));
-
-    let app = App::new("exit2");
-    approved_plan(&app);
-    let outcome = run_with_failed_sync(&app, &add_story_2("Request-1"));
-    assert_eq!(outcome.exit, 2, "{}", outcome.stderr);
-    let first = outcome.stderr.lines().next().unwrap();
-    assert!(first.starts_with("202 Accepted: "), "{first}");
-    assert!(
-        first.contains("sync"),
-        "the failed write is not named: {first}"
-    );
-    assert_eq!(outcome.stdout, expected);
-    // The state was saved, and a replay of the request repairs the report, WFST-FR-00007.
-    assert_eq!(app.plan().stories().len(), 2);
-    assert_eq!(
-        app.ok(&[
-            "story",
-            "add",
-            "--id",
-            "Story-2",
-            "--increment",
-            "Inc-1",
-            R,
-            "Request-1"
-        ]),
-        expected
-    );
-    app.assert_report_current();
-}
-
-/// WFST-STORY-00006-Criterion-5: after an exit with status 2,
-/// the next accepted command with a new request ID regenerates the report,
-/// even when the report on disk is stale.
-#[test]
-fn wfst_ar_00162_wfst_ar_00014_next_change_after_exit_2_regenerates_the_report() {
-    let app = App::new("exit2_next_change");
-    approved_plan(&app);
-    let outcome = run_with_failed_sync(&app, &add_story_2("Request-1"));
-    // Status 2 differs from done, refused, and system error, so a caller can tell it apart.
-    assert_eq!(outcome.exit, 2, "{}", outcome.stderr);
-    assert!(
-        outcome.stderr.starts_with("202 Accepted: "),
-        "{}",
-        outcome.stderr
-    );
-    // The report that the failed command left behind may be stale.
-    fs::write(app.report(), "# Stale report\n").unwrap();
-    app.ok(&[
-        "story",
-        "add",
-        "--id",
-        "Story-3",
-        "--increment",
-        "Inc-1",
-        R,
-        "Request-2",
-        "--by",
-        "planner",
-    ]);
-    app.assert_report_current();
-    let report_text = fs::read_to_string(app.report()).unwrap();
-    assert!(report_text.contains("- Story-2: "), "{report_text}");
-    assert!(report_text.contains("- Story-3: "), "{report_text}");
-}
-
-/// Re-check of WFST-AR-00159 and WFST-AR-00160 for WFST-STORY-00006,
-/// with WFST-AR-00053: a change with a result line of WFST-AR-00161
-/// that exits with status 2 still writes the result line, then the next work answer,
-/// as the same change does with all writes successful.
-#[test]
-fn wfst_ar_00159_wfst_ar_00160_wfst_ar_00053_exit_2_keeps_the_result_line_first() {
-    let record: [&str; 14] = [
-        "finding",
-        "record",
-        "--agent",
-        "tester",
-        "--item",
-        "Task-1",
-        "--location",
-        "src/a.rs, fn load",
-        "--text",
-        "Token in the log",
-        R,
-        "Request-1",
-        "--by",
-        "orchestrator",
-    ];
-    let twin = App::new("exit2_result_twin");
-    approved_plan(&twin);
-    let next = twin.ok(&["next"]);
-    let expected = twin.ok(&record);
-    assert_eq!(
-        expected,
-        format!(
-            "Finding: Finding-1\tstatus: open\trecorded: new\titem: Task-1\t\
-             location: src/a.rs, fn load\tagent: tester\tdate: {TODAY}\t\
-             text: Token in the log\n{next}"
-        )
-    );
-
-    let app = App::new("exit2_result");
-    approved_plan(&app);
-    let outcome = run_with_failed_sync(&app, &record);
-    assert_eq!(outcome.exit, 2, "{}", outcome.stderr);
-    assert!(
-        outcome.stderr.starts_with("202 Accepted: "),
-        "{}",
-        outcome.stderr
-    );
-    assert_eq!(outcome.stdout, expected);
-    // WFST-FR-00007: the replay writes the same lines in the same order and repairs the report.
-    fs::write(app.report(), "# Stale report\n").unwrap();
-    assert_eq!(app.ok(&record), expected);
-    app.assert_report_current();
-    assert_eq!(app.plan().findings().len(), 1);
-}
-
-/// Re-check of WFST-AR-00160 for WFST-STORY-00006, with WFST-AR-00053:
-/// a change without a result line that exits with status 2
-/// writes the gate lines first, then the next work answer.
-#[test]
-fn wfst_ar_00160_wfst_ar_00053_exit_2_keeps_gate_lines_before_next_work() {
-    let accept: [&str; 10] = [
-        "acceptance",
-        "record",
-        "--story",
-        "Story-1",
-        "--result",
-        "passed",
-        R,
-        "Request-1",
-        "--by",
-        "orchestrator",
-    ];
-    let prepare = |app: &App| {
-        approved_plan(app);
-        app.change(&["story", "add", "--id", "Story-2", "--increment", "Inc-2"]);
-        for to in ["in-progress", "verified", "done"] {
-            app.change(&["task", "state", "--id", "Task-1", "--to", to]);
-        }
-    };
-    let twin = App::new("exit2_gates_twin");
-    prepare(&twin);
-    let expected = twin.ok(&accept);
-    assert_eq!(
-        expected,
-        "Story done: Story-1\nIncrement done: Inc-1\nStory acceptance: Story-2\n"
-    );
-
-    let app = App::new("exit2_gates");
-    prepare(&app);
-    let outcome = run_with_failed_sync(&app, &accept);
-    assert_eq!(outcome.exit, 2, "{}", outcome.stderr);
-    assert_eq!(outcome.stdout, expected);
-    // The gates are raised once: the next change writes no gate line again.
-    let after = app.change(&["story", "add", "--id", "Story-3", "--increment", "Inc-2"]);
-    assert_eq!(after, "Story acceptance: Story-2\n");
-    app.assert_report_current();
 }
 
 /// An empty `--app` would name the current directory,

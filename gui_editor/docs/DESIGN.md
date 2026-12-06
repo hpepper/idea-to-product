@@ -118,9 +118,9 @@ flowchart LR
 | GEDT-AR-00038 | Standard Rust formatting. | [Platforms](REQUIREMENTS.md#platforms) |
 | GEDT-AR-00039 | No unexempted duplicate crate versions. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
 | GEDT-AR-00043 | Container writes only to three host paths. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
-| GEDT-AR-00046 | Advisory data fetched fresh in each run. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
 | GEDT-AR-00050 | x86_64 Linux is the only host platform. | [Platforms](REQUIREMENTS.md#platforms) |
 | GEDT-AR-00055 | Zero shellcheck findings in checked crate scripts. | [Platforms](REQUIREMENTS.md#platforms) |
+| GEDT-AR-00059 | Advisory data fetched fresh in each run. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
 | GEDT-FR-00005 | Save without edits keeps DTD content. | [Storage](REQUIREMENTS.md#storage) |
 | GEDT-FR-00009 | Ask before overwriting a file changed on disk. | [Storage](REQUIREMENTS.md#storage) |
 | GEDT-FR-00018 | Offer only view values that `sad2md` processes. | [Viewpackets](REQUIREMENTS.md#viewpackets) |
@@ -530,11 +530,11 @@ The editor checks the DTD rules before each save, and the tests need an independ
 | Option | Pros | Cons |
 | --- | --- | --- |
 | libxml2 at runtime | Full DTD validation. | C dependency with a history of entity and memory bugs. |
-| Rust check in the core, `xmllint` in CI | No C XML library at runtime; independent check in tests. | Two rule implementations. |
+| Rust check in the core, `xmllint` in tests | No C XML library at runtime; independent check in tests. | Two rule implementations. |
 
 ### DD-006 Decision
 
-The core checks the DTD rules in Rust; CI runs `xmllint --noout --nonet --valid` on every saved fixture as the independent SAD DTD validator.
+The core checks the DTD rules in Rust; `xmllint --noout --nonet --valid` on every saved fixture is the independent SAD DTD validator.
 
 ### DD-006 Rationale
 
@@ -700,7 +700,7 @@ Current choice, in `gui_editor/container/Containerfile` and `gui_editor/containe
 
 ### DD-011 Drivers
 
-- GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00049, GEDT-AR-00050, GEDT-AR-00055.
+- GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00050, GEDT-AR-00055, GEDT-AR-00060.
 
 ### DD-011 Options
 
@@ -739,7 +739,7 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 
 ### DD-012 Drivers
 
-- GEDT-AR-00025, GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00046.
+- GEDT-AR-00025, GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00059.
 
 ### DD-012 Options
 
@@ -769,7 +769,7 @@ GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy
 
 ### DD-013 Status
 
-Accepted on 2026-11-25, `PLAN.md` row "rustfmt in CI, Task-2 follow-up".
+Accepted on 2026-11-25, in the `PLAN.md` Task-2 follow-up row on rustfmt.
 
 ### DD-013 Context
 
@@ -866,7 +866,7 @@ The other options of Task-54 question 1 are not recorded in REQUIREMENTS.md or P
 - Build output directory: `target/`.
 - Dependency cache directory: `.cargo-home`.
 - Test output directory: `<crate>/test-output`, git-ignored.
-- `build.sh`, `tool_image.sh run`, and CI mount every other path read-only.
+- `build.sh` and `tool_image.sh run` mount every other path read-only.
 
 ### DD-015 Rationale
 
@@ -888,7 +888,7 @@ Advisory databases in the writable `.cargo-home` could be edited by a test and r
 
 ### DD-016 Drivers
 
-- GEDT-AR-00025, GEDT-AR-00046.
+- GEDT-AR-00025, GEDT-AR-00059.
 
 ### DD-016 Options
 

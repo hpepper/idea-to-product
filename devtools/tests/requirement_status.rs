@@ -4,7 +4,7 @@
 //! WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00071,
 //! WFST-FR-00204, and the in-memory part of WFST-AR-00013.
 //! The tests of each status change that WFST-FR-00204 allows or refuses are named after
-//! WFST-AR-00142, for WFST-STORY-00007-Criterion-2.
+//! WFST-TR-00142, for WFST-STORY-00007-Criterion-2.
 
 use std::fmt::Debug;
 use std::str::FromStr;
@@ -345,7 +345,7 @@ fn assert_change_refused(from: Option<RequirementStatus>, to: RequirementStatus)
     );
 }
 
-/// Generates one test per status change of WFST-FR-00204, each named after WFST-AR-00142,
+/// Generates one test per status change of WFST-FR-00204, each named after WFST-TR-00142,
 /// and the list of changes that the tests cover.
 macro_rules! status_change_tests {
     ($changes:ident, $check:ident: $($name:ident: $from:expr => $to:expr;)*) => {
@@ -361,36 +361,36 @@ macro_rules! status_change_tests {
 
 status_change_tests! {
     ACCEPTED, assert_change_accepted:
-    wfst_ar_00142_accepts_no_status_to_draft: None => Draft;
-    wfst_ar_00142_accepts_draft_to_approved: Some(Draft) => Approved;
-    wfst_ar_00142_accepts_draft_to_retired: Some(Draft) => Retired;
-    wfst_ar_00142_accepts_approved_to_draft: Some(Approved) => Draft;
-    wfst_ar_00142_accepts_approved_to_superseded: Some(Approved) => Superseded;
-    wfst_ar_00142_accepts_approved_to_retired: Some(Approved) => Retired;
+    wfst_tr_00142_accepts_no_status_to_draft: None => Draft;
+    wfst_tr_00142_accepts_draft_to_approved: Some(Draft) => Approved;
+    wfst_tr_00142_accepts_draft_to_retired: Some(Draft) => Retired;
+    wfst_tr_00142_accepts_approved_to_draft: Some(Approved) => Draft;
+    wfst_tr_00142_accepts_approved_to_superseded: Some(Approved) => Superseded;
+    wfst_tr_00142_accepts_approved_to_retired: Some(Approved) => Retired;
 }
 
 status_change_tests! {
     REFUSED, assert_change_refused:
-    wfst_ar_00142_refuses_no_status_to_approved: None => Approved;
-    wfst_ar_00142_refuses_no_status_to_superseded: None => Superseded;
-    wfst_ar_00142_refuses_no_status_to_retired: None => Retired;
-    wfst_ar_00142_refuses_draft_to_draft: Some(Draft) => Draft;
-    wfst_ar_00142_refuses_draft_to_superseded: Some(Draft) => Superseded;
-    wfst_ar_00142_refuses_approved_to_approved: Some(Approved) => Approved;
-    wfst_ar_00142_refuses_superseded_to_draft: Some(Superseded) => Draft;
-    wfst_ar_00142_refuses_superseded_to_approved: Some(Superseded) => Approved;
-    wfst_ar_00142_refuses_superseded_to_superseded: Some(Superseded) => Superseded;
-    wfst_ar_00142_refuses_superseded_to_retired: Some(Superseded) => Retired;
-    wfst_ar_00142_refuses_retired_to_draft: Some(Retired) => Draft;
-    wfst_ar_00142_refuses_retired_to_approved: Some(Retired) => Approved;
-    wfst_ar_00142_refuses_retired_to_superseded: Some(Retired) => Superseded;
-    wfst_ar_00142_refuses_retired_to_retired: Some(Retired) => Retired;
+    wfst_tr_00142_refuses_no_status_to_approved: None => Approved;
+    wfst_tr_00142_refuses_no_status_to_superseded: None => Superseded;
+    wfst_tr_00142_refuses_no_status_to_retired: None => Retired;
+    wfst_tr_00142_refuses_draft_to_draft: Some(Draft) => Draft;
+    wfst_tr_00142_refuses_draft_to_superseded: Some(Draft) => Superseded;
+    wfst_tr_00142_refuses_approved_to_approved: Some(Approved) => Approved;
+    wfst_tr_00142_refuses_superseded_to_draft: Some(Superseded) => Draft;
+    wfst_tr_00142_refuses_superseded_to_approved: Some(Superseded) => Approved;
+    wfst_tr_00142_refuses_superseded_to_superseded: Some(Superseded) => Superseded;
+    wfst_tr_00142_refuses_superseded_to_retired: Some(Superseded) => Retired;
+    wfst_tr_00142_refuses_retired_to_draft: Some(Retired) => Draft;
+    wfst_tr_00142_refuses_retired_to_approved: Some(Retired) => Approved;
+    wfst_tr_00142_refuses_retired_to_superseded: Some(Retired) => Superseded;
+    wfst_tr_00142_refuses_retired_to_retired: Some(Retired) => Retired;
 }
 
 /// A status added to `RequirementStatus::ALL` without its tests, or a change listed twice,
 /// fails here, so every status change keeps exactly one test.
 #[test]
-fn wfst_ar_00142_every_status_change_has_exactly_one_test() {
+fn wfst_tr_00142_every_status_change_has_exactly_one_test() {
     let from_statuses = std::iter::once(None).chain(RequirementStatus::ALL.map(Some));
     for from in from_statuses {
         for to in RequirementStatus::ALL {

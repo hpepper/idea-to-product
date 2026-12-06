@@ -435,7 +435,7 @@ Proposed measurable outcomes, pending confirmation, see open question 1:
 - Acceptance criteria:
   - GEDT-STORY-00025-Criterion-1: During open, edit, and save, the editor makes no outbound network connection.
 - Dependent on: none
-- Requirements: GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00024
+- Requirements: GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00058
 
 ### Web App Protection
 

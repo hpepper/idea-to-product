@@ -2,7 +2,7 @@
 # Build tui_editor inside a pinned Rust container and run the supply-chain checks.
 # The binary ends up in ./target/release/tui_editor, owned by you.
 # The build fails on any unignored `cargo audit` or `cargo deny` finding (GEDT-AR-00025).
-# The checks use the shared policy files of gui_editor, like CI does.
+# The checks use the shared policy files of gui_editor.
 #
 #   ./build.sh            release build
 #   ./build.sh --debug    debug build
@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # Pinned by version and digest so that a retagged upstream image cannot change the build.
-# Update the tag and the digest together, and keep .github/workflows/ci.yml in sync.
+# Update the tag and the digest together.
 PINNED_RUST_IMAGE="docker.io/library/rust:1.100.0-trixie@sha256:223cc32ddca8f3ee90c436dbc94b6b5f052ea7f9653c5201e9612f08ad7d21b8"
 IMAGE="${RUST_IMAGE:-$PINNED_RUST_IMAGE}"
 # The whole value must be an image reference with a version tag and a digest.
@@ -31,8 +31,8 @@ fi
 CARGO_AUDIT_VERSION="0.23.0"
 CARGO_DENY_VERSION="0.22.0"
 
-ENGINE="${CONTAINER_ENGINE:-$(command -v podman || command -v docker || true)}"
-[[ -n "$ENGINE" ]] || { echo "error: neither podman nor docker found" >&2; exit 1; }
+ENGINE="${CONTAINER_ENGINE:-$(command -v docker || true)}"
+[[ -n "$ENGINE" ]] || { echo "error: docker not found" >&2; exit 1; }
 
 PROFILE_FLAG="--release"
 PROFILE_DIR="release"
@@ -53,13 +53,12 @@ esac
 # .gitignore excludes the cache from commits.
 mkdir -p .cargo-home
 
-# Run as the calling user so build output isn't root-owned.
-# Rootless podman needs keep-id for that; rootful docker takes the uid directly.
-# `--version` also detects podman behind a `docker` name, such as the podman-docker shim.
-# Rootless docker maps container root to you and --user to a subordinate uid,
-# so it gets no user flag.
-# The engine reports rootless mode as the "name=rootless" entry of its security options.
-# Detection is fail-safe: a failing `info` or any other output keeps the --user flag.
+# Rootful docker is never used, because access to it is root access to the host
+# (GEDT-AR-00061), so the build stops unless docker is rootless.
+# Rootless docker maps container root to you, so build output is owned by you
+# without a user flag.
+# The engine reports rootless mode as the "name=rootless" entry of its security options;
+# any other output, or a failing `info`, stops the build.
 # Engine output is only compared as text, never evaluated.
 ROOTLESS_DOCKER_RE='^\[(.*,)?"name=rootless(,[^"]*)?"(,.*)?\]$'
 is_rootless_docker() {
@@ -68,14 +67,12 @@ is_rootless_docker() {
         || return 1
     [[ "$security_options" =~ $ROOTLESS_DOCKER_RE ]]
 }
-ENGINE_VERSION="$("$ENGINE" --version 2>/dev/null || true)"
-if [[ "$(basename "$ENGINE")" == podman || "$ENGINE_VERSION" == *podman* ]]; then
-    USER_ARGS=(--userns=keep-id)
-elif is_rootless_docker; then
-    USER_ARGS=()
-else
-    USER_ARGS=(--user "$(id -u):$(id -g)")
+if ! is_rootless_docker; then
+    echo "error: docker is not rootless, or docker info failed;" \
+        "rootful docker is never used, so run rootless docker" >&2
+    exit 1
 fi
+USER_ARGS=()
 
 # The container script reads its inputs from the environment,
 # never from interpolated text.

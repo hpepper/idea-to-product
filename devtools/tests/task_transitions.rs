@@ -1,6 +1,6 @@
 //! One test per allowed and per refused task state change of WFST-FR-00013.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00140,
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00140,
 //! for WFST-STORY-00007-Criterion-2.
 //! Each test name starts with the requirement ID it verifies, and runs the `task state`
 //! command against a saved state file.
@@ -96,52 +96,52 @@ macro_rules! transition_tests {
 
 transition_tests! {
     ACCEPTED, assert_change_accepted:
-    wfst_ar_00140_accepts_planned_to_in_progress: Planned => InProgress;
-    wfst_ar_00140_accepts_planned_to_waiting: Planned => Waiting;
-    wfst_ar_00140_accepts_planned_to_retired: Planned => Retired;
-    wfst_ar_00140_accepts_in_progress_to_planned: InProgress => Planned;
-    wfst_ar_00140_accepts_in_progress_to_verified: InProgress => Verified;
-    wfst_ar_00140_accepts_in_progress_to_waiting: InProgress => Waiting;
-    wfst_ar_00140_accepts_in_progress_to_retired: InProgress => Retired;
-    wfst_ar_00140_accepts_verified_to_planned: Verified => Planned;
-    wfst_ar_00140_accepts_verified_to_in_progress: Verified => InProgress;
-    wfst_ar_00140_accepts_verified_to_waiting: Verified => Waiting;
-    wfst_ar_00140_accepts_verified_to_done: Verified => Done;
-    wfst_ar_00140_accepts_verified_to_retired: Verified => Retired;
-    wfst_ar_00140_accepts_waiting_to_planned: Waiting => Planned;
-    wfst_ar_00140_accepts_waiting_to_retired: Waiting => Retired;
+    wfst_tr_00140_accepts_planned_to_in_progress: Planned => InProgress;
+    wfst_tr_00140_accepts_planned_to_waiting: Planned => Waiting;
+    wfst_tr_00140_accepts_planned_to_retired: Planned => Retired;
+    wfst_tr_00140_accepts_in_progress_to_planned: InProgress => Planned;
+    wfst_tr_00140_accepts_in_progress_to_verified: InProgress => Verified;
+    wfst_tr_00140_accepts_in_progress_to_waiting: InProgress => Waiting;
+    wfst_tr_00140_accepts_in_progress_to_retired: InProgress => Retired;
+    wfst_tr_00140_accepts_verified_to_planned: Verified => Planned;
+    wfst_tr_00140_accepts_verified_to_in_progress: Verified => InProgress;
+    wfst_tr_00140_accepts_verified_to_waiting: Verified => Waiting;
+    wfst_tr_00140_accepts_verified_to_done: Verified => Done;
+    wfst_tr_00140_accepts_verified_to_retired: Verified => Retired;
+    wfst_tr_00140_accepts_waiting_to_planned: Waiting => Planned;
+    wfst_tr_00140_accepts_waiting_to_retired: Waiting => Retired;
 }
 
 transition_tests! {
     REFUSED, assert_change_refused:
-    wfst_ar_00140_refuses_planned_to_planned: Planned => Planned;
-    wfst_ar_00140_refuses_planned_to_verified: Planned => Verified;
-    wfst_ar_00140_refuses_planned_to_done: Planned => Done;
-    wfst_ar_00140_refuses_in_progress_to_in_progress: InProgress => InProgress;
-    wfst_ar_00140_refuses_in_progress_to_done: InProgress => Done;
-    wfst_ar_00140_refuses_verified_to_verified: Verified => Verified;
-    wfst_ar_00140_refuses_waiting_to_in_progress: Waiting => InProgress;
-    wfst_ar_00140_refuses_waiting_to_verified: Waiting => Verified;
-    wfst_ar_00140_refuses_waiting_to_waiting: Waiting => Waiting;
-    wfst_ar_00140_refuses_waiting_to_done: Waiting => Done;
-    wfst_ar_00140_refuses_done_to_planned: Done => Planned;
-    wfst_ar_00140_refuses_done_to_in_progress: Done => InProgress;
-    wfst_ar_00140_refuses_done_to_verified: Done => Verified;
-    wfst_ar_00140_refuses_done_to_waiting: Done => Waiting;
-    wfst_ar_00140_refuses_done_to_done: Done => Done;
-    wfst_ar_00140_refuses_done_to_retired: Done => Retired;
-    wfst_ar_00140_refuses_retired_to_planned: Retired => Planned;
-    wfst_ar_00140_refuses_retired_to_in_progress: Retired => InProgress;
-    wfst_ar_00140_refuses_retired_to_verified: Retired => Verified;
-    wfst_ar_00140_refuses_retired_to_waiting: Retired => Waiting;
-    wfst_ar_00140_refuses_retired_to_done: Retired => Done;
-    wfst_ar_00140_refuses_retired_to_retired: Retired => Retired;
+    wfst_tr_00140_refuses_planned_to_planned: Planned => Planned;
+    wfst_tr_00140_refuses_planned_to_verified: Planned => Verified;
+    wfst_tr_00140_refuses_planned_to_done: Planned => Done;
+    wfst_tr_00140_refuses_in_progress_to_in_progress: InProgress => InProgress;
+    wfst_tr_00140_refuses_in_progress_to_done: InProgress => Done;
+    wfst_tr_00140_refuses_verified_to_verified: Verified => Verified;
+    wfst_tr_00140_refuses_waiting_to_in_progress: Waiting => InProgress;
+    wfst_tr_00140_refuses_waiting_to_verified: Waiting => Verified;
+    wfst_tr_00140_refuses_waiting_to_waiting: Waiting => Waiting;
+    wfst_tr_00140_refuses_waiting_to_done: Waiting => Done;
+    wfst_tr_00140_refuses_done_to_planned: Done => Planned;
+    wfst_tr_00140_refuses_done_to_in_progress: Done => InProgress;
+    wfst_tr_00140_refuses_done_to_verified: Done => Verified;
+    wfst_tr_00140_refuses_done_to_waiting: Done => Waiting;
+    wfst_tr_00140_refuses_done_to_done: Done => Done;
+    wfst_tr_00140_refuses_done_to_retired: Done => Retired;
+    wfst_tr_00140_refuses_retired_to_planned: Retired => Planned;
+    wfst_tr_00140_refuses_retired_to_in_progress: Retired => InProgress;
+    wfst_tr_00140_refuses_retired_to_verified: Retired => Verified;
+    wfst_tr_00140_refuses_retired_to_waiting: Retired => Waiting;
+    wfst_tr_00140_refuses_retired_to_done: Retired => Done;
+    wfst_tr_00140_refuses_retired_to_retired: Retired => Retired;
 }
 
 /// A state added to `TaskState::ALL` without its tests, or a pair listed twice,
 /// fails here, so every pair of states keeps exactly one test.
 #[test]
-fn wfst_ar_00140_every_state_pair_has_exactly_one_test() {
+fn wfst_tr_00140_every_state_pair_has_exactly_one_test() {
     for from in TaskState::ALL {
         for to in TaskState::ALL {
             let tests = ACCEPTED

@@ -14,7 +14,7 @@
 //! Tests named after a fixed defect, Defect-1 to Defect-3, stay as regression tests.
 //! All data is synthetic.
 //! File system tests work only inside a fresh private test directory
-//! of `cli_support::create_test_dir`, WFST-AR-00153 to WFST-AR-00156,
+//! of `cli_support::create_test_dir`, WFST-TR-00153 to WFST-TR-00156,
 //! which each test removes at the end.
 
 mod cli_support;

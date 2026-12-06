@@ -40,6 +40,9 @@ You run these commands yourself, with `--by orchestrator`:
 - `task state`, for every task state change in the event table, and `task update` for tester defects on a task in progress.
 - `answer record`, for every product owner answer.
 - `finding record`, for a security finding the product owner records for later.
+- `finding close` and `finding reopen`, only on a product owner answer that closes or reopens that finding (WFST-AR-00212).
+  - First record the answer with `answer record --item <finding ID>`, then run the command with the answer as `--reason`.
+  - Never close or reopen a finding on an agent report, a review verdict, or your own judgment.
 - `acceptance record`, for the result of a story acceptance pass.
 - `next`, `task show`, `story show`, `question list`, `answer find`, and `finding find`, to read the state.
 
@@ -78,6 +81,7 @@ The rows are sorted by sender, then mode.
 | any agent, `Ask product owner` | None | Relay the named questions with `AskUserQuestion`; record each answer, except for the planner in migration mode before the import, see Recording answers; then start the same agent again with its original input and each question and answer, quoted verbatim. |
 | any agent, `Blocked` | None | Stop; see Stops. |
 | any agent, `Refused` | None | Stop the chain; see Stops. |
+| any agent, output with a "Requirement conflicts" section | None | Before the next action, relay each conflict with `AskUserQuestion`, with the options fix the other file, change the requirement, or record it for later, and record each answer under the task or story of the agent; on change the requirement, start the architect in change request mode with the conflict and the answer as the source, then follow the architect instead of the next action; on fix the other file, pass the conflict and the answer to the agent that writes that file in its next handoff, or report it to the product owner when no agent writes it; then act on the Next step line of the output. |
 | any agent except the business-analyst, `Hand off to architect` | None | Stop; see Stops; a request whose source is a quoted product owner answer goes straight to the architect in change request mode. |
 | architect, `Hand off to business-analyst` | None | Start the business-analyst with the story gaps and the full architect output. |
 | architect, `Hand off to planner` or `Hand off to planner for re-plan` | None | Requirement approval gate; see Gates. |

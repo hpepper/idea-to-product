@@ -1,6 +1,6 @@
 //! Tester cases of Task-12 for WFST-STORY-00007-Criterion-2, story and requirement part.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00141, over the story state
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00141, over the story state
 //! diagram of `docs/proposed_statemachine_draft.md` and the refusals of WFST-FR-00031,
 //! WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, and WFST-FR-00091.
 //! The developer tests run the command in process and derive the story state through the
@@ -8,7 +8,7 @@
 //! and name states with the literal words of the diagram labels.
 //! The refusal matrix covers every story change in every story state, so a refusal that is
 //! missing or broader than the requirement text fails here.
-//! WFST-AR-00142 has its command line matrix in `requirement_status_rules.rs`.
+//! WFST-TR-00142 has its command line matrix in `requirement_status_rules.rs`.
 //! Each test name starts with the requirement ID it verifies.
 //! All data is synthetic.
 
@@ -619,10 +619,10 @@ fn diagram_arrows() -> Vec<(String, String)> {
     arrows
 }
 
-/// WFST-AR-00141: every diagram arrow has exactly one tester scenario, and each diagram
+/// WFST-TR-00141: every diagram arrow has exactly one tester scenario, and each diagram
 /// state word is a state of WFST-FR-00026.
 #[test]
-fn wfst_ar_00141_tester_every_diagram_arrow_has_one_scenario() {
+fn wfst_tr_00141_tester_every_diagram_arrow_has_one_scenario() {
     let diagram = diagram_arrows();
     assert_eq!(diagram.len(), 31);
     let scenarios: Vec<(String, String)> = arrows()
@@ -641,10 +641,10 @@ fn wfst_ar_00141_tester_every_diagram_arrow_has_one_scenario() {
     assert_eq!(scenarios.len(), diagram.len());
 }
 
-/// WFST-AR-00141: each diagram arrow, through the real binary, with the state read from
+/// WFST-TR-00141: each diagram arrow, through the real binary, with the state read from
 /// `story show`, the status report kept current, and the story rule of the trigger applied.
 #[test]
-fn wfst_ar_00141_tester_each_diagram_arrow_through_the_binary() {
+fn wfst_tr_00141_tester_each_diagram_arrow_through_the_binary() {
     for (index, arrow) in arrows().into_iter().enumerate() {
         let name = format!("t12-arrow-{index}");
         let session = Session::new(&name);
@@ -663,7 +663,7 @@ fn wfst_ar_00141_tester_each_diagram_arrow_through_the_binary() {
     }
 }
 
-/// The story changes whose refusals WFST-AR-00141 names, as command words.
+/// The story changes whose refusals WFST-TR-00141 names, as command words.
 const CHANGES: [&str; 6] = [
     "defer",
     "retire",
@@ -713,13 +713,13 @@ fn refused_by_text(change: &str, state: &str) -> bool {
     }
 }
 
-/// WFST-AR-00141 with WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, and
+/// WFST-TR-00141 with WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, and
 /// WFST-FR-00091: each of the 42 pairs of a story change and a story state.
 /// A refused pair exits 4 with 409, names the story, and leaves every file and the story
 /// state unchanged; a pair the text does not refuse is accepted, so no refusal is broader
 /// than its requirement.
 #[test]
-fn wfst_ar_00141_tester_story_change_matrix_through_the_binary() {
+fn wfst_tr_00141_tester_story_change_matrix_through_the_binary() {
     let mut refused = 0;
     for change in CHANGES {
         for state in STATES {
@@ -756,7 +756,7 @@ fn wfst_ar_00141_tester_story_change_matrix_through_the_binary() {
 /// WFST-FR-00084: the refusal of an acceptance result names the current story state,
 /// so the reader sees why the result was refused.
 #[test]
-fn wfst_ar_00141_tester_fr_00084_refusal_names_the_state() {
+fn wfst_tr_00141_tester_fr_00084_refusal_names_the_state() {
     for state in STATES
         .iter()
         .filter(|state| **state != "ready-for-acceptance")
@@ -773,7 +773,7 @@ fn wfst_ar_00141_tester_fr_00084_refusal_names_the_state() {
 /// Security: hostile story IDs in each refused-change command are refused before any
 /// state rule and leave every file unchanged.
 #[test]
-fn wfst_ar_00141_tester_hostile_story_ids_are_refused_without_change() {
+fn wfst_tr_00141_tester_hostile_story_ids_are_refused_without_change() {
     let hostile = [
         "../Story-1",
         "Story-1;rm -rf x",

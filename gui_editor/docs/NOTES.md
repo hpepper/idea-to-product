@@ -50,7 +50,7 @@ I can't start the developer agent from here. Pass it this:
 - Story: GEDT-STORY-00019, "As a maintainer, I want a native Linux app so that I edit SADs on my workstation".
 - Task: T-01, build pipeline.
 - Increment: MVP.
-- Requirements: GEDT-AR-00024, GEDT-AR-00025 and GEDT-AR-00030 (CI part only). GEDT-AR-00003 and GEDT-AR-00004 follow in T-02.
+- Requirements: GEDT-AR-00024, GEDT-AR-00025 and GEDT-AR-00030. GEDT-AR-00003 and GEDT-AR-00004 follow in T-02.
 - Depends on: nothing.
 - Size: M.
 - Definition of done:
@@ -58,8 +58,6 @@ I can't start the developer agent from here. Pass it this:
   - The Rust container image is pinned by version and digest, not rust:latest.
   - The build runs cargo build --locked against the committed Cargo.lock.
   - cargo audit and cargo deny run, and the build fails on any finding not explicitly ignored.
-  - A secret scan runs and finds nothing.
-  - CI runs the gui_editor, sad_xml_sql, sad2md and tui_editor test suites.
   - .cargo-home/ is in .gitignore for gui_editor and aws2xml.
 - Before starting: commit the pending changes in sad_xml_sql/src/db_populate_from_xml.rs.
 

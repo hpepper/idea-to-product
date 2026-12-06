@@ -1,21 +1,19 @@
 //! Static checks of the build pipeline configuration for GEDT-STORY-00019:
 //! T-01, T-54, T-55, and T-60.
-//! Covers GEDT-AR-00024, GEDT-AR-00025, GEDT-AR-00030, GEDT-AR-00032, GEDT-AR-00033,
-//! GEDT-AR-00034, and GEDT-AR-00055, by inspecting `deny.toml`, `deny-gui_editor.toml`,
-//! `.github/workflows/ci.yml`, the tool image files in `container/`,
+//! Covers GEDT-AR-00025, GEDT-AR-00030, GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00034,
+//! and GEDT-AR-00055, by inspecting `deny.toml`, `deny-gui_editor.toml`,
+//! the tool image files in `container/`,
 //! and the languages of all files that git tracks in the repository.
 //! The pipeline script tests the behaviour of `build.sh`, `container/tool_image.sh`,
 //! and `check_advisory_ignores.sh`:
 //! `tests/pipeline/test_build_pipeline.sh` runs them against a fake container engine.
-//! CI runs this file through `cargo test --locked` in the `test` job.
 //!
 //! Product owner rule for T-01:
 //! the tests use only the Rust standard library, no parser crate.
-//! The files are therefore read as text through two small subset readers below.
-//! Each reader accepts only the constructs the committed files use,
-//! and panics on anything else, such as dotted keys, duplicate tables or keys,
-//! YAML anchors, aliases, merge keys, or tags.
-//! A construct the readers cannot see through therefore fails a test,
+//! The files are therefore read as text through a small TOML subset reader below.
+//! The reader accepts only the constructs the committed files use,
+//! and panics on anything else, such as dotted keys or duplicate tables or keys.
+//! A construct the reader cannot see through therefore fails a test,
 //! instead of hiding a setting.
 
 use std::fs;
@@ -23,11 +21,11 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const CI_CRATES: [&str; 4] = ["gui_editor", "sad2md", "sad_xml_sql", "tui_editor"];
-// Crates outside the CI gate whose path dependencies still carry a version,
+// Crates that share the supply-chain policy files of gui_editor.
+const CHECKED_CRATES: [&str; 4] = ["gui_editor", "sad2md", "sad_xml_sql", "tui_editor"];
+// Crates outside CHECKED_CRATES whose path dependencies still carry a version,
 // by product owner decision.
-// Kept apart from CI_CRATES because CI does not build or test these crates.
-const VERSION_GUARDED_NON_CI_CRATES: [&str; 1] = ["aws2xml"];
+const VERSION_GUARDED_EXTRA_CRATES: [&str; 1] = ["aws2xml"];
 const CRATES_IO_INDEX: &str = "https://github.com/rust-lang/crates.io-index";
 
 fn gui_dir() -> PathBuf {
@@ -41,7 +39,7 @@ fn repo_dir() -> PathBuf {
         .to_path_buf()
 }
 
-/// Panics when the file is missing, so a deleted `ci.yml` fails every CI test,
+/// Panics when the file is missing, so a deleted file fails every test that reads it,
 /// instead of skipping it (product owner decision).
 fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()))
@@ -275,319 +273,6 @@ fn toml_inline_table_array(section: &TomlTable, key: &str) -> Vec<Vec<(String, S
     items
 }
 
-// --- YAML subset reader for ci.yml ---
-
-#[derive(Debug)]
-enum Yaml {
-    Null,
-    Scalar { text: String, quoted: bool },
-    Seq(Vec<Yaml>),
-    Map(Vec<(String, Yaml)>),
-}
-
-static NULL: Yaml = Yaml::Null;
-
-impl Yaml {
-    /// Mirrors YAML indexing: a missing key or a non-mapping yields `Null`.
-    fn at(&self, key: &str) -> &Yaml {
-        self.get(key).unwrap_or(&NULL)
-    }
-
-    fn get(&self, key: &str) -> Option<&Yaml> {
-        match self {
-            Yaml::Map(entries) => entries.iter().find(|(k, _)| k == key).map(|(_, v)| v),
-            _ => None,
-        }
-    }
-
-    fn as_map(&self) -> Option<&[(String, Yaml)]> {
-        match self {
-            Yaml::Map(entries) => Some(entries),
-            _ => None,
-        }
-    }
-
-    fn as_seq(&self) -> Option<&[Yaml]> {
-        match self {
-            Yaml::Seq(items) => Some(items),
-            _ => None,
-        }
-    }
-
-    fn as_str(&self) -> Option<&str> {
-        match self {
-            Yaml::Scalar { text, .. } => Some(text),
-            _ => None,
-        }
-    }
-
-    /// Only an unquoted `true` or `false` is a boolean.
-    fn as_bool(&self) -> Option<bool> {
-        match self {
-            Yaml::Scalar {
-                text,
-                quoted: false,
-            } if text == "true" => Some(true),
-            Yaml::Scalar {
-                text,
-                quoted: false,
-            } if text == "false" => Some(false),
-            _ => None,
-        }
-    }
-
-    fn as_u64(&self) -> Option<u64> {
-        match self {
-            Yaml::Scalar {
-                text,
-                quoted: false,
-            } if text.bytes().all(|b| b.is_ascii_digit()) => text.parse().ok(),
-            _ => None,
-        }
-    }
-}
-
-fn indent_of(line: &str) -> usize {
-    line.len() - line.trim_start_matches(' ').len()
-}
-
-fn is_blank_or_comment(line: &str) -> bool {
-    let trimmed = line.trim();
-    trimmed.is_empty() || trimmed.starts_with('#')
-}
-
-/// Cuts a YAML comment: a `#` at the start or after a space, outside quotes.
-fn strip_yaml_comment(line: &str) -> &str {
-    let mut quote = None;
-    let mut prev = ' ';
-    for (i, c) in line.char_indices() {
-        match (quote, c) {
-            (None, '"' | '\'') => quote = Some(c),
-            (Some(q), _) if c == q => quote = None,
-            (None, '#') if prev == ' ' => return line[..i].trim_end(),
-            _ => {}
-        }
-        prev = c;
-    }
-    line.trim_end()
-}
-
-/// Reads the block-style YAML subset that `ci.yml` uses.
-/// Accepts mappings with bare keys, block sequences,
-/// plain and quoted single-line scalars,
-/// folded and literal block scalars, and flow sequences of plain scalars.
-/// Panics on anchors, aliases, tags, merge keys, flow mappings, multi-line plain scalars,
-/// document markers, and duplicate keys.
-struct YamlReader {
-    lines: Vec<String>,
-    pos: usize,
-}
-
-impl YamlReader {
-    fn parse(text: &str) -> Yaml {
-        assert_plain_text("ci.yml", text);
-        let mut reader = YamlReader {
-            lines: text.lines().map(str::to_string).collect(),
-            pos: 0,
-        };
-        reader.skip_blank();
-        let root = reader.node(0);
-        reader.skip_blank();
-        assert!(
-            reader.pos == reader.lines.len(),
-            "ci.yml unsupported line {}: {}",
-            reader.pos + 1,
-            reader.lines[reader.pos]
-        );
-        root
-    }
-
-    fn skip_blank(&mut self) {
-        while self.pos < self.lines.len() && is_blank_or_comment(&self.lines[self.pos]) {
-            self.pos += 1;
-        }
-    }
-
-    fn peek_indent(&mut self) -> Option<usize> {
-        self.skip_blank();
-        self.lines.get(self.pos).map(|l| indent_of(l))
-    }
-
-    fn is_seq_item(line: &str) -> bool {
-        let trimmed = line.trim_start();
-        trimmed == "-" || trimmed.starts_with("- ")
-    }
-
-    fn node(&mut self, indent: usize) -> Yaml {
-        if Self::is_seq_item(&self.lines[self.pos]) {
-            self.seq(indent)
-        } else {
-            self.map(indent)
-        }
-    }
-
-    fn seq(&mut self, indent: usize) -> Yaml {
-        let mut items = Vec::new();
-        while self.peek_indent() == Some(indent) && Self::is_seq_item(&self.lines[self.pos]) {
-            let line = self.lines[self.pos].clone();
-            let rest = line.trim_start()[1..].trim_start();
-            if rest.is_empty() || rest.starts_with('#') {
-                self.pos += 1;
-                let child = self
-                    .peek_indent()
-                    .filter(|i| *i > indent)
-                    .unwrap_or_else(|| panic!("ci.yml empty sequence item: {line}"));
-                items.push(self.node(child));
-            } else if Self::split_key(strip_yaml_comment(rest)).is_some() {
-                // Re-reads the item as a mapping that starts at the column after "- ".
-                let column = indent + (line.trim_start().len() - rest.len());
-                self.lines[self.pos] = format!("{}{rest}", " ".repeat(column));
-                items.push(self.map(column));
-            } else {
-                self.pos += 1;
-                items.push(Self::scalar(strip_yaml_comment(rest)));
-            }
-        }
-        Yaml::Seq(items)
-    }
-
-    /// Splits `key: value` or `key:`;
-    /// returns `None` when the line is not a mapping entry.
-    fn split_key(line: &str) -> Option<(&str, &str)> {
-        if let Some(key) = line.strip_suffix(':') {
-            return Some((key, ""));
-        }
-        line.split_once(": ").map(|(k, v)| (k, v.trim()))
-    }
-
-    fn map(&mut self, indent: usize) -> Yaml {
-        let mut entries: Vec<(String, Yaml)> = Vec::new();
-        while let Some(current) = self.peek_indent() {
-            if current < indent {
-                break;
-            }
-            let line = self.lines[self.pos].clone();
-            assert!(
-                current == indent && !Self::is_seq_item(&line),
-                "ci.yml unexpected line {}: {line}",
-                self.pos + 1
-            );
-            let content = strip_yaml_comment(line.trim_start());
-            let (key, value) = Self::split_key(content)
-                .unwrap_or_else(|| panic!("ci.yml line is not key: value: {line}"));
-            assert!(is_bare_key(key), "ci.yml unsupported key: {line}");
-            assert!(
-                entries.iter().all(|(k, _)| k != key),
-                "ci.yml duplicate key {key} at line {}",
-                self.pos + 1
-            );
-            self.pos += 1;
-            let node = if value.is_empty() {
-                match self.peek_indent() {
-                    Some(child) if child > indent => self.node(child),
-                    _ => Yaml::Null,
-                }
-            } else if matches!(value, ">" | ">-" | "|" | "|-") {
-                self.block_scalar(indent, value.starts_with('>'))
-            } else {
-                Self::scalar(value)
-            };
-            entries.push((key.to_string(), node));
-        }
-        Yaml::Map(entries)
-    }
-
-    /// Joins the more-indented lines after `key: >` or `key: |`.
-    /// Folding is approximated by joining with a space; the tests only search the text.
-    fn block_scalar(&mut self, indent: usize, folded: bool) -> Yaml {
-        let mut parts = Vec::new();
-        while let Some(line) = self.lines.get(self.pos) {
-            if !line.trim().is_empty() && indent_of(line) <= indent {
-                break;
-            }
-            parts.push(line.trim().to_string());
-            self.pos += 1;
-        }
-        let text = parts.join(if folded { " " } else { "\n" });
-        Yaml::Scalar {
-            text: text.trim().to_string(),
-            quoted: false,
-        }
-    }
-
-    fn scalar(value: &str) -> Yaml {
-        let first = value.chars().next().unwrap_or(' ');
-        assert!(
-            !matches!(first, '&' | '*' | '!' | '{' | '|' | '>' | '%' | '@' | '`'),
-            "ci.yml unsupported value: {value}"
-        );
-        if first == '[' {
-            let inner = value
-                .strip_prefix('[')
-                .and_then(|v| v.strip_suffix(']'))
-                .unwrap_or_else(|| panic!("ci.yml unsupported flow sequence: {value}"));
-            let items = inner
-                .split(',')
-                .map(str::trim)
-                .map(|item| {
-                    assert!(
-                        is_bare_key(item),
-                        "ci.yml unsupported flow sequence item: {item}"
-                    );
-                    Yaml::Scalar {
-                        text: item.to_string(),
-                        quoted: false,
-                    }
-                })
-                .collect();
-            return Yaml::Seq(items);
-        }
-        for quote in ['"', '\''] {
-            if first == quote {
-                let inner = value
-                    .strip_prefix(quote)
-                    .and_then(|v| v.strip_suffix(quote))
-                    .filter(|v| !v.contains(quote) && !v.contains('\\'))
-                    .unwrap_or_else(|| panic!("ci.yml unsupported quoted value: {value}"));
-                return Yaml::Scalar {
-                    text: inner.to_string(),
-                    quoted: true,
-                };
-            }
-        }
-        Yaml::Scalar {
-            text: value.to_string(),
-            quoted: false,
-        }
-    }
-}
-
-fn workflow_text() -> String {
-    let path = repo_dir().join(".github/workflows/ci.yml");
-    assert!(
-        path.is_file(),
-        "{} is missing; the CI checks of T-01 cannot run without it",
-        path.display()
-    );
-    read(&path)
-}
-
-fn workflow() -> Yaml {
-    YamlReader::parse(&workflow_text())
-}
-
-fn jobs(wf: &Yaml) -> &[(String, Yaml)] {
-    wf.at("jobs").as_map().expect("ci.yml has a jobs mapping")
-}
-
-fn steps(job: &Yaml) -> &[Yaml] {
-    job.at("steps").as_seq().unwrap_or(&[])
-}
-
-fn run_text(step: &Yaml) -> &str {
-    step.at("run").as_str().unwrap_or("")
-}
-
 // --- Pinning predicates ---
 
 fn is_lower_hex(text: &str, len: usize) -> bool {
@@ -627,27 +312,6 @@ fn is_version_and_digest_pinned(image: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
-/// Matches `owner/repo@<40 hex>`, a full commit SHA that a moved tag cannot change.
-fn is_sha_pinned_action(uses: &str) -> bool {
-    let Some((path, sha)) = uses.split_once('@') else {
-        return false;
-    };
-    let segments: Vec<&str> = path.split('/').collect();
-    segments.len() == 2
-        && segments.iter().all(|s| {
-            !s.is_empty()
-                && s.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
-        })
-        && is_lower_hex(sha, 40)
-}
-
-fn read_only_permissions(value: &Yaml) -> bool {
-    value
-        .as_map()
-        .is_some_and(|m| m.len() == 1 && value.at("contents").as_str() == Some("read"))
-}
-
 // --- GEDT-AR-00025 / T-01 AC4: deny.toml denies every finding ---
 
 #[test]
@@ -663,9 +327,8 @@ fn test_ar_00025_ac4_deny_advisories_deny_yanked_and_unmaintained() {
 // cargo-deny keeps its advisory databases in the container /tmp.
 // An earlier container could edit a database in the writable .cargo-home,
 // which would then hide advisories from a later build.
-// db-path names ADVISORY_DB_DIR, which build.sh and the CI deny step set;
+// db-path names ADVISORY_DB_DIR, which build.sh sets;
 // cargo-deny fails when the variable is unset, so no run falls back to another path.
-// TEST_JOB_COMMANDS pins the CI commands, including their database paths.
 #[test]
 fn test_ar_00025_t54_deny_advisory_db_in_container_tmp() {
     for (file, cfg) in [
@@ -676,19 +339,6 @@ fn test_ar_00025_t54_deny_advisory_db_in_container_tmp() {
             toml_str(table(&cfg, "advisories"), "db-path"),
             Some("$ADVISORY_DB_DIR/cargo-deny"),
             "{file} advisories.db-path does not use ADVISORY_DB_DIR"
-        );
-    }
-    for (tool, db_arg) in [
-        ("cargo-audit", " --db /tmp/advisory-dbs/cargo-audit "),
-        ("cargo-deny", " env ADVISORY_DB_DIR=/tmp/advisory-dbs "),
-    ] {
-        let command = TEST_JOB_COMMANDS
-            .iter()
-            .find(|c| c.contains(&format!("/usr/local/cargo/bin/{tool} ")))
-            .unwrap_or_else(|| panic!("no CI command runs {tool}"));
-        assert!(
-            command.contains(db_arg),
-            "the CI {tool} command does not keep its database in /tmp: {command}"
         );
     }
 }
@@ -846,20 +496,20 @@ fn package_values(manifest: &str, wanted: &str) -> Vec<String> {
         if !in_package {
             continue;
         }
-        if let Some((key, value)) = line.split_once('=') {
-            if key.trim() == wanted {
-                values.push(value.trim().to_string());
-            }
+        if let Some((key, value)) = line.split_once('=')
+            && key.trim() == wanted
+        {
+            values.push(value.trim().to_string());
         }
     }
     values
 }
 
-// GEDT-STORY-00019, T-42: every crate the CI gate checks declares the repository license,
+// GEDT-STORY-00019, T-42: every checked crate declares the repository license,
 // so `cargo deny check licenses` never reports a workspace crate as unlicensed.
 #[test]
 fn test_ar_00025_ac4_crates_declare_apache_license() {
-    for krate in CI_CRATES {
+    for krate in CHECKED_CRATES {
         let path = repo_dir().join(krate).join("Cargo.toml");
         let values = package_license_values(&read(&path));
         assert_eq!(
@@ -1248,10 +898,10 @@ fn path_dependencies_without_version(manifest: &str) -> Vec<String> {
 
 // GEDT-STORY-00019, T-52: a `path` dependency without `version` is a cargo-deny wildcard.
 // `cargo deny check bans` fails on `wildcards = "deny"` for every crate that has one.
-// The product owner extended the guard to aws2xml, which CI does not gate.
+// The product owner extended the guard to aws2xml.
 #[test]
-fn test_ar_00025_t52_ci_crates_path_dependencies_have_version() {
-    for krate in CI_CRATES.iter().chain(&VERSION_GUARDED_NON_CI_CRATES) {
+fn test_ar_00025_t52_checked_crates_path_dependencies_have_version() {
+    for krate in CHECKED_CRATES.iter().chain(&VERSION_GUARDED_EXTRA_CRATES) {
         let path = repo_dir().join(krate).join("Cargo.toml");
         let missing = path_dependencies_without_version(&read(&path));
         assert!(
@@ -1362,260 +1012,8 @@ fn test_ar_00025_t52_path_dependencies_without_version_reader() {
     );
 }
 
-// --- CI workflow structure: GEDT-AR-00024, GEDT-AR-00025, GEDT-AR-00030, AC5, AC6 ---
-
-#[test]
-fn test_ar_00024_ar_00025_ar_00030_ci_jobs_present() {
-    let wf = workflow();
-    for name in ["secret-scan", "gui-editor-build", "test"] {
-        assert!(
-            jobs(&wf).iter().any(|(k, _)| k == name),
-            "missing job {name}"
-        );
-    }
-}
-
-#[test]
-fn test_ar_00024_ci_permissions_read_only() {
-    let wf = workflow();
-    assert!(
-        read_only_permissions(wf.at("permissions")),
-        "top-level permissions are not contents: read"
-    );
-    for (name, job) in jobs(&wf) {
-        if let Some(permissions) = job.get("permissions") {
-            assert!(
-                read_only_permissions(permissions),
-                "{name} widens permissions"
-            );
-        }
-    }
-}
-
-#[test]
-fn test_ar_00025_ci_actions_pinned_by_sha() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        for step in steps(job) {
-            if let Some(uses) = step.get("uses") {
-                let uses = uses.as_str().unwrap_or_default();
-                assert!(
-                    is_sha_pinned_action(uses),
-                    "{name} action not SHA-pinned: {uses}"
-                );
-            }
-        }
-        if let Some(uses) = job.get("uses") {
-            panic!("{name} calls a reusable workflow: {uses:?}");
-        }
-    }
-}
-
-#[test]
-fn test_ar_00024_ci_checkout_does_not_persist_credentials() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        for step in steps(job) {
-            if step
-                .at("uses")
-                .as_str()
-                .is_some_and(|u| u.starts_with("actions/checkout@"))
-            {
-                assert_eq!(
-                    step.at("with").at("persist-credentials").as_bool(),
-                    Some(false),
-                    "{name} checkout persists credentials"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn test_ar_00024_ci_run_steps_do_not_interpolate_expressions() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        for step in steps(job) {
-            assert!(
-                !run_text(step).contains("${{"),
-                "{name} interpolates expressions into run"
-            );
-        }
-    }
-}
-
-/// Engine options of `docker run` that take no value, as used in `ci.yml`.
-/// Any other option is assumed to take one value unless written as `--option=value`.
-/// An unknown flag therefore shifts the parse onto a non-image token and fails the test.
-const ENGINE_FLAGS_WITHOUT_VALUE: [&str; 6] = ["--rm", "-i", "-t", "-it", "--init", "--read-only"];
-
-/// Returns the image argument of every `docker run`, `docker create`, `podman run`,
-/// and `podman create` in a run text.
-/// A request without an image yields an empty string, which no pinning check accepts.
-fn engine_run_images(run: &str) -> Vec<String> {
-    let tokens: Vec<&str> = run.split_whitespace().collect();
-    let mut images = Vec::new();
-    for (i, pair) in tokens.windows(2).enumerate() {
-        if !(matches!(pair[0], "docker" | "podman") && matches!(pair[1], "run" | "create")) {
-            continue;
-        }
-        let mut pos = i + 2;
-        while let Some(token) = tokens.get(pos) {
-            if *token == "--" {
-                pos += 1;
-                break;
-            }
-            if !token.starts_with('-') {
-                break;
-            }
-            let takes_value = !ENGINE_FLAGS_WITHOUT_VALUE.contains(token) && !token.contains('=');
-            pos += if takes_value { 2 } else { 1 };
-        }
-        images.push(tokens.get(pos).copied().unwrap_or("").to_string());
-    }
-    images
-}
-
-/// Matches `<name>:<tag>@sha256:<64 hex>`, a digest pin with a visible version tag.
-fn is_tag_and_digest_pinned(image: &str) -> bool {
-    image
-        .split_once("@sha256:")
-        .and_then(|(name_tag, _)| name_tag.rsplit_once(':'))
-        .is_some_and(|(name, tag)| !name.is_empty() && !tag.is_empty() && !tag.contains('/'))
-        && is_sha256_pinned(image)
-}
-
-// GEDT-AR-00025 AC2: every image in ci.yml is pinned, wherever the workflow names one.
-// GEDT-AR-00034, T-54: no job declares a job container;
-// the cargo steps run in the tool image, whose base the Containerfile tests pin.
-#[test]
-fn test_ar_00025_ac2_ci_images_pinned_by_digest() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        assert!(
-            job.get("services").is_none(),
-            "{name} declares services, whose images this test does not pin"
-        );
-        assert!(
-            job.get("container").is_none(),
-            "{name} declares a container instead of using the tool image"
-        );
-        for step in steps(job) {
-            let run = run_text(step);
-            for image in run
-                .split_whitespace()
-                .filter(|t| t.starts_with("docker.io/"))
-            {
-                assert!(is_sha256_pinned(image), "{name} unpinned image {image}");
-            }
-            for image in engine_run_images(run) {
-                assert!(
-                    is_tag_and_digest_pinned(&image),
-                    "{name} runs an unpinned image: {image:?}"
-                );
-            }
-        }
-    }
-}
-
-// GEDT-AR-00025 AC2: the run-text image finder sees images outside docker.io/ too.
-#[test]
-fn test_ar_00025_ac2_engine_run_images_finds_every_image() {
-    let pinned = format!("docker.io/x/gitleaks:v8.30.1@sha256:{}", "a".repeat(64));
-    let cases = [
-        ("docker run --rm alpine:latest sh", "alpine:latest"),
-        ("docker run -v a:/b -e K=V --user 1:1 alpine sh", "alpine"),
-        ("podman create --name=x ghcr.io/o/i:1 sh", "ghcr.io/o/i:1"),
-        ("docker run --rm -- alpine", "alpine"),
-        ("docker run --rm", ""),
-    ];
-    for (run, want) in cases {
-        let images = engine_run_images(run);
-        assert_eq!(images, [want], "{run}");
-        assert!(!is_tag_and_digest_pinned(want), "{want} counted as pinned");
-    }
-    let run =
-        format!("docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD\":/repo:ro {pinned} git");
-    assert_eq!(engine_run_images(&run), [pinned.as_str()]);
-    assert!(is_tag_and_digest_pinned(&pinned));
-    assert!(!is_tag_and_digest_pinned(&format!(
-        "docker.io/x/gitleaks@sha256:{}",
-        "a".repeat(64)
-    )));
-}
-
-#[test]
-fn test_ar_00024_ac5_secret_scan_fails_on_findings_with_redaction() {
-    let wf = workflow();
-    let scan_steps = steps(wf.at("jobs").at("secret-scan"));
-    let scan: Vec<&str> = scan_steps.iter().map(run_text).collect();
-    let scan = scan.join(" ");
-    for needle in ["gitleaks", "--exit-code 1", "--redact"] {
-        assert!(scan.contains(needle), "secret-scan lacks {needle}");
-    }
-    assert!(
-        scan_steps
-            .iter()
-            .any(|s| s.at("with").at("fetch-depth").as_u64() == Some(0)),
-        "secret-scan lacks full history"
-    );
-}
-
-#[test]
-fn test_ar_00025_ac4_ci_runs_pipeline_tests_before_build_sh() {
-    let wf = workflow();
-    let runs: Vec<&str> = steps(wf.at("jobs").at("gui-editor-build"))
-        .iter()
-        .map(run_text)
-        .collect();
-    let pipeline_at = runs
-        .iter()
-        .position(|r| r.contains("tests/pipeline/test_build_pipeline.sh"));
-    let build_at = runs.iter().position(|r| r.contains("gui_editor/build.sh"));
-    assert!(build_at.is_some(), "gui-editor-build does not run build.sh");
-    assert!(
-        pipeline_at.is_some() && pipeline_at < build_at,
-        "gui-editor-build does not run the pipeline tests before build.sh"
-    );
-}
-
-#[test]
-fn test_ar_00030_ac6_ci_tests_four_crates_without_fail_fast() {
-    let wf = workflow();
-    let test = wf.at("jobs").at("test");
-    let mut crates: Vec<&str> = test
-        .at("strategy")
-        .at("matrix")
-        .at("crate")
-        .as_seq()
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(Yaml::as_str)
-        .collect();
-    crates.sort_unstable();
-    assert_eq!(crates, CI_CRATES, "test matrix crates");
-    assert_eq!(
-        test.at("strategy").at("fail-fast").as_bool(),
-        Some(false),
-        "test fail-fast"
-    );
-    let last_run = steps(test)
-        .iter()
-        .rev()
-        .find(|s| s.get("run").is_some())
-        .expect("test job has a run step");
-    assert_eq!(
-        run_text(last_run).trim(),
-        "bash gui_editor/container/tool_image.sh run \"$CRATE\" cargo test --locked"
-    );
-    assert!(
-        last_run.get("working-directory").is_none(),
-        "the test step sets a working directory; tool_image.sh takes the crate directory"
-    );
-}
-
 /// Reads `NAME="value"` from `container/tool_image.sh`,
-/// which pins the base image and the tool versions for build.sh and CI.
+/// which pins the base image and the tool versions for build.sh.
 fn tool_image_sh_assignment(name: &str) -> String {
     let text = read(&gui_dir().join("container/tool_image.sh"));
     let prefix = format!("{name}=\"");
@@ -1623,64 +1021,6 @@ fn tool_image_sh_assignment(name: &str) -> String {
         .find_map(|l| l.strip_prefix(&prefix)?.strip_suffix('"'))
         .unwrap_or_else(|| panic!("tool_image.sh has no {name}=\"...\" line"))
         .to_string()
-}
-
-/// The `test` job commands in order.
-/// The first command builds and checks the tool image (GEDT-AR-00034, T-54).
-/// Every crate then passes the ignore-list check, the `$CARGO_HOME/audit.toml` guard,
-/// `cargo audit`, and `cargo deny` in the tool image, before any of its code compiles.
-/// Both checks run the tools by absolute path, so no cargo `[alias]` can replace them.
-const TEST_JOB_COMMANDS: [&str; 8] = [
-    "bash gui_editor/container/tool_image.sh build",
-    "bash gui_editor/check_advisory_ignores.sh",
-    "bash gui_editor/container/tool_image.sh run . sh -c 'test ! -e \"${CARGO_HOME:?}/audit.toml\"'",
-    "bash gui_editor/container/tool_image.sh run gui_editor /usr/local/cargo/bin/cargo-audit audit --db /tmp/advisory-dbs/cargo-audit --deny warnings --file \"../$CRATE/Cargo.lock\"",
-    "deny_config=../gui_editor/deny.toml",
-    "if [ \"$CRATE\" = gui_editor ]; then deny_config=../gui_editor/deny-gui_editor.toml; fi",
-    "bash gui_editor/container/tool_image.sh run \"$CRATE\" env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny --locked --config \"$deny_config\" check --deny warnings",
-    "bash gui_editor/container/tool_image.sh run \"$CRATE\" cargo test --locked",
-];
-
-// GEDT-AR-00025 and GEDT-AR-00030:
-// the CI supply-chain gate runs, in order, before the tests.
-// GEDT-AR-00034, T-54: every cargo step runs in the checked tool image.
-#[test]
-fn test_ar_00025_ar_00030_ci_test_job_gates_each_crate_in_order() {
-    let wf = workflow();
-    let test = wf.at("jobs").at("test");
-    assert_eq!(
-        test.at("needs").as_str(),
-        Some("gui-editor-build"),
-        "test does not wait for gui-editor-build"
-    );
-    assert_eq!(
-        test.at("env").at("CRATE").as_str(),
-        Some("${{ matrix.crate }}"),
-        "CRATE is not taken from the matrix through env"
-    );
-    assert_eq!(
-        test.at("env").at("CONTAINER_ENGINE").as_str(),
-        Some("docker"),
-        "the test job does not select docker for the tool image"
-    );
-    let mut commands: Vec<&str> = Vec::new();
-    for step in steps(test) {
-        assert!(
-            step.get("env").is_none(),
-            "test step overrides env: {step:?}"
-        );
-        assert!(
-            step.get("working-directory").is_none(),
-            "test step sets a working directory; tool_image.sh takes the directory: {step:?}"
-        );
-        let run = run_text(step);
-        assert!(
-            !run.contains("${{"),
-            "test interpolates expressions into run"
-        );
-        commands.extend(run.lines().map(str::trim).filter(|l| !l.is_empty()));
-    }
-    assert_eq!(commands, TEST_JOB_COMMANDS, "test job commands and order");
 }
 
 // --- GEDT-AR-00034, T-54: the tool image ---
@@ -1887,23 +1227,17 @@ fn test_ar_00034_t54_base_and_tool_pins_agree() {
 }
 
 // GEDT-AR-00034, T-54 and T-60:
-// build.sh, the shellcheck gate, and CI use the tool image and install no tool per run;
-// CI pushes no image and logs in to no registry.
+// build.sh and the shellcheck gate use the tool image and install no tool per run.
 #[test]
-fn test_ar_00034_t54_no_tool_install_and_no_image_push() {
+fn test_ar_00034_t54_no_tool_install_per_run() {
     let files = [
         ("build.sh", read(&gui_dir().join("build.sh"))),
         ("tool_image.sh", read(&gui_dir().join("container/tool_image.sh"))),
         ("check_shellcheck.sh", read(&gui_dir().join("check_shellcheck.sh"))),
-        ("ci.yml", workflow_text()),
     ];
     for (file, text) in &files {
         assert!(!text.contains("cargo install"), "{file} runs cargo install");
         assert!(!text.contains("apt-get"), "{file} runs apt-get");
-    }
-    let ci = workflow_text();
-    for needle in ["docker push", "podman push", "docker login", "podman login", "packages:"] {
-        assert!(!ci.contains(needle), "ci.yml contains {needle}");
     }
 }
 
@@ -1926,24 +1260,11 @@ fn test_ar_00032_ar_00033_t54_container_files_are_config_or_bash() {
     );
 }
 
-// GEDT-AR-00025: a hung step cannot hold a runner indefinitely.
-#[test]
-fn test_ar_00025_ci_every_job_has_timeout() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        assert!(
-            job.at("timeout-minutes").as_u64().is_some_and(|m| m > 0),
-            "{name} has no positive timeout-minutes"
-        );
-    }
-}
-
-// Product owner decision for T-01: no Python in CI or in the pipeline tests.
+// Product owner decision for T-01: no Python in the pipeline tests.
 // T-54 extends the rule to build.sh and the tool image files.
 #[test]
-fn test_ar_00025_ac6_ci_and_pipeline_tests_use_no_python() {
+fn test_ar_00025_ac6_pipeline_tests_use_no_python() {
     for (file, text) in [
-        ("ci.yml", workflow_text()),
         (
             "test_build_pipeline.sh",
             read(&gui_dir().join("tests/pipeline/test_build_pipeline.sh")),
@@ -1959,52 +1280,14 @@ fn test_ar_00025_ac6_ci_and_pipeline_tests_use_no_python() {
     }
 }
 
-// GEDT-AR-00034, T-54, decision "CI cache, T-54 follow-up":
-// CI uses no action other than the pinned checkout,
-// and no job imports or exports a layer cache.
+// GEDT-AR-00034, T-54: the tool image build imports and exports no layer cache,
+// so each build starts from the pinned base.
 #[test]
-fn test_ar_00034_t54_ci_adds_no_action_and_no_layer_cache() {
-    let wf = workflow();
-    for (name, job) in jobs(&wf) {
-        for step in steps(job) {
-            if let Some(uses) = step.get("uses") {
-                let uses = uses.as_str().unwrap_or_default();
-                assert!(
-                    uses.starts_with("actions/checkout@"),
-                    "{name} uses an action other than actions/checkout: {uses}"
-                );
-            }
-        }
-    }
+fn test_ar_00034_t54_tool_image_uses_no_layer_cache() {
     let tool_image_sh = read(&gui_dir().join("container/tool_image.sh"));
-    for (file, text) in [("ci.yml", workflow_text()), ("tool_image.sh", tool_image_sh)] {
-        for needle in ["--cache-from", "--cache-to", "buildx", "actions/cache", "docker load"] {
-            assert!(!text.contains(needle), "{file} contains {needle}");
-        }
+    for needle in ["--cache-from", "--cache-to", "buildx", "docker load"] {
+        assert!(!tool_image_sh.contains(needle), "tool_image.sh contains {needle}");
     }
-}
-
-// GEDT-AR-00025 and GEDT-AR-00034, T-54:
-// the gui-editor-build job runs the pipeline tests, then build.sh with docker,
-// and nothing else.
-#[test]
-fn test_ar_00025_ar_00034_t54_gui_editor_build_job_commands() {
-    let wf = workflow();
-    let job = wf.at("jobs").at("gui-editor-build");
-    let commands: Vec<&str> = steps(job)
-        .iter()
-        .flat_map(|step| run_text(step).lines())
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect();
-    assert_eq!(
-        commands,
-        [
-            "./gui_editor/tests/pipeline/test_build_pipeline.sh",
-            "CONTAINER_ENGINE=docker ./gui_editor/build.sh",
-        ],
-        "gui-editor-build commands"
-    );
 }
 
 // --- Committed-language check, GEDT-AR-00032 and GEDT-AR-00033, T-55 ---
@@ -2349,7 +1632,7 @@ fn test_ar_00032_ar_00033_t55_language_classification() {
         file("lib.sh", GIT_MODE_FILE, "#!/bin/bash\n"),
         file("container/Containerfile", GIT_MODE_FILE, "FROM x\n"),
         file("Cargo.lock", GIT_MODE_FILE, "version = 4\n"),
-        file(".github/workflows/ci.yml", GIT_MODE_FILE, "on: push\n"),
+        file("config/settings.yml", GIT_MODE_FILE, "key: value\n"),
         file("docs/README.MD", GIT_MODE_FILE, "# Title\n"),
         file("docs/map.mm", GIT_MODE_FILE, "<map version=\"0.9.0\">\n"),
         file("link.sh", GIT_MODE_SYMLINK, "build.sh"),
@@ -3093,34 +2376,6 @@ fn test_ar_00032_ar_00033_t55_tester_repo_config_fsmonitor_does_not_run() {
     let violations = committed_language_violations(&repo.0);
     assert!(violations.is_empty(), "violations: {violations:?}");
     assert!(!marker.exists(), "core.fsmonitor of the repository ran");
-}
-
-// GEDT-AR-00033, T-55, tester:
-// the CI definitions are in the rationale scope, and their run steps are scripts,
-// so every run step must run in Bash: no `shell` other than bash,
-// and a Linux runner, whose default shell is bash.
-#[test]
-fn test_ar_00033_t55_tester_ci_run_steps_run_in_bash() {
-    let wf = workflow();
-    let allowed = |shell: &Yaml| match shell.as_str() {
-        None => true,
-        Some(s) => s == "bash" || s.starts_with("bash "),
-    };
-    assert!(
-        allowed(wf.at("defaults").at("run").at("shell")),
-        "workflow default shell"
-    );
-    for (name, job) in jobs(&wf) {
-        let runner = job.at("runs-on").as_str().unwrap_or_default();
-        assert!(runner.starts_with("ubuntu-"), "{name} runs on {runner}");
-        assert!(
-            allowed(job.at("defaults").at("run").at("shell")),
-            "{name} default shell"
-        );
-        for step in steps(job) {
-            assert!(allowed(step.at("shell")), "{name} step shell");
-        }
-    }
 }
 
 // GEDT-AR-00033 and GEDT-AR-00054, T-55, tester, round 3:

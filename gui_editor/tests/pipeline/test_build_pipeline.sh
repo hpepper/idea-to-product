@@ -2,12 +2,14 @@
 # Checks for the build pipeline of GEDT-STORY-00019: T-01, the T-54 tool image,
 # and the T-60 shellcheck gate.
 # Covers GEDT-AR-00024, GEDT-AR-00025, GEDT-AR-00030, GEDT-AR-00034, GEDT-AR-00055,
-# and GEDT-AR-00056 without a container engine:
+# and GEDT-AR-00056, plus the container user of WFST-AR-00176 and WFST-TR-00177
+# and the one test command of WFST-STORY-00007-Criterion-3,
+# without a container engine:
 # static inspection of build.sh, the Containerfile, and the policy files,
-# plus build.sh, check_shellcheck.sh,
+# plus build.sh, check_shellcheck.sh, check_dependencies.sh,
 # and container/tool_image.sh runs against a fake engine,
 # which records its arguments instead of starting a container.
-# The deny.toml, ci.yml, and Containerfile structure checks are in
+# The deny.toml and Containerfile structure checks are in
 # tests/test_build_pipeline_config.rs.
 # Needs bash, git, and sha256sum.
 #
@@ -38,9 +40,10 @@ fail() { failed=$((failed + 1)); echo "FAIL $1: $2"; }
 # $WORK plays the repository root for container/tool_image.sh.
 SANDBOX="$WORK/gui_editor"
 mkdir -p "$SANDBOX/container"
-cp "$GUI_DIR/build.sh" "$GUI_DIR/check_shellcheck.sh" "$SANDBOX/"
+cp "$GUI_DIR/build.sh" "$GUI_DIR/check_shellcheck.sh" "$GUI_DIR/check_dependencies.sh" "$SANDBOX/"
 cp "$GUI_DIR/container/Containerfile" "$GUI_DIR/container/tool_image.sh" "$SANDBOX/container/"
 CHECK_SHELLCHECK_SH="$SANDBOX/check_shellcheck.sh"
+CHECK_DEPENDENCIES_SH="$SANDBOX/check_dependencies.sh"
 # The shellcheck gate of build.sh reads the tracked scripts from git,
 # so $WORK is a git checkout that tracks the scratch scripts before each build.sh run.
 # Some tests below delete or rebuild $WORK/.git; the next build.sh run restores it.
@@ -78,13 +81,14 @@ PINNED_TOOL_VERSIONS="$(source "$TOOL_IMAGE_SH" && echo "$EXPECTED_TOOL_VERSIONS
 export FAKE_STATE="$WORK/state"
 mkdir -p "$FAKE_STATE"
 # make_engine <path> <run exit code> [<--version output> <info exit code> <info output>]
+# Without an info output the engine reports rootless docker, the only engine the scripts run.
 make_engine() {
-    local path="$1"
+    local path="$1" rootless_default='["name=rootless"]'
     mkdir -p "$(dirname "$path")"
     printf '%s\n' "$2" >"$path.run-rc"
     printf '%s\n' "${3:-}" >"$path.version"
     printf '%s\n' "${4:-0}" >"$path.info-rc"
-    printf '%s\n' "${5:-}" >"$path.info"
+    printf '%s\n' "${5-$rootless_default}" >"$path.info"
     cat >"$path" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "${1:-}" >>"$FAKE_STATE/calls"
@@ -137,7 +141,6 @@ FAKE
 }
 export WORK_ARGV="$WORK/argv"
 make_engine "$WORK/bin/docker" 0
-make_engine "$WORK/bin/podman" 0
 make_engine "$WORK/bin/failing-engine" 4
 make_engine "$WORK/dir with space/docker" 0
 
@@ -234,11 +237,10 @@ if [[ "$(grep -c '^RUN ' "$GUI_DIR/container/Containerfile")" -eq 5 ]]; then
 else
     fail "AR-00034_T60_containerfile_adds_only_five_tools" "other RUN lines"
 fi
-if ! grep -q 'cargo install' "$GUI_DIR/build.sh" "$GUI_DIR/container/tool_image.sh" \
-    "$REPO_DIR/.github/workflows/ci.yml"; then
+if ! grep -q 'cargo install' "$GUI_DIR/build.sh" "$GUI_DIR/container/tool_image.sh"; then
     pass "AR-00034_T54_no_cargo_install_per_run"
 else
-    fail "AR-00034_T54_no_cargo_install_per_run" "build.sh, tool_image.sh, or ci.yml runs cargo install"
+    fail "AR-00034_T54_no_cargo_install_per_run" "build.sh or tool_image.sh runs cargo install"
 fi
 
 # Unpinned or malformed overrides must stop before the engine runs.
@@ -490,10 +492,10 @@ for env_arg in CARGO_HOME=/app/.cargo-home CARGO_TARGET_DIR=/app/target PROFILE_
         fail "AR-00025_AC3_env[$env_arg]" "missing engine argument"
     fi
 done
-if argv_has_line "--user" && argv_has_line "$(id -u):$(id -g)"; then
-    pass "AR-00025_docker_runs_as_caller"
+if ! argv_has_line "--user"; then
+    pass "AR-00025_rootless_docker_runs_without_user"
 else
-    fail "AR-00025_docker_runs_as_caller" "no --user uid:gid"
+    fail "AR-00025_rootless_docker_runs_without_user" "--user passed to rootless docker"
 fi
 if [[ -f "$GUI_DIR/Cargo.lock" ]] && ! git -C "$REPO_DIR" check-ignore -q "gui_editor/Cargo.lock"; then
     pass "AR-00025_AC3_cargo_lock_present_and_not_ignored"
@@ -531,36 +533,19 @@ else
 fi
 BUILD_ARGS=()
 
-# podman gets keep-id instead of --user.
-run_build CONTAINER_ENGINE="$WORK/bin/podman"
-if [[ $rc -eq 0 ]] && argv_has_line "--userns=keep-id" && ! argv_has_line "--user"; then
-    pass "AR-00025_podman_keep_id"
-else
-    fail "AR-00025_podman_keep_id" "rc=$rc"
-fi
-
 # GEDT-AR-00025 AC1: a fake `docker` whose `--version` and `info` replies come from files,
-# so a case can mimic podman behind a docker name, rootless docker, or a broken engine.
+# so a case can mimic rootless docker or a broken engine.
 # Runs build.sh against a probe engine; sets $rc, $out, and $probe_dir.
 run_probe() {
     probe_dir="$WORK/probe-$1"
     make_engine "$probe_dir/docker" 0 "$2" "$3" "$4"
     run_build CONTAINER_ENGINE="$probe_dir/docker"
 }
-user_arg="$(id -u):$(id -g)"
-# Asserts the user flags of the last run: keep-id, none, or user.
+# Asserts the user flags of the last run: none, as rootless docker needs.
 expect_user_args() {
     local want="$1" name="$2" ok=false
-    if [[ $rc -eq 0 && -e "$WORK/argv" ]]; then
-        case "$want" in
-            keep-id)
-                argv_has_line "--userns=keep-id" && ! argv_has_line "--user" && ok=true ;;
-            none)
-                ! argv_has_line "--userns=keep-id" && ! argv_has_line "--user" && ok=true ;;
-            user)
-                argv_has_line "--user" && argv_has_line "$user_arg" \
-                    && ! argv_has_line "--userns=keep-id" && ok=true ;;
-        esac
+    if [[ $rc -eq 0 && -e "$WORK/argv" && "$want" == none ]] && ! argv_has_line "--user"; then
+        ok=true
     fi
     if $ok; then
         pass "$name"
@@ -568,14 +553,25 @@ expect_user_args() {
         fail "$name" "rc=$rc, expected $want, argv=$(tr '\n' ' ' 2>/dev/null <"$WORK/argv")"
     fi
 }
+# Asserts that the last run refused to start.
+# The run must exit non-zero, name the cause $2 in its output $3,
+# and neither build an image nor start a container.
+expect_refused() {
+    local name="$1" cause="$2" output="$3"
+    if [[ $rc -ne 0 && "$output" == *"$cause"* && ! -e "$WORK/argv" ]] \
+        && ! grep -qxE 'run|build' "$FAKE_STATE/calls" 2>/dev/null; then
+        pass "$name"
+    else
+        fail "$name" "rc=$rc output=$output calls=$(tr '\n' ' ' 2>/dev/null <"$FAKE_STATE/calls")"
+    fi
+}
+ROOTFUL_CAUSE="rootful docker is never used"
 docker_version="Docker version 27.3.1, build ce12230"
 rootful_info='["name=seccomp,profile=builtin","name=cgroupns"]'
 rootless_info='["name=seccomp,profile=builtin","name=rootless","name=cgroupns"]'
 
-run_probe podman-shim "podman version 5.2.3" 0 "$rootful_info"
-expect_user_args keep-id "AR-00025_AC1_engine_user_mapping_docker_name_reporting_podman_gets_keep_id"
 run_probe rootless "$docker_version" 0 "$rootless_info"
-expect_user_args none "AR-00025_AC1_engine_user_mapping_rootless_docker_gets_no_user"
+expect_user_args none "WFST-AR-00176_build_sh_rootless_docker_runs_without_user"
 if [[ "$(cat "$probe_dir/docker.info-argv" 2>/dev/null)" == $'info\n--format\n{{json .SecurityOptions}}' ]]
 then
     pass "AR-00025_AC1_engine_user_mapping_rootless_probe_reads_security_options_as_json"
@@ -584,31 +580,41 @@ else
         "info argv=$(cat "$probe_dir/docker.info-argv" 2>/dev/null)"
 fi
 run_probe rootless-only "$docker_version" 0 '["name=rootless"]'
-expect_user_args none "AR-00025_AC1_engine_user_mapping_rootless_docker_single_option_gets_no_user"
+expect_user_args none "WFST-AR-00176_build_sh_rootless_docker_single_option_runs_without_user"
 run_probe rootless-last "$docker_version" 0 '["name=seccomp,profile=builtin","name=rootless"]'
-expect_user_args none "AR-00025_AC1_engine_user_mapping_rootless_docker_last_option_gets_no_user"
+expect_user_args none "WFST-AR-00176_build_sh_rootless_docker_last_option_runs_without_user"
+# GEDT-AR-00061: rootful docker is never used, so the run refuses before any container starts.
 run_probe rootful "$docker_version" 0 "$rootful_info"
-expect_user_args user "AR-00025_AC1_engine_user_mapping_rootful_docker_gets_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
 run_probe empty-options "$docker_version" 0 '[]'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_docker_without_options_gets_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_docker_without_options" "$ROOTFUL_CAUSE" "$out"
 
-# Every unclear answer keeps --user, the fail-safe choice.
+# GEDT-AR-00061: a failed `docker info` cannot confirm rootless docker,
+# so the run refuses whatever the output says.
+FAILED_INFO_CAUSE="docker info failed"
 run_probe info-fails "$docker_version" 1 "$rootless_info"
-expect_user_args user "AR-00025_AC1_engine_user_mapping_failing_info_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info" "$FAILED_INFO_CAUSE" "$out"
+run_probe info-fails-rootful "$docker_version" 1 "$rootful_info"
+expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info_with_rootful_output" \
+    "$FAILED_INFO_CAUSE" "$out"
+run_probe info-fails-empty "$docker_version" 125 ""
+expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info_without_output" \
+    "$FAILED_INFO_CAUSE" "$out"
+# A successful `info` without the exact rootless entry counts as rootful docker, so it refuses.
 run_probe garbage "$docker_version" 0 'Cannot connect to the Docker daemon, name=rootless'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_garbage_info_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_garbage_info" "$ROOTFUL_CAUSE" "$out"
 run_probe unbracketed "$docker_version" 0 '"name=rootless"'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_unbracketed_rootless_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_unbracketed_rootless" "$ROOTFUL_CAUSE" "$out"
 run_probe rootlessx "$docker_version" 0 '["name=rootlessx"]'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_rootlessx_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_rootlessx" "$ROOTFUL_CAUSE" "$out"
 run_probe prefixed "$docker_version" 0 '["xname=rootless"]'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_prefixed_rootless_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_prefixed_rootless" "$ROOTFUL_CAUSE" "$out"
 run_probe two-arrays "$docker_version" 0 $'["name=seccomp"]\n["name=rootless"]'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_multiline_info_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_multiline_info" "$ROOTFUL_CAUSE" "$out"
 run_probe trailing-text "$docker_version" 0 '["name=rootless"] trailing'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_trailing_text_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_trailing_text" "$ROOTFUL_CAUSE" "$out"
 run_probe leading-text "$docker_version" 0 'leading ["name=rootless"]'
-expect_user_args user "AR-00025_AC1_engine_user_mapping_leading_text_keeps_user"
+expect_refused "GEDT-AR-00061_build_sh_refuses_leading_text" "$ROOTFUL_CAUSE" "$out"
 
 # Engine output is compared as text and never evaluated.
 probe_marker="$WORK/probe-evaluated"
@@ -619,7 +625,8 @@ for payload in \
     "[\"name=\`touch $probe_marker\`rootless\"]"; do
     probe_index=$((probe_index + 1))
     run_probe "subst-$probe_index" "$docker_version" 0 "$payload"
-    expect_user_args user "AR-00025_AC1_engine_user_mapping_command_substitution_keeps_user[${payload//$WORK/WORK}]"
+    expect_refused "GEDT-AR-00061_build_sh_refuses_command_substitution[${payload//$WORK/WORK}]" \
+        "$ROOTFUL_CAUSE" "$out"
     if [[ ! -e "$probe_marker" ]]; then
         pass "AR-00025_AC1_engine_user_mapping_info_output_not_evaluated[${payload//$WORK/WORK}]"
     else
@@ -627,13 +634,6 @@ for payload in \
         rm -f "$probe_marker"
     fi
 done
-run_probe subst-version "podman\$(touch $probe_marker)" 0 "$rootful_info"
-if [[ ! -e "$probe_marker" ]]; then
-    pass "AR-00025_AC1_engine_user_mapping_version_output_not_evaluated"
-else
-    fail "AR-00025_AC1_engine_user_mapping_version_output_not_evaluated" "marker created"
-    rm -f "$probe_marker"
-fi
 
 # An engine path with spaces is quoted correctly.
 run_build CONTAINER_ENGINE="$WORK/dir with space/docker"
@@ -663,13 +663,13 @@ set +e
 out="$(env CONTAINER_ENGINE="" PATH="$CORE_BIN" /bin/bash "$SANDBOX/build.sh" 2>&1)"
 rc=$?
 set -e
-if [[ $rc -eq 1 && "$out" == *"neither podman nor docker found"* && ! -e "$WORK/argv" ]]; then
+if [[ $rc -eq 1 && "$out" == *"docker not found"* && ! -e "$WORK/argv" ]]; then
     pass "AR-00025_no_engine_fails"
 else
     fail "AR-00025_no_engine_fails" "rc=$rc out=$out"
 fi
 
-# --- T-54: container/tool_image.sh, used by CI and agents ---
+# --- T-54: container/tool_image.sh, used by build.sh and agents ---
 # Runs the scratch tool_image.sh without a built image; sets $rc, $out (stdout), and $err.
 run_tool_image() {
     remove_fake_image
@@ -705,31 +705,161 @@ fi
 # The repository, <dir> included, is mounted read-only;
 # only the registry cache is writable.
 for expected in "$WORK:/repo:ro,z" "$SANDBOX/.cargo-home:/cargo-home:z" /repo/gui_editor \
-    CARGO_HOME=/cargo-home CARGO_TARGET_DIR=/tmp/target --user "$(id -u):$(id -g)"; do
+    CARGO_HOME=/cargo-home CARGO_TARGET_DIR=/tmp/target; do
     if argv_has_line "$expected"; then
         pass "AR-00034_T54_tool_image_run_argument[$expected]"
     else
         fail "AR-00034_T54_tool_image_run_argument[$expected]" "argv=$(tr '\n' ' ' 2>/dev/null <"$WORK/argv")"
     fi
 done
-run_tool_image CONTAINER_ENGINE="$WORK/bin/podman" bash "$TOOL_IMAGE_SH" run . true
-if [[ $rc -eq 0 ]] && argv_has_line "--userns=keep-id" && ! argv_has_line "--user" \
-    && argv_has_line "/repo/." && ! grep -q -- ":/repo/.:" "$WORK/argv"; then
-    pass "AR-00034_T54_tool_image_run_podman_keep_id"
+run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$TOOL_IMAGE_SH" run . true
+if [[ $rc -eq 0 ]] && argv_has_line "/repo/." && ! grep -q -- ":/repo/.:" "$WORK/argv"; then
+    pass "AR-00034_T54_tool_image_run_repository_root"
 else
-    fail "AR-00034_T54_tool_image_run_podman_keep_id" "rc=$rc err=$err"
+    fail "AR-00034_T54_tool_image_run_repository_root" "rc=$rc err=$err"
 fi
-run_probe_tool_image() {
-    make_engine "$WORK/probe-tool-rootless/docker" 0 "Docker version 27.3.1" 0 \
-        '["name=seccomp,profile=builtin","name=rootless"]'
-    run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootless/docker" bash "$TOOL_IMAGE_SH" run . true
+# --- WFST-AR-00176 and WFST-TR-00177: the container user of a tool image run ---
+# Rootless docker maps container root to the host user, so the run gets no user argument.
+make_engine "$WORK/probe-tool-rootless/docker" 0 "Docker version 27.3.1" 0 \
+    '["name=seccomp,profile=builtin","name=rootless"]'
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootless/docker" bash "$TOOL_IMAGE_SH" run . true
+expect_user_args none "WFST-AR-00176_tool_image_run_rootless_docker_runs_without_user"
+# check_shellcheck.sh runs on its own for agents; sets $rc and $out.
+run_check_shellcheck() {
+    rm -f -- "${WORK:?}/argv" "${FAKE_STATE:?}/check.argv" "${FAKE_STATE:?}/shellcheck.argv" \
+        "${FAKE_STATE:?}/calls"
+    set +e
+    out="$(env "$@" 2>&1)"
+    rc=$?
+    set -e
 }
-run_probe_tool_image
-if [[ $rc -eq 0 ]] && ! argv_has_line "--userns=keep-id" && ! argv_has_line "--user"; then
-    pass "AR-00034_T54_tool_image_run_rootless_docker_gets_no_user"
+# WFST-TR-00177: every caller refuses a failed `docker info`, `build` included,
+# and an engine that is missing fails `info` too.
+make_engine "$WORK/probe-tool-info-fails/docker" 0 "Docker version 27.3.1" 1 \
+    '["name=seccomp,profile=builtin"]'
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" bash "$TOOL_IMAGE_SH" run . true
+expect_refused "WFST-TR-00177_tool_image_run_refuses_failing_info" "$FAILED_INFO_CAUSE" "$err"
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" bash "$TOOL_IMAGE_SH" build
+expect_refused "WFST-TR-00177_tool_image_build_refuses_failing_info" "$FAILED_INFO_CAUSE" "$err"
+if [[ $rc -ne 0 && -z "$out" ]]; then
+    pass "WFST-TR-00177_failing_info_build_prints_no_reference"
 else
-    fail "AR-00034_T54_tool_image_run_rootless_docker_gets_no_user" "rc=$rc err=$err"
+    fail "WFST-TR-00177_failing_info_build_prints_no_reference" "rc=$rc out=$out"
 fi
+run_check_shellcheck CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" bash "$CHECK_SHELLCHECK_SH"
+expect_refused "WFST-TR-00177_check_shellcheck_refuses_failing_info" "$FAILED_INFO_CAUSE" "$out"
+run_tool_image CONTAINER_ENGINE="$WORK/missing-engine/docker" bash "$TOOL_IMAGE_SH" run . true
+expect_refused "WFST-TR-00177_tool_image_run_refuses_missing_engine" "$FAILED_INFO_CAUSE" "$err"
+
+# GEDT-AR-00061: rootful docker is never used, so every caller refuses it before any container starts.
+make_engine "$WORK/probe-tool-rootful/docker" 0 "Docker version 27.3.1" 0 \
+    '["name=seccomp,profile=builtin"]'
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$TOOL_IMAGE_SH" run . true
+expect_refused "GEDT-AR-00061_tool_image_run_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$TOOL_IMAGE_SH" build
+expect_refused "GEDT-AR-00061_tool_image_build_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+run_check_shellcheck CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$CHECK_SHELLCHECK_SH"
+expect_refused "GEDT-AR-00061_check_shellcheck_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
+
+# GEDT-AR-00025: check_dependencies.sh runs the dependency checks of sad2md and sad_xml_sql
+# in one tool image run, after the rootless check and the image check.
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$CHECK_DEPENDENCIES_SH"
+expect_refused "GEDT-AR-00061_check_dependencies_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" bash "$CHECK_DEPENDENCIES_SH"
+expect_refused "WFST-TR-00177_check_dependencies_refuses_failing_info" "$FAILED_INFO_CAUSE" "$err"
+run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$CHECK_DEPENDENCIES_SH" sad2md
+if [[ $rc -eq 1 && "$err" == *usage* && ! -e "$WORK/argv" ]]; then
+    pass "AR-00025_check_dependencies_takes_no_argument"
+else
+    fail "AR-00025_check_dependencies_takes_no_argument" "rc=$rc err=$err"
+fi
+run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$CHECK_DEPENDENCIES_SH"
+# The crate names follow the script as arguments, so the script never interpolates them.
+dependency_head="$(grep -A2 -xF -- "$EXPECTED_TOOL_IMAGE" "$WORK/argv" 2>/dev/null)"
+dependency_tail="$(tail -3 "$WORK/argv" 2>/dev/null)"
+if [[ $rc -eq 0 && "$dependency_head" == "$EXPECTED_TOOL_IMAGE"$'\nbash\n-c' \
+    && "$dependency_tail" == $'check_dependencies\nsad2md\nsad_xml_sql' ]] \
+    && argv_has_line "/repo/gui_editor" && argv_has_line "$WORK:/repo:ro,z" \
+    && ! argv_has_line "--network"; then
+    pass "AR-00025_check_dependencies_runs_both_crates_in_tool_image"
+else
+    fail "AR-00025_check_dependencies_runs_both_crates_in_tool_image" "rc=$rc err=$err argv=$(tr '\n' ' ' 2>/dev/null <"$WORK/argv")"
+fi
+# Each crate gets the advisory check of its own lock file and the shared policy check,
+# and every finding fails the run.
+for expected in \
+    'bash ./check_advisory_ignores.sh' \
+    'export ADVISORY_DB_DIR=/tmp/advisory-dbs' \
+    '    /usr/local/cargo/bin/cargo-audit audit --db "$ADVISORY_DB_DIR/cargo-audit" --deny warnings' \
+    '        --file "../$crate/Cargo.lock"' \
+    '    /usr/local/cargo/bin/cargo-deny --manifest-path "../$crate/Cargo.toml" --locked' \
+    '        --config deny.toml check --deny warnings'; do
+    if grep -qF -- "$expected" "$WORK/argv" 2>/dev/null; then
+        pass "AR-00025_check_dependencies_script[$expected]"
+    else
+        fail "AR-00025_check_dependencies_script[$expected]" "missing from the container script"
+    fi
+done
+
+# WFST-TR-00177: the mount directories that a run creates on the host belong to the host user.
+# Rootless docker maps container root to the host user, so the files the container writes
+# to the mounts belong to the host user as well.
+host_uid="$(id -u)"
+run_tool_image_fresh_mounts() {
+    rm -rf -- "${SANDBOX:?}/.cargo-home" "${SANDBOX:?}/test-output"
+    run_tool_image "$@"
+}
+mounts_owned_by_host_user() {
+    [[ -d "$SANDBOX/.cargo-home" && -d "$SANDBOX/test-output" \
+        && "$(stat -c %u -- "$SANDBOX/.cargo-home")" == "$host_uid" \
+        && "$(stat -c %u -- "$SANDBOX/test-output")" == "$host_uid" ]]
+}
+run_tool_image_fresh_mounts CONTAINER_ENGINE="$WORK/probe-tool-rootless/docker" \
+    bash "$TOOL_IMAGE_SH" run gui_editor true
+if [[ $rc -eq 0 ]] && mounts_owned_by_host_user; then
+    pass "WFST-TR-00177_rootless_docker_mount_dirs_belong_to_host_user"
+else
+    fail "WFST-TR-00177_rootless_docker_mount_dirs_belong_to_host_user" "rc=$rc err=$err"
+fi
+# A failed `docker info` may hide rootless docker, so the refused run creates nothing.
+run_tool_image_fresh_mounts CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" \
+    bash "$TOOL_IMAGE_SH" run gui_editor true
+if [[ $rc -ne 0 && ! -e "$SANDBOX/.cargo-home" && ! -e "$SANDBOX/test-output" \
+    && ! -e "$WORK/argv" ]]; then
+    pass "WFST-TR-00177_failing_info_creates_no_host_file"
+else
+    fail "WFST-TR-00177_failing_info_creates_no_host_file" "rc=$rc err=$err"
+fi
+# GEDT-AR-00061: a refused rootful run creates nothing on the host either.
+run_tool_image_fresh_mounts CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" \
+    bash "$TOOL_IMAGE_SH" run gui_editor true
+if [[ $rc -ne 0 && ! -e "$SANDBOX/.cargo-home" && ! -e "$SANDBOX/test-output" \
+    && ! -e "$WORK/argv" ]]; then
+    pass "GEDT-AR-00061_rootful_docker_creates_no_host_file"
+else
+    fail "GEDT-AR-00061_rootful_docker_creates_no_host_file" "rc=$rc err=$err"
+fi
+# WFST-STORY-00007-Criterion-3: one tool image command runs the tests of the tool,
+# whose exit status is the exit status of the tests, and a refused run fails that command.
+mkdir -p "$WORK/devtools"
+run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$TOOL_IMAGE_SH" \
+    run devtools cargo test --locked
+if [[ $rc -eq 0 ]] && ! argv_has_line "--user" && argv_has_line /repo/devtools; then
+    pass "WFST-STORY-00007-Criterion-3_test_command_passes_with_passing_tests"
+else
+    fail "WFST-STORY-00007-Criterion-3_test_command_passes_with_passing_tests" "rc=$rc err=$err"
+fi
+run_tool_image CONTAINER_ENGINE="$WORK/bin/failing-engine" bash "$TOOL_IMAGE_SH" \
+    run devtools cargo test --locked
+if [[ $rc -eq 4 && -e "$WORK/argv" ]]; then
+    pass "WFST-STORY-00007-Criterion-3_test_command_fails_with_failing_tests"
+else
+    fail "WFST-STORY-00007-Criterion-3_test_command_fails_with_failing_tests" "rc=$rc err=$err"
+fi
+run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" \
+    bash "$TOOL_IMAGE_SH" run devtools cargo test --locked
+expect_refused "WFST-STORY-00007-Criterion-3_refused_test_command_fails" \
+    "$FAILED_INFO_CAUSE" "$err"
 # Only . or an existing top-level directory of the repository is a valid <dir>.
 mkdir -p "$WORK/outside"
 for bad_dir in .. ../outside /etc gui_editor/src missing -v "" "gui editor" "gui_editor/.."; do
@@ -1207,8 +1337,7 @@ host_only_files=(gui_editor/build.sh gui_editor/container/tool_image.sh
     gui_editor/container/Containerfile gui_editor/check_advisory_ignores.sh
     gui_editor/deny-gui_editor.toml gui_editor/deny.toml gui_editor/.cargo/audit.toml
     gui_editor/.cargo/config.toml gui_editor/Cargo.lock gui_editor/src/main.rs
-    sad2md/release.sh sad2md/.cargo/config.toml tui_editor/build.sh .git/config
-    .github/workflows/ci.yml)
+    sad2md/release.sh sad2md/.cargo/config.toml tui_editor/build.sh .git/config)
 # Prints "ok" when no file of host_only_files is writable in the main run,
 # and every path in the arguments is.
 check_writable_paths() {
@@ -1371,21 +1500,6 @@ for policy in deny.toml deny-gui_editor.toml; do
         fail "AR-00025_T54_R01_deny_db_path[$policy]" "db-path missing, changed, or repeated"
     fi
 done
-# Prints the uncommented ci.yml lines that run the tool $1 from the tool image.
-ci_tool_lines() {
-    grep -F "/usr/local/cargo/bin/$1 " "$REPO_DIR/.github/workflows/ci.yml" \
-        | grep -vE '^[[:space:]]*#' || true
-}
-for tool_and_arg in "cargo-audit: --db /tmp/advisory-dbs/cargo-audit " \
-    "cargo-deny: env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny "; do
-    tool="${tool_and_arg%%:*}"
-    lines="$(ci_tool_lines "$tool")"
-    if [[ -n "$lines" && "$(wc -l <<<"$lines")" == 1 && "$lines" == *"${tool_and_arg#*:}"* ]]; then
-        pass "AR-00025_T54_R01_ci_db_in_tmp[$tool]"
-    else
-        fail "AR-00025_T54_R01_ci_db_in_tmp[$tool]" "$lines"
-    fi
-done
 
 # --- T-54 tester re-test of R-T54-01: the database path cannot come from outside ---
 # A host ADVISORY_DB_DIR that points into the writable cargo home must not reach the
@@ -1420,16 +1534,15 @@ else
 fi
 # Every cargo-audit and cargo-deny step fetches: none skips the fetch,
 # which would read whatever database the path already holds.
-for path in gui_editor/build.sh .github/workflows/ci.yml; do
-    lines="$(grep -E '/usr/local/cargo/bin/cargo-(audit|deny) ' "$REPO_DIR/$path" \
-        | grep -vE '^[[:space:]]*#' | grep -v -- '--version' || true)"
-    if [[ "$(wc -l <<<"$lines")" == 2 ]] \
-        && ! grep -qE -- '--(no-fetch|disable-fetch|offline|frozen|stale)' <<<"$lines"; then
-        pass "AR-00025_T54_tester_R01_checks_fetch_clean_db[$path]"
-    else
-        fail "AR-00025_T54_tester_R01_checks_fetch_clean_db[$path]" "$lines"
-    fi
-done
+path=gui_editor/build.sh
+lines="$(grep -E '/usr/local/cargo/bin/cargo-(audit|deny) ' "$REPO_DIR/$path" \
+    | grep -vE '^[[:space:]]*#' | grep -v -- '--version' || true)"
+if [[ "$(wc -l <<<"$lines")" == 2 ]] \
+    && ! grep -qE -- '--(no-fetch|disable-fetch|offline|frozen|stale)' <<<"$lines"; then
+    pass "AR-00025_T54_tester_R01_checks_fetch_clean_db[$path]"
+else
+    fail "AR-00025_T54_tester_R01_checks_fetch_clean_db[$path]" "$lines"
+fi
 
 # --- T-01 AC4: deny.toml policy ---
 # The deny.toml policy checks live in tests/test_build_pipeline_config.rs,
@@ -1649,16 +1762,6 @@ check_ignores_no_eol "$deny_one" "$audit_one
 severity_threshold = \"critical\""
 expect_check fail "AR-00025_AC4_audit_setting_on_unterminated_last_line_fails"
 
-# --- T-01 AC5 and AC6: workflow structure ---
-# The ci.yml structure checks live in tests/test_build_pipeline_config.rs,
-# run by cargo test.
-for crate in gui_editor sad2md sad_xml_sql tui_editor; do
-    if [[ -f "$REPO_DIR/$crate/Cargo.toml" && -f "$REPO_DIR/$crate/Cargo.lock" ]]; then
-        pass "AR-00030_AC6_matrix_crate_exists[$crate]"
-    else
-        fail "AR-00030_AC6_matrix_crate_exists[$crate]" "Cargo.toml or Cargo.lock missing"
-    fi
-done
 
 # --- T-01 AC7: .cargo-home/ ignored in gui_editor and aws2xml ---
 for path in gui_editor/.cargo-home/registry/x aws2xml/.cargo-home/registry/x; do
@@ -1678,8 +1781,8 @@ for path in gui_editor/test-output/x sad2md/test-output/x sad_xml_sql/test-outpu
     fi
 done
 # Code in the container can write any file or symlink into test-output,
-# so no host-side script or CI step reads, sources, or runs anything from it.
-for path in gui_editor/build.sh gui_editor/check_advisory_ignores.sh .github/workflows/ci.yml; do
+# so no host-side script reads, sources, or runs anything from it.
+for path in gui_editor/build.sh gui_editor/check_advisory_ignores.sh; do
     if [[ -f "$REPO_DIR/$path" ]] && ! grep -q "test-output" "$REPO_DIR/$path"; then
         pass "AR-00034_T54_tester_test_output_unused_on_host[$path]"
     else
@@ -1837,14 +1940,7 @@ fi
 unplant gui_editor/planted.sh
 
 # check_shellcheck.sh runs on its own for agents, with the same image check.
-run_check_shellcheck() {
-    rm -f -- "${WORK:?}/argv" "${FAKE_STATE:?}/check.argv" "${FAKE_STATE:?}/shellcheck.argv" \
-        "${FAKE_STATE:?}/calls"
-    set +e
-    out="$(env "$@" 2>&1)"
-    rc=$?
-    set -e
-}
+# run_check_shellcheck is defined with the tool_image.sh tests above.
 remove_fake_image
 track_sandbox_scripts
 run_check_shellcheck CONTAINER_ENGINE="$WORK/bin/docker" bash "$CHECK_SHELLCHECK_SH"

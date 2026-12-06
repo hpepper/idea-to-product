@@ -1,8 +1,7 @@
 //! Story acceptance re-check of WFST-AR-00167 for WFST-STORY-00001:
 //! no caller input makes a write or a directory sync of the tool fail on purpose.
 //!
-//! WFST-AR-00167 in `devtools/docs/REQUIREMENTS.md` is verified by inspection;
-//! DD-018 in `devtools/docs/DESIGN.md` records why the tool has no fault seam.
+//! WFST-AR-00167 in `devtools/docs/REQUIREMENTS.md` is verified by inspection.
 //! These tests back the inspection: the source guards fail when a later change adds
 //! an environment read, a Cargo feature, a build script, or conditional code outside
 //! the unit test modules, and the process tests show that fault-like flags are refused

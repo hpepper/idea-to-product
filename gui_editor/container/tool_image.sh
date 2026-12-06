@@ -7,7 +7,7 @@
 # The image comes from container/Containerfile:
 # the pinned official Rust image plus cargo-audit, cargo-deny, clippy, rustfmt,
 # and the Debian trixie shellcheck package.
-# build.sh sources this file; CI and agents run it directly.
+# build.sh sources this file; agents run it directly.
 #
 #   container/tool_image.sh build
 #       build the image when its tag is missing, check it, and print its reference
@@ -15,7 +15,7 @@
 #       the same, then run the command in <dir>, a top-level directory of the repository,
 #       or `.` for the repository root
 #
-#   CONTAINER_ENGINE=<podman or docker>   select the engine; default: podman, then docker
+#   CONTAINER_ENGINE=<docker path>   select the docker binary; default: docker from PATH
 #   RUST_IMAGE=<image>:<tag>@sha256:<digest>   build from another pinned base
 #
 # Every use checks the image first, and a failed check stops the caller (fail-closed):
@@ -45,7 +45,7 @@ cargo-deny ${CARGO_DENY_VERSION}
 ${RUSTFMT_VERSION_LINE}
 ${CLIPPY_VERSION_LINE}"
 # One command per line, in the order of EXPECTED_TOOL_VERSIONS.
-# build.sh and CI run cargo-audit and cargo-deny by the same absolute paths,
+# build.sh runs cargo-audit and cargo-deny by the same absolute paths,
 # so the check covers the binaries that run and no cargo [alias] can replace them.
 # The shellcheck package has no version pin (GEDT-AR-00034),
 # so the last command only proves that it starts, and prints nothing.
@@ -54,7 +54,7 @@ TOOL_VERSION_SCRIPT='set -eu
 /usr/local/cargo/bin/cargo-deny --version
 cargo fmt --version
 cargo clippy --version
-dpkg-query --search /usr/bin/shellcheck
+dpkg-query --search /usr/bin/shellcheck >/dev/null
 dpkg --verify shellcheck
 /usr/bin/shellcheck --version >/dev/null'
 
@@ -72,40 +72,52 @@ require_pinned_base_image() {
     fi
 }
 
-# Sets ENGINE from CONTAINER_ENGINE, or to podman, then docker, from PATH.
+# Sets ENGINE from CONTAINER_ENGINE, or to docker from PATH.
 select_engine() {
-    ENGINE="${CONTAINER_ENGINE:-$(command -v podman || command -v docker || true)}"
+    ENGINE="${CONTAINER_ENGINE:-$(command -v docker || true)}"
     if [[ -z "$ENGINE" ]]; then
-        echo "error: neither podman nor docker found" >&2
+        echo "error: docker not found" >&2
         return 1
     fi
 }
 
-# Sets USER_ARGS so that files written to a mount stay owned by the calling user.
-# Rootless podman needs keep-id for that; rootful docker takes the uid directly.
-# `--version` also detects podman behind a `docker` name, such as the podman-docker shim.
-# Rootless docker maps container root to you and --user to a subordinate uid,
-# so it gets no user flag.
-# The engine reports rootless mode as the "name=rootless" entry of its security options.
-# Detection is fail-safe: a failing `info` or any other output keeps the --user flag.
+# Refuses every engine but rootless docker, and sets USER_ARGS for rootless docker.
+# Rootful docker is never used, because access to it is root access to the host
+# (GEDT-AR-00061).
+# Rootless docker maps container root to the host user (WFST-AR-00176),
+# so the run gets no user argument and the files it writes belong to the host user
+# (WFST-TR-00177).
+# The engine reports rootless mode as the "name=rootless" entry of its security options;
+# a successful `info` without that entry, `[]` included, is rootful docker.
+# A failed `info`, a missing engine included, cannot confirm rootless docker,
+# so the run refuses before any container starts.
 # Engine output is only compared as text, never evaluated.
 ROOTLESS_DOCKER_RE='^\[(.*,)?"name=rootless(,[^"]*)?"(,.*)?\]$'
+# Returns 0 for rootless docker, 1 for rootful docker, and 2 when `info` fails.
 is_rootless_docker() {
     local security_options
     security_options="$("$ENGINE" info --format '{{json .SecurityOptions}}' 2>/dev/null)" \
-        || return 1
+        || return 2
     [[ "$security_options" =~ $ROOTLESS_DOCKER_RE ]]
 }
 select_user_args() {
-    local engine_version
-    engine_version="$("$ENGINE" --version 2>/dev/null || true)"
-    if [[ "$(basename "$ENGINE")" == podman || "$engine_version" == *podman* ]]; then
-        USER_ARGS=(--userns=keep-id)
-    elif is_rootless_docker; then
-        USER_ARGS=()
-    else
-        USER_ARGS=(--user "$(id -u):$(id -g)")
-    fi
+    local docker_mode=0
+    is_rootless_docker || docker_mode=$?
+    case "$docker_mode" in
+        0)
+            USER_ARGS=()
+            ;;
+        1)
+            echo "error: docker is rootful, and rootful docker is never used;" \
+                "run rootless docker" >&2
+            return 1
+            ;;
+        *)
+            echo "error: docker info failed, so rootless docker cannot be confirmed," \
+                "and rootful docker is never used" >&2
+            return 1
+            ;;
+    esac
 }
 
 # Fails when a writable mount holds a file that would replace or weaken the checked tools.
@@ -273,7 +285,7 @@ ensure_tool_image() {
 # - <dir>/test-output, the git-ignored test output folder of the crate, at the same path;
 # - the container /tmp.
 # /tmp holds the build output in /tmp/target, std::env::temp_dir, CARGO_TARGET_TMPDIR,
-# and the advisory databases of the CI audit and deny steps.
+# and the advisory databases of the audit and deny steps.
 # /tmp is lost with the container; test-output stays on the host.
 # Nothing on the host runs files from test-output.
 # `run .` gets no test-output folder, because the repository root is not a crate.

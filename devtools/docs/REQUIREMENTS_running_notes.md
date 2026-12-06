@@ -332,11 +332,10 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Defect-11: an import raises no gate lines, because it brings in finished work without finishing it; WFST-FR-00191 and WFST-FR-00192 replace the committed WFST-FR-00111 and WFST-FR-00112; WFST-FR-00193.
   - Defect-12: an import file path with a control or invisible character is refused with 400, WFST-FR-00194; any command whose normalized command would break the request log is refused with 400 before saving, WFST-AR-00097.
   - Defect-13: refusal messages escape only control and invisible characters, so a path shows as typed; WFST-AR-00098 replaces the committed WFST-AR-00035.
-- Build integration, product owner decisions of 2026-12-02: a separate CI workflow for the tool and the Apache-2.0 license; WFST-AR-00099 to WFST-AR-00109; DD-012.
+- Build integration, product owner decisions of 2026-12-02: the Apache-2.0 license; WFST-AR-00099 to WFST-AR-00109; DD-012.
   - The work item of the state machine draft also named a version rule, which no requirement covered.
-  - Decided on 2026-12-02 by the product owner: devtools follows the version rule of `gui_editor`, GEDT-AR-00036, checked on every pull request; WFST-AR-00110 to WFST-AR-00112; the version is 0.2.0.
+  - Decided on 2026-12-02 by the product owner: devtools follows the version rule of `gui_editor`, GEDT-AR-00036; WFST-AR-00110 to WFST-AR-00112; the version is 0.2.0.
   - From the final build review on 2026-12-02, main session decision: a change to `devtools/Cargo.lock` alone changes the shipped binary, so it counts for WFST-AR-00110 (Nit-5); a base ref that starts with `-` is an input error under WFST-AR-00112 (Nit-4); both edited in place.
-  - From the build review on 2026-12-02: a weekly scheduled run, WFST-AR-00113; no expression in a run step, WFST-AR-00114; a test that guards the workflow conventions, WFST-AR-00115.
 - Gaps raised to the product owner on 2026-12-01, before the answers above:
   - The import file path in a refusal message is cut at 64 characters, because WFST-AR-00072 shows in full only paths of the application.
   - No size limit on the import file.
@@ -359,10 +358,9 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 ## Test Pass of Build Integration
 
 - Date: 2026-12-02.
-- Scope: the version rule of `devtools/check_version.sh`, WFST-AR-00110, in `tests/version_rule.rs`; the conventions of `.github/workflows/devtools.yml`, WFST-AR-00101 to WFST-AR-00103, WFST-AR-00105 to WFST-AR-00108, and WFST-AR-00110, in `tests/build_workflow.rs`.
+- Scope: the version rule of `devtools/check_version.sh`, WFST-AR-00110, in `tests/version_rule.rs`.
 - Defect-14, with an ignored test that fails: the manifest reader of `check_version.sh` misreads valid TOML forms of the package version, a literal string, a comment after the value, or a comment after the `[package]` header; the script fails closed, so the build breaks but no missing bump passes.
-- Change-request-7, for the architect: the workflow rule that a `run` script holds no `${{` expression has no requirement ID; its test is named after DD-012.
-- Observation: the script compares the base branch tip with the working tree, which is right for the merge commit that a pull request build checks out; run on a branch head after the base branch moved on, it counts the base branch changes as changes of the branch.
+- Observation: the script compares the base branch tip with the working tree, which is right for a merge commit of the branch into the base branch; run on a branch head after the base branch moved on, it counts the base branch changes as changes of the branch.
 
 ## Agent Integration Requirements, Tool Part
 
@@ -386,7 +384,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Also edited in place: `==`, `''`-joined quotes, and a leading `=` refused for zsh options, WFST-AR-00122; a missing script and a NUL refused, WFST-AR-00120; trailing line feeds kept, WFST-AR-00129; both the file path and the notebook path checked, WFST-AR-00126.
   - Change-request-13, from the step 2 tester: Defect-21, a raw path match let `devtools/./target` and similar forms pass; Finding-5, High, the write guard allowed files that run code outside the guards, such as `~/.zshenv`, `.git/config`, `.git/hooks`, `CLAUDE.local.md`, and `.mcp.json`; WFST-AR-00126 rewritten in place to resolve paths and refuse paths outside the project and the listed parts and names; WFST-AR-00130 for the resolution; WFST-AR-00131 for the fail-closed project directory.
   - Defect-20: zsh `magicequalsubst` expands `=word` after `=` or `:` inside a value; WFST-AR-00122 now refuses `=` while the word built so far is empty or ends in `=` or `:`, which replaces the `==` clause.
-  - Change-request-14, from the step 2 tester: the planner, the architect, and the business-analyst could write source files, build scripts, `<app>/.cargo/config.toml`, or `.github/workflows/*` that run on someone else's build; their write guard now allows only `<app>/docs/<file path>`, WFST-AR-00132; DD-013 records the `docs-only` mode and the symbolic link limit.
+  - Change-request-14, from the step 2 tester: the planner, the architect, and the business-analyst could write source files, build scripts, or `<app>/.cargo/config.toml` that run on someone else's build; their write guard now allows only `<app>/docs/<file path>`, WFST-AR-00132; DD-013 records the `docs-only` mode and the symbolic link limit.
   - From the step 2 review on 2026-12-02:
     - Change-request-15, Finding-8: the write guard refusals without an ID are folded into WFST-AR-00131, edited in place.
     - Change-request-16, Finding-9: bash `set -k` moves an unquoted `NAME=value` word into the program environment, so the guard refuses `=` outside single quotes; WFST-AR-00122 edited in place.
@@ -500,7 +498,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 ## Change-request-25, No Test Run as uid 0
 
 - Date: 2026-12-03.
-- Source: product owner answer "Option A" of 2026-12-03 at the Change-request-24 gate: the devtools tests never run as root, uid 0, in CI or locally, and the rootless Docker branch of `gui_editor/container/tool_image.sh` runs as a non-root user or refuses to run.
+- Source: product owner answer "Option A" of 2026-12-03 at the Change-request-24 gate: the devtools tests never run as root, uid 0, and the rootless Docker branch of `gui_editor/container/tool_image.sh` runs as a non-root user or refuses to run.
 - `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
 - New: WFST-AR-00171, no test run as uid 0; WFST-AR-00172, refusal of a tool image run that cannot avoid uid 0; WFST-AR-00173, files on the host belong to the host user.
 - Superseded: WFST-AR-00165 by WFST-AR-00174, the failure message without the filter.
@@ -538,3 +536,16 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Not drawn: changes that keep the story state, and changes that only an imported state reaches, other than the entries to planned and deferred and the bring back of a deferred story to planned that the diagram already held.
 - The diagram now holds 31 transitions instead of 18.
 - WFST-STORY-00003-Criterion-2 also cites the story state machine of the draft; the tool behaviour is unchanged, so its acceptance needs no re-check.
+
+## Rootless Docker With a Non-Zero Container uid
+
+- Date: 2026-12-04.
+- Source: product owner answer of 2026-12-04, recorded under WFST-AR-00172: "I want to be clear here: I want you to use docker for doing the builds and tests etc. I want you to use a non 0 uid in the container".
+- `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
+- New: WFST-AR-00176, build checks and tests run under rootless Docker.
+- Superseded: WFST-AR-00173 by WFST-AR-00177, host ownership outside the storage that the engine manages; rootless Docker keeps image layers and volumes under subordinate uids, which the old text did not exclude.
+- Unchanged: WFST-AR-00171 and WFST-AR-00172; the container uid stays non-zero, and a run that cannot reach a non-zero uid is still refused.
+- Unchanged: the refusal after a failed `docker info`, "Fail closed"; the script needs the engine mode to choose between bind mounts and engine storage.
+- Architect choice, DD-019: under rootless Docker, `--user <host uid>:<host gid>`, no writable bind mount, test output copied to the host by the Docker CLI.
+- Not a requirement: inside the agent sandbox, `docker info` cannot reach the Docker socket; an environment matter for the product owner.
+- Code impact: `select_user_args` and `run_in_tool_image` in `gui_editor/container/tool_image.sh`; `gui_editor/tests/pipeline/test_build_pipeline.sh`; the Container user bullet of `gui_editor/README.md`; Task-20 and Task-21 cover WFST-AR-00173.

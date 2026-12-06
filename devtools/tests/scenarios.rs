@@ -1,4 +1,4 @@
-//! Scenario tests, WFST-AR-00081,
+//! Scenario tests, WFST-TR-00081,
 //! of the scenario table in `devtools/docs/proposed_statemachine_draft.md`.
 //!
 //! Each test drives the tool through `devtools::cli::run`,
@@ -8,7 +8,7 @@
 //!
 //! Each test name starts with `scenario_<id>_`;
 //! `tests/scenario_table.rs` fails for each scenario with a tool command
-//! that no test names, WFST-AR-00144.
+//! that no test names, WFST-TR-00144.
 //!
 //! All data is synthetic.
 

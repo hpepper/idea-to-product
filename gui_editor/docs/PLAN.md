@@ -1,4 +1,4 @@
-# GUI Editor Delivery Plan
+ Verification: inspection. || Every database query takes values from files or user input as bound parameters (AR-00016) |# GUI Editor Delivery Plan
 
 ## Introduction
 
@@ -9,7 +9,6 @@ Readers are the product owner and the developers of `gui_editor`.
 
 ### Vocabulary
 
-- CI gate: The `cargo audit`, `cargo deny`, `cargo clippy`, and `cargo test` checks that CI runs for each crate.
 - Included file: SAD XML file named by an `<Include>` element of the including project file.
 - Increment: Releasable set of stories that builds only on earlier increments.
 - MVP: Minimal viable product, the first release.
@@ -69,37 +68,35 @@ The build, test, and release pipeline is part of the MVP.
 | GEDT-STORY-00002 | Critical | GEDT-AR-00001, GEDT-AR-00002, GEDT-AR-00030, GEDT-FR-00004, GEDT-FR-00005, GEDT-FR-00006, GEDT-FR-00009, GEDT-FR-00045 to GEDT-FR-00049 |
 | GEDT-STORY-00004 | Critical | GEDT-FR-00010, GEDT-FR-00011, GEDT-FR-00012, GEDT-FR-00013 |
 | GEDT-STORY-00005 | Critical | GEDT-FR-00013, GEDT-FR-00014, GEDT-FR-00015, GEDT-FR-00016, GEDT-FR-00045 |
-| GEDT-STORY-00019 | Critical | GEDT-AR-00003, GEDT-AR-00004, and the secondary requirements GEDT-AR-00024, GEDT-AR-00025, GEDT-AR-00032 to GEDT-AR-00034, GEDT-AR-00036 to GEDT-AR-00057 |
+| GEDT-STORY-00019 | Critical | GEDT-AR-00003, GEDT-AR-00004, and the secondary requirements GEDT-AR-00025, GEDT-AR-00032 to GEDT-AR-00034, GEDT-AR-00036 to GEDT-AR-00057 |
 | GEDT-STORY-00021 | Critical | GEDT-AR-00010 to GEDT-AR-00016, GEDT-AR-00029, GEDT-AR-00031; GEDT-AR-00035 is delivered in Inc-1 by Task-51 under GEDT-STORY-00026 |
 | GEDT-STORY-00022 | Critical | GEDT-AR-00007, GEDT-AR-00008, GEDT-AR-00009, GEDT-FR-00006 |
-| GEDT-STORY-00025 | Critical | GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00024 |
+| GEDT-STORY-00025 | Critical | GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00058 |
 
 ### MVP Security
 
 The only interface of the native app is the local project file and its included files.
 
 - Authentication and authorization: not needed for a single-user local app; OS file permissions protect the project files.
-- Build containers: the dev account has access only to rootless container engines (GEDT-AR-00051) and has no `sudo` access (GEDT-AR-00052); CI has no container engine requirement.
+- Build containers: the dev account has access only to rootless container engines (GEDT-AR-00051) and has no `sudo` access (GEDT-AR-00052).
 - Input validation: the project file and its included files are untrusted input, see GEDT-STORY-00021.
-- Secrets: the app needs no credentials, and CI runs a secret scan.
+- Secrets: the app needs no credentials.
 - Supply chain: shipped crates get no advisory exceptions; known advisories are fixed through upgrades.
 - Write confinement: the MVP writes no included file; Task-51 in Inc-1 adds the write together with the write-time check of GEDT-AR-00035.
 
 ### MVP Exit Criteria
 
-- Open, then save, of every fixture gives equal canonical XML, apart from the [Known save limitations](REQUIREMENTS.md#known-save-limitations), passes `xmllint --noout --nonet --valid` in CI, and passes `sad2md`.
+- Open, then save, of every fixture gives equal canonical XML, apart from the [Known save limitations](REQUIREMENTS.md#known-save-limitations), and passes `sad2md`.
 - No save writes an included file; every edit to a Component or Team element of an included file is a skipped edit, and the hash of each included file stays unchanged.
 - Each explicit Save or exit with a skipped edit shows the warning of GEDT-FR-00045.
 - Read-only directory and full-disk fixtures show an error naming the file and cause, keep the file, and keep the project marked modified.
 - 1,000 kills during save leave zero corrupted files.
 - The network namespace test sees zero outbound connections.
 - All security fixtures pass, including include traversal and symlink fixtures on load, and 1 hour of reader fuzzing causes no crash.
-- The `sad2md` and `tui_editor` test suites pass.
-- The CI gate passes for `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor`.
 - The shellcheck gate passes for every committed hand-written script under `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor` (GEDT-AR-00055, GEDT-AR-00056).
 - The app works on Fedora, on Wayland and on X11.
 - Inspection of the development machine passes GEDT-AR-00051 and GEDT-AR-00052.
-- `gui_editor/README.md`, `sad2md/README.md`, and `tui_editor/README.md` name x86_64 Linux as the only supported platform, and the tool image and every CI runner are x86_64 Linux (GEDT-AR-00049, GEDT-AR-00050).
+- `gui_editor/README.md`, `sad2md/README.md`, and `tui_editor/README.md` name x86_64 Linux as the only supported platform, and the tool image is x86_64 Linux (GEDT-AR-00050, GEDT-AR-00060).
 
 ## Increments
 
@@ -174,25 +171,25 @@ The only interface of the native app is the local project file and its included 
 
 | ID | Task | Story | Inc | Depends on | Size | Definition of done |
 | --- | --- | --- | --- | --- | --- | --- |
-| Task-1 | Build pipeline | 00019 | MVP | none | M | `build.sh` builds `gui_editor`; image pinned by version and digest; `cargo build --locked`; `cargo audit` and `cargo deny` fail on unignored findings; secret scan; CI runs the `gui_editor`, `sad_xml_sql`, `sad2md`, and `tui_editor` tests; `.cargo-home/` ignored in `gui_editor` and `aws2xml` (AR-00024, AR-00025, AR-00030) |
-| Task-2 | egui walking skeleton | 00019 | MVP | Task-1, Task-42 | M | eframe window starts on Fedora Wayland and X11, with an open-file dialog and an empty component list; licences and windowing duplicates of egui dependencies handled through the `gui_editor` cargo-deny policy file; `gui_editor` version 0.2.0; `gui_editor` CI gate green (AR-00003, AR-00004, AR-00025, AR-00036, AR-00039 to AR-00042) |
+| Task-1 | Build pipeline | 00019 | MVP | none | M | `build.sh` builds `gui_editor`; image pinned by version and digest; `cargo build --locked`; `cargo audit` and `cargo deny` fail on unignored findings; `.cargo-home/` ignored in `gui_editor` and `aws2xml` (AR-00025, AR-00030, AR-00058) |
+| Task-2 | egui walking skeleton | 00019 | MVP | Task-1, Task-42 | M | eframe window starts on Fedora Wayland and X11, with an open-file dialog and an empty component list; licences and windowing duplicates of egui dependencies handled through the `gui_editor` cargo-deny policy file; `gui_editor` version 0.2.0 (AR-00003, AR-00004, AR-00025, AR-00036, AR-00039 to AR-00042) |
 | Task-3 | Check of save gaps after Task-40 | 00002 | MVP | Task-1, Task-40 | S | Short check, no fixes: open and save of every fixture compared with the source; each element that `sad_xml_sql` still drops or reorders, apart from the Known save limitations, listed and assigned to Task-12 or proposed as a Known save limitation; elements fixed by Task-40 not re-checked beyond the existing Task-40 tests (FR-00005) |
 | Task-4 | Hardened XML reader | 00021 | MVP | Task-44 | M | External entity and entity expansion fixtures rejected; no external DTD loaded; file over 64 MiB or nesting over 32 levels rejected (AR-00010, AR-00011, AR-00031) |
 | Task-5 | Errors instead of crashes | 00021 | MVP | Task-4 | M | No `expect`, panic, or exit on input paths, including `update_component_by_id`; backlog item F-02 done; legacy tests expect error values; 1 hour of fuzzing without crash (AR-00012) |
 | Task-6 | Field validation | 00021 | MVP | Task-5 | S | Bad address, non-integer SortOrder, and FileId outside 1 to 255 rejected; `convert_from_address_to_id` fixed (AR-00013) |
 | Task-7 | Include confinement | 00021 | MVP | Task-5 | S | Path traversal and symlink fixtures rejected; Include `url` never fetched; the path check is a reusable core function for Task-51 (AR-00014, AR-00015) |
-| Task-8 | Bound SQL parameters | 00021 | MVP | Task-44 | S | CI static check finds no SQL built by string formatting (AR-00016) |
+| Task-8 | Bound SQL parameters | 00021 | MVP | Task-44 | S | Every database query takes values from files or user input as bound parameters (AR-00016) |
 | Task-9 | Load and save off the UI thread | 00021 | MVP | Task-2 | S | Each UI frame under 100 ms during load (AR-00029) |
 | Task-10 | Open project | 00001 | MVP | Task-6, Task-7, Task-9, Task-49 | M | All elements of the selected file loaded; only Component and Team elements of included files loaded, through the Task-49 option; error names path, line, column, and rule; file hash and mtime unchanged; backlog item T02-N-04 decided (FR-00001 to FR-00003, FR-00042, AR-00001) |
-| Task-11 | Load benchmark | 00001 | MVP | Task-10 | S | 2,000 components, 500 viewpackets, and 5,000 relations load within 2 seconds, checked in CI (AR-00027) |
+| Task-11 | Load benchmark | 00001 | MVP | Task-10 | S | 2,000 components, 500 viewpackets, and 5,000 relations load within 2 seconds (AR-00027) |
 | Task-12 | Remaining writer fixes | 00002 | MVP | Task-3 | M | Only the gaps that Task-3 assigns are fixed, without rework of the Task-40 fixes; canonical XML compare test for every fixture after open and save, apart from the Known save limitations; backlog items N1, N3, and N5 done; re-size to S if Task-3 finds no gap (FR-00005, AR-00002, AR-00030) |
-| Task-13 | Pre-save DTD check | 00002 | MVP | Task-12 | M | Core checks the DTD structure rules in Rust; a rule failure keeps the existing file and names the failing element; `xmllint` runs in CI only, with product owner approval of `xmllint` as a CI-only tool when Task-13 starts; the CI `xmllint` step covers required counts such as `ViewPacket+`, `Component+`, and `ComponentId+`, backlog item N6 (FR-00006) |
+| Task-13 | Pre-save DTD check | 00002 | MVP | Task-12 | M | Core checks the DTD structure rules in Rust; a rule failure keeps the existing file and names the failing element (FR-00006) |
 | Task-14 | Atomic save | 00022 | MVP | Task-13 | M | Atomic save in the shared `sad_xml_sql` save path, replacing the in-place `File::create` of `dump_db_to_xml`, so the editor and `tui_editor` use one path; temporary file in the project directory with mode no wider than the project file; flush, rename, directory flush; mode bits kept; every failure returned as an error naming the file and cause (FR-00046); a failed write keeps the previous file, as the REQUIREMENTS.md interface row for the SAD XML project file states, which closes backlog item F-03; read-only directory and full-disk fixtures show the previous file unchanged after a failed save; 1,000-kill test passes (AR-00007 to AR-00009, FR-00046) |
 | Task-15 | Save command and external-change check | 00002 | MVP | Task-14 | M | Saves to the source file; asks before overwriting a file changed on disk; a failed save shows the error naming file and cause, keeps the file, and keeps the project marked modified, tested with read-only directory and full-disk fixtures (FR-00004, FR-00009, FR-00046 to FR-00048) |
-| Task-16 | Data stays local | 00025 | MVP | Task-10 | S | Network namespace test sees zero connections; logs hold only paths, addresses, and error kinds (AR-00015, AR-00023, AR-00024) |
+| Task-16 | Data stays local | 00025 | MVP | Task-10 | S | Network namespace test sees zero connections; logs hold only paths, addresses, and error kinds (AR-00015, AR-00023, AR-00058) |
 | Task-17 | Add component | 00004 | MVP | Task-15 | M | Unique address with FileId first; case-insensitive name order; duplicate name rejected; `template_sad.xml` updated (FR-00010 to FR-00013) |
 | Task-18 | Edit component | 00005 | MVP | Task-17 | M | Every DTD child editable; address unchanged; rename shown in every view (FR-00013 to FR-00016) |
-| Task-19 | MVP release | 00019 | MVP | Task-11, Task-16, Task-18, Task-50 | S | Wayland and X11 demonstration; `sad2md` accepts a saved file; no included file written; `gui_editor/README.md` updated, including the Known save limitations and the skipped edits to included-file items until Inc-1; `gui_editor/README.md` names x86_64 Linux as the only supported build platform and as the only supported host platform for running `gui_editor`; `sad2md/README.md` and `tui_editor/README.md` name x86_64 Linux as the only supported platform; the tool image of AR-00034 and every CI runner checked to be x86_64 Linux (AR-00004, AR-00049, AR-00050) |
+| Task-19 | MVP release | 00019 | MVP | Task-11, Task-16, Task-18, Task-50 | S | Wayland and X11 demonstration; `sad2md` accepts a saved file; no included file written; `gui_editor/README.md` updated, including the Known save limitations and the skipped edits to included-file items until Inc-1; `gui_editor/README.md` names x86_64 Linux as the only supported build platform and as the only supported host platform for running `gui_editor`; `sad2md/README.md` and `tui_editor/README.md` name x86_64 Linux as the only supported platform; the tool image of AR-00034 checked to be x86_64 Linux (AR-00004, AR-00050, AR-00060) |
 | Task-20 | Create viewpacket | 00006 | Inc-1 | Task-19 | M | Primary component must exist; types and styles from `create_styles`; unique address (FR-00011, FR-00017, FR-00018) |
 | Task-21 | Edit viewpacket | 00006 | Inc-1 | Task-20 | M | Every DTD child and attribute editable except the address (FR-00019) |
 | Task-22 | Diagram editor | 00007 | Inc-1 | Task-21 | L | Six styles; relation endpoints checked; removal from a diagram keeps the component (FR-00011, FR-00020 to FR-00022) |
@@ -212,14 +209,14 @@ The only interface of the native app is the local project file and its included 
 | Task-36 | Local server protection | 00023 | Inc-6 | Task-35 | M | Loopback only; wrong Host gets 421; foreign Origin gets 403; 128-bit per-launch token required (AR-00017 to AR-00020) |
 | Task-37 | Text-only rendering and CSP | 00024 | Inc-6 | Task-35 | S | `<script>` fixture shown as text; CSP allows scripts from the server origin only (AR-00021) |
 | Task-38 | Web feature parity | 00020 | Inc-6 | Task-36, Task-37 | L | Shared UI suite passes in Firefox and Chromium (AR-00005, FR-00041) |
-| Task-39 | Regression tests for `sad2md` and `tui_editor` | 00002 | MVP | Task-1 | M | `sad2md` golden-output tests over the fixtures; `tui_editor` tests for load, edit, and save through `sad_xml_sql`, without a terminal; both suites run with `--locked` in CI and pass (AR-00030) |
+| Task-39 | Regression tests for `sad2md` and `tui_editor` | 00002 | MVP | Task-1 | M | `sad2md` golden-output tests over the fixtures; `tui_editor` tests for load, edit, and save through `sad_xml_sql`, without a terminal; both suites run with `--locked` and pass (AR-00030) |
 | Task-40 | Fix failing `sad_xml_sql` test | 00002 | MVP | Task-39 | S | `db_update::tests::test_insert_into_context_model_ignore_duplicates_ignores_duplicate` passes; root cause fixed in code; save round-trip fix; `sad2md` and `tui_editor` suites pass (AR-00030) |
 | Task-41 | Security upgrade of shipped crates | 00019 | MVP | Task-40 | L | `rusqlite` 0.41 with `libsqlite3-sys` 0.39 or later in `sad_xml_sql`, `sad2md`, and `tui_editor`; `tui_editor` advisories fixed through upgrades; no new advisory ignore entries; `cargo audit` passes for all four crates; all test suites pass (AR-00025, AR-00030) |
 | Task-42 | Licences | 00019 | MVP | Task-41 | S | `license = "Apache-2.0"` in `sad2md`, `sad_xml_sql`, and `tui_editor`; Zlib and Unicode-3.0 in the `deny.toml` allow list; `cargo deny check licenses` passes for all four crates (AR-00025, AR-00041) |
 | Task-43 | Duplicate versions | 00019 | MVP | Task-2, Task-42, Task-47, Task-53, Task-62 | M | Starts from the Task-52 bans baseline; the `tui_editor` duplicates left after Task-41 removed through upgrades; the `syn` 2 and `syn` 3 duplicate in `tui_editor` removed by upgrade or pin only; `multiple-versions = "deny"` kept; the shared `gui_editor/deny.toml` keeps the `hashbrown@0.12.3` entry of Task-53 under AR-00057 unchanged, and Task-43 adds no `skip` entry; `cargo deny check` passes for all four crates; all test suites pass; the `gui_editor` skip entries `rustix` 0.38, `linux-raw-sys` 0.4, `thiserror` 1, `thiserror-impl` 1, and `syn` 2 removed through upgrades once eframe moves past winit 0.30, so the `gui_editor` policy file ends with an empty `bans.skip` (AR-00025, AR-00030, AR-00039, AR-00057) |
-| Task-44 | Clippy and rustfmt gate | 00019 | MVP | Task-43, Task-54 | M | The Task-54 tool image provides clippy and rustfmt, so Task-44 installs neither tool; CI runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` in the Task-54 tool image for all four crates; formatting fixed with `cargo fmt`, including backlog items D-03, T02-N-03, N-01 of the Task-47 review, and the existing `cargo fmt --check` diffs; comment nits R2-T54-01 to R2-T54-04, R2-03 to R2-05, and N-01 of the Task-60 review fixed; clippy warnings fixed, not allowed in bulk, including the backlog item on `collapsible_if`; all test suites pass; CI fully green (AR-00037, AR-00038) |
+| Task-44 | Clippy and rustfmt gate | 00019 | MVP | Task-43, Task-54 | M | The Task-54 tool image provides clippy and rustfmt, so Task-44 installs neither tool; `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` run in the Task-54 tool image for all four crates; formatting fixed with `cargo fmt`, including backlog items D-03, T02-N-03, N-01 of the Task-47 review, and the existing `cargo fmt --check` diffs; comment nits R2-T54-01 to R2-T54-04, R2-03 to R2-05, and N-01 of the Task-60 review fixed; clippy warnings fixed, not allowed in bulk, including the backlog item on `collapsible_if`; all test suites pass (AR-00037, AR-00038) |
 | Task-45 | Requirement IDs in advisory script | 00019 | MVP | Task-1 | S | Backlog nit F-15: the three comments in `gui_editor/check_advisory_ignores.sh` cite GEDT-AR-00025 instead of `DEF-04` and `DEF-06` (AR-00025) |
-| Task-46 | Repository-root `.cargo-home/` ignore | 00019 | MVP | Task-45 | S | The repository-root `.gitignore` gets the entry `.cargo-home/`; `git status` shows no `.cargo-home/` entry after a build; the root `build.sh` and `build_in_docker.sh` stay unchanged (AR-00024, nearest requirement, because an unignored `.cargo-home/` can hold `credentials.toml`) |
+| Task-46 | Repository-root `.cargo-home/` ignore | 00019 | MVP | Task-45 | S | The repository-root `.gitignore` gets the entry `.cargo-home/`; `git status` shows no `.cargo-home/` entry after a build; the root `build.sh` and `build_in_docker.sh` stay unchanged (AR-00058, nearest requirement, because an unignored `.cargo-home/` can hold `credentials.toml`) |
 | Task-47 | Save failures reported in core and `tui_editor` | 00002 | MVP | Task-41 | S | `dump_db_to_xml` returns an error value naming the output file and the cause; its `println!` debug lines removed; `tui_editor` shows the save error on screen, keeps the project marked modified, and keeps the editor pane open after a failed F7 save; save target stays `tui_out.xml`; read-only directory and full-disk fixtures; all test suites pass (FR-00046 to FR-00049, AR-00030) |
 | Task-48 | `tui_editor` saves to the loaded project file | 00002 | MVP | none | S | Not scheduled. Scope if scheduled: save through the atomic save of Task-14, no write to included files, the Task-47 error on failure, and `tui_editor/README.md` naming the save target and the Known save limitations |
 | Task-49 | Editor-only reader option for included files | 00001 | MVP | Task-7 | M | `sad_xml_sql` reader option loads only Component and Team elements from included files and follows no Include of an included file; only `gui_editor` sets the option; the default read is unchanged, and the Task-39 `sad2md` golden tests pass without change; tests cover both read paths (FR-00042, AR-00030) |
@@ -227,13 +224,13 @@ The only interface of the native app is the local project file and its included 
 | Task-51 | Write included files | 00026 | Inc-1 | Task-7, Task-14, Task-15, Task-19, Task-49, Task-50 | L | First task of Inc-1. Before a save writes an included file changed on disk since the last load or save, the GEDT-FR-00009 prompt names that file and offers to overwrite, option a of [DD-001](DESIGN.md#dd-001-external-change-of-an-included-file). An included file is written only when the path resolved at write time is inside the directory of the including project file, and the write goes through the checked directory handle; traversal and symlink-swap fixtures rejected with the file kept (AR-00035); only the Component elements loaded from that file written (FR-00043); Document, Include, Team with `Member`, ViewPacket, ComponentRelation, Behavior, and Requirement copied from the file on disk and unchanged in a canonical XML compare (FR-00044); DTD check, atomic save, external-change check, and failure handling of Task-13 to Task-15 apply to each written file; the Task-50 warning then lists only Team edits of included files; also traces to GEDT-STORY-00021 (FR-00009, FR-00046 to FR-00048) |
 | Task-52 | Bans check baseline | 00019 | MVP | Task-42 | S | The `bans.skip` entries added by `5fbeeb3` removed from `gui_editor/deny.toml`; the `sad_xml_sql` path dependencies in `sad2md/Cargo.toml` and `aws2xml/Cargo.toml` get `version = "0.7.3"`; no crate reports `unmatched-skip` or `wildcard`; `gui_editor` passes the full `cargo deny` check (AR-00025, AR-00030, AR-00047) |
 | Task-53 | Time-limited `hashbrown` exemption and F-04 | 00019 | MVP | Task-47, Task-52, Task-60 | S | `simple-xml-builder` stays at 1.1.0, and the XML writer does not change. `bans.skip` in the shared `gui_editor/deny.toml` holds exactly one entry, `{ crate = "hashbrown@0.12.3", reason = ... }`, whose reason cites GEDT-AR-00057 and the end date 2026-12-28; the header comment of `gui_editor/deny.toml` names the entry, GEDT-AR-00057, and the end date; `gui_editor/deny-gui_editor.toml` gets no `hashbrown` entry. The bans test `test_ar_00025_ac4_deny_bans_deny_multiple_versions_and_wildcards` and the drift test allow that one entry in `gui_editor/deny.toml` and fail on any other entry there (AR-00039, AR-00057). AR-00057 verification test: the policy test fails on a `hashbrown` exemption entry after 2026-12-28, shown by a test case with a date after 2026-12-28 that fails and a test case with the date 2026-12-28 that passes; the end date sits in one constant. With cargo-deny 0.22.0 and `--deny warnings`, `cargo deny check` passes for `sad2md` and `sad_xml_sql`, no crate reports `unmatched-skip`, `tui_editor` fails only on the `syn` duplicate until Task-43, and `gui_editor` stays green; `multiple-versions = "deny"` kept; `cargo audit` stays green for all four crates. The developer confirms that `hashbrown` 0.15.5 in `gui_editor/Cargo.lock` is outside the checked `gui_editor` graph and records the cause in the change set; a `hashbrown` duplicate inside that graph is reported to the planner, not skipped. Backlog item F-04 done. All test suites pass (AR-00025, AR-00030, AR-00039, AR-00057) |
-| Task-54 | Build container tool image | 00019 | MVP | Task-2 | M | `gui_editor/container/Containerfile` builds the tool image from the pinned `docker.io/library/rust:1.100.0-trixie` digest with pinned cargo-audit and cargo-deny, rustfmt, and clippy; `gui_editor/container/tool_image.sh` builds, tags, and checks the image fail-closed on every use; code under test writes only to `target/`, `.cargo-home`, and `<crate>/test-output`; untracked cargo config files refused; advisory databases fetched fresh into the container `/tmp`; CI builds the image each run and pushes nothing (AR-00025, AR-00032 to AR-00034, AR-00043 to AR-00046, AR-00048) |
-| Task-55 | Committed-language check | 00019 | MVP | Task-54 | S | CI check fails when a tracked file is hand-written program code or a script in a language other than Rust or Bash, code generated by the Rust toolchain, or a script whose interpreter line is not one of the three lines of AR-00054; legacy directories `cpp_cli/`, `cpp_gui_wt/`, and `perl/` deleted (AR-00032, AR-00033, AR-00053, AR-00054) |
+| Task-54 | Build container tool image | 00019 | MVP | Task-2 | M | `gui_editor/container/Containerfile` builds the tool image from the pinned `docker.io/library/rust:1.100.0-trixie` digest with pinned cargo-audit and cargo-deny, rustfmt, and clippy; `gui_editor/container/tool_image.sh` builds, tags, and checks the image fail-closed on every use; code under test writes only to `target/`, `.cargo-home`, and `<crate>/test-output`; untracked cargo config files refused; advisory databases fetched fresh into the container `/tmp` (AR-00025, AR-00032 to AR-00034, AR-00043 to AR-00045, AR-00059) |
+| Task-55 | Committed-language check | 00019 | MVP | Task-54 | S | A check fails when a tracked file is hand-written program code or a script in a language other than Rust or Bash, code generated by the Rust toolchain, or a script whose interpreter line is not one of the three lines of AR-00054; legacy directories `cpp_cli/`, `cpp_gui_wt/`, and `perl/` deleted (AR-00032, AR-00033, AR-00053, AR-00054) |
 | Task-56 | Rootless engine for the dev account, product owner step | 00019 | MVP | Task-54 | S | Rootless docker runs as the dev account; `gui_editor/build.sh` and `cargo test` pass on that engine; no file in the repository changes (AR-00051) |
-| Task-57 | CI rootless engine | 00019 | MVP | none | none | Retired: CI has no container engine requirement |
-| Task-58 | Rootless engine check in build scripts and CI | 00019 | MVP | none | none | Retired: GEDT-AR-00051 asks for no check of the engine mode in a build run |
+| Task-57 | Rootless engine | 00019 | MVP | none | none | Retired |
+| Task-58 | Rootless engine check in build scripts | 00019 | MVP | none | none | Retired: GEDT-AR-00051 asks for no check of the engine mode in a build run |
 | Task-59 | Remove the dev account's access to rootful engines and `sudo`, product owner step | 00019 | MVP | Task-56 | S | The dev account leaves the `docker` group; every rootful engine endpoint is unreachable from the dev account; `gui_editor/build.sh` still passes on rootless docker; the dev account loses every `sudo` right as the last root step; inspection results recorded; no file in the repository changes (AR-00051, AR-00052) |
-| Task-60 | Shellcheck gate | 00019 | MVP | Task-54, Task-55 | M | Tool image installs shellcheck as decided in DD-014, with no package version pin and the archive signature check on; the gate lists the tracked scripts under `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor`, runs shellcheck with `--norc` in the tool image, and fails reasonless `# shellcheck disable=` lines; `gui_editor/build.sh` runs the gate, and CI runs it through `build.sh`; one planted-finding test and the two AR-00056 planted lines (AR-00034, AR-00043, AR-00055, AR-00056) |
+| Task-60 | Shellcheck gate | 00019 | MVP | Task-54, Task-55 | M | Tool image installs shellcheck as decided in DD-014, with no package version pin and the archive signature check on; the gate lists the tracked scripts under `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor`, runs shellcheck with `--norc` in the tool image, and fails reasonless `# shellcheck disable=` lines; `gui_editor/build.sh` runs the gate; one planted-finding test and the two AR-00056 planted lines (AR-00034, AR-00043, AR-00055, AR-00056) |
 | Task-61 | Remove the `hashbrown` exemption | 00019 | MVP | Task-53 | S | Starts when a `simple-xml-builder` release with the updated `hashbrown` is published; lands on or before the AR-00057 end date, 2026-12-28. `simple-xml-builder` upgraded in `sad_xml_sql`, and the `Cargo.lock` files of `sad_xml_sql`, `sad2md`, and `tui_editor` updated with `--locked` builds passing; no checked graph of `sad2md`, `sad_xml_sql`, or `tui_editor` holds `hashbrown` 0.12; the `hashbrown@0.12.3` entry and its header comment removed from `gui_editor/deny.toml`; the Task-39 `sad2md` golden tests and the `sad_xml_sql` and `tui_editor` save tests pass unchanged; `cargo deny check` passes for `sad2md` and `sad_xml_sql`, and for `tui_editor` once Task-43 is done; `cargo audit` stays green; all test suites pass (AR-00025, AR-00030, AR-00039, AR-00057) |
 | Task-62 | Rename old task and increment IDs in code, tests, and scripts | 00019 | MVP | Task-53 | S | Cleanup task. Every old ID `T-nn`, `T-n`, and `INC-n`, and the lowercase forms in file and test names such as `t02` and `t55`, is renamed per [Renamed IDs](#renamed-ids) in `gui_editor/NOTES.md`, `gui_editor/README.md`, `gui_editor/src/main.rs`, `gui_editor/src/path_picker.rs`, `gui_editor/check_shellcheck.sh`, `gui_editor/deny.toml`, `gui_editor/deny-gui_editor.toml`, `gui_editor/container/Containerfile`, `gui_editor/container/tool_image.sh`, `gui_editor/tests/pipeline/test_build_pipeline.sh`, `gui_editor/tests/test_build_pipeline_config.rs`, and `gui_editor/tests/test_t02_skeleton.rs`. `gui_editor/tests/test_t02_skeleton.rs` is renamed with `git mv`, for example to `test_task2_skeleton.rs`, and every reference to the old file name follows. Test names such as `test_ar_00032_t55_gitmodules_passes_and_submodule_gitlink_fails` are renamed, for example to `test_ar_00032_task55_...`, and keep their requirement ID prefix. Kept unchanged: quoted product owner answers in `gui_editor/NOTES.md`, and the product owner TODO comments in `gui_editor/check_shellcheck.sh`, `gui_editor/container/tool_image.sh`, and `gui_editor/container/Containerfile`. Review and test labels such as `D-T54-06` and `T02-N-04` are not task IDs and stay. The change renames only; no behaviour, check, pin, or `bans.skip` entry changes; the tool image rebuilds under a new tag because the Containerfile content changes, and the content check still passes. `git grep -nE 'T-[0-9]{1,2}([^0-9]|$)\|INC-[0-9]'` over the listed files shows only the kept quotes and comments; the same test count runs before and after; the shellcheck gate and all test suites pass |
 
@@ -247,7 +244,7 @@ The only interface of the native app is the local project file and its included 
 - Task-53 precedes Task-43, so Task-43 starts with `hashbrown` exempted and only the `syn` duplicate left in `tui_editor`.
 - Task-62 runs between Task-53 and Task-43, because Task-53, Task-62, Task-43, and Task-44 all change `gui_editor/deny.toml` or `gui_editor/tests/test_build_pipeline_config.rs`, and one rename pass between them avoids merge conflicts.
 - Task-61 lands on or before 2026-12-28, because the AR-00057 test and the bans check fail the three crates after that date.
-- Task-4 and Task-8 wait for Task-44, so changes to the shared reader start on a fully green CI gate.
+- Task-4 and Task-8 wait for Task-44, so changes to the shared reader start with the clippy and rustfmt gate passing.
 - Task-49 follows Task-7, because both change the include loading code, and precedes Task-10, the first project load in the GUI.
 - Task-50 follows Task-18 and precedes Task-19, so the release loses no edit silently.
 - Task-51 follows Task-7, Task-14, and Task-50, because the write needs the path check, the atomic save, and the skipped-edit tracking.
@@ -276,7 +273,7 @@ flowchart LR
   I5 --> I6
 ```
 
-The remaining MVP build tasks repair the CI gate before work on the shared reader starts.
+The remaining MVP build tasks repair the build checks before work on the shared reader starts.
 
 ```mermaid
 flowchart LR
@@ -328,10 +325,9 @@ Each assigned item rides with the task that touches the same code.
 | Item | Location | Taken by |
 | --- | --- | --- |
 | `aws2xml` build prints three manifest warnings, one suggesting that `opentelemetry-stdout` is unused; removing unused dependencies shrinks the audit and deny surface. | `aws2xml/Cargo.toml` | Unassigned |
-| `aws2xml` is not built, audited, or deny-checked in CI; only the manifest version test guards `aws2xml`. | CI configuration, `gui_editor/tests/test_build_pipeline_config.rs` | Unassigned |
-| Cache poisoning: fetch dependencies in a separate step, mount `.cargo-home/registry` read-only, and build with `--offline`. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh`, `.github/workflows/ci.yml` | Unassigned |
+| `aws2xml` is not built, audited, or deny-checked; only the manifest version test guards `aws2xml`. | `gui_editor/tests/test_build_pipeline_config.rs` | Unassigned |
+| Cache poisoning: fetch dependencies in a separate step, mount `.cargo-home/registry` read-only, and build with `--offline`. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh` | Unassigned |
 | `cargo fmt --check` reports existing diffs. | `gui_editor/tests/test_build_pipeline_config.rs`, `tui_editor` | Task-44 |
-| CI cache for the tool image through the GitHub first-party `actions/cache`, pinned by SHA, a `docker save` tarball keyed by the tag, followed by the same content check. | `.github/workflows/ci.yml`, `gui_editor/container/tool_image.sh` | Unassigned |
 | Clippy `collapsible_if` in `package_values`. | `gui_editor/tests/test_build_pipeline_config.rs` | Task-44 |
 | D-03: rustfmt wants to wrap the `let approved =` line. | `gui_editor/tests/test_build_pipeline_config.rs` | Task-44 |
 | F-02: F7 requests `update_component_by_id`, which calls `.expect`, so a failed update crashes `tui_editor`. | `sad_xml_sql/src/db_update.rs` | Task-5 |
@@ -343,9 +339,8 @@ Each assigned item rides with the task that touches the same code.
 | N1, Task-40 review: `Include` elements written in FileId order, not source order; use `ORDER BY rowid`. | `sad_xml_sql/src/db_retrieval.rs:473-475` | Task-12 |
 | N3, Task-40 review: comment lines break mid-phrase. | `sad_xml_sql/tests/test_xml_load_and_dump.rs:34-35` | Task-12 |
 | N5, Task-40 review: tests leak the work directory when a test panics; reuse the `WorkDir` drop guard. | `sad_xml_sql/tests/save_round_trip.rs` | Task-12 |
-| N6, Task-40 review: the structural DTD check skips required counts such as `ViewPacket+`. | `sad_xml_sql` structural DTD check | Task-13, CI `xmllint` step |
 | R2-03 to R2-05, Task-55 review round 2: stale comment, `shebang_interpreter` return type, redundant test cases. | `gui_editor/tests/test_build_pipeline_config.rs` | Task-44 |
-| R2-T54-01 to R2-T54-04, Task-54 review round 2: comment wrapping and the README CI section. | `gui_editor/tests/pipeline/test_build_pipeline.sh`, `gui_editor/container/tool_image.sh`, `gui_editor/README.md` | Task-44 |
+| R2-T54-01 to R2-T54-04, Task-54 review round 2: comment wrapping and a README section. | `gui_editor/tests/pipeline/test_build_pipeline.sh`, `gui_editor/container/tool_image.sh`, `gui_editor/README.md` | Task-44 |
 | SELinux relabel clash, Low: `build.sh` relabels with `Z` and `tool_image.sh run` with `z`, so a concurrent run can break the other. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh` | Unassigned |
 | T02-N-03: the test asserts the exact rustfmt layout of `eframe::run_native(`. | `gui_editor/tests/test_t02_skeleton.rs` | Task-44 |
 | T02-N-04: `rfd::FileDialog::new()` has no parent window, so the portal dialog is not modal. | `gui_editor/src/main.rs` | Task-10 |
@@ -354,9 +349,7 @@ Each assigned item rides with the task that touches the same code.
 
 | Risk | Inc | Mitigation |
 | --- | --- | --- |
-| `aws2xml` keeps 16 known advisories, and no CI gate checks `aws2xml`. | none | Accepted: record risk only. |
-| Changes to `sad_xml_sql` break `sad2md` or `tui_editor`. | MVP | CI runs all their test suites; Task-39 added the missing tests. |
-| CI runs build containers on whatever container engine the runner offers, so a container escape reaches root on the runner. | MVP | Accepted; the runner is discarded after each job. |
+| `aws2xml` keeps 16 known advisories, and no build check covers `aws2xml`. | none | Accepted: record risk only. |
 | Clippy with `-D warnings` reports many warnings in legacy crates. | MVP | Task-44 fixes the warnings instead of allowing them; split Task-44 per crate if the work grows past M. |
 | Component reorder on first save produces large git diffs. | MVP | One reorder commit per existing project before first use. |
 | `dump_db_to_xml` writes in place with `File::create`, so an interrupted save truncates the file. | MVP | Task-14 replaces the write with the atomic save in the shared core. |
@@ -384,13 +377,12 @@ Open or accepted findings in existing code.
 | Finding | Location | Handled by |
 | --- | --- | --- |
 | Build pins `rust:1.98` without a digest. | `build_in_docker.sh` at the repository root | Not fixed; the product owner keeps the root scripts unchanged |
-| Build scripts start containers on rootful docker with `--user uid:gid` and run podman without a rootless check. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh` | No script change; GEDT-AR-00051 bounds the dev account instead |
+| Build scripts start containers on rootful docker with `--user uid:gid` and run podman without a rootless check. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh` | Resolved on 2026-12-04: every build script refuses rootful docker, GEDT-AR-00061 |
 | Build uses the unpinned `rust:latest` image and names the `amber-dos` binary. | `build.sh` at the repository root | Not fixed; the product owner keeps the root scripts unchanged |
-| CI runs every container on the rootful runner daemon, and the gitleaks step runs `docker run` directly. | `.github/workflows/ci.yml` | Accepted |
-| Container can poison cached crate sources in the writable `.cargo-home/registry/src`, Medium. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh`, CI | Accepted for the MVP; backlog item |
+| Container can poison cached crate sources in the writable `.cargo-home/registry/src`, Medium. | `gui_editor/build.sh`, `gui_editor/container/tool_image.sh` | Accepted for the MVP; backlog item |
 | F7 failed update crashes `tui_editor` through `.expect`, finding F-02. | `sad_xml_sql/src/db_update.rs`, `tui_editor` F7 save | Task-5 |
 | Include path traversal is marked TODO; `sad2md` is affected today. | `sad_xml_sql/src/db_populate_from_xml.rs` | Task-7 |
-| Known advisories in `rustls`, `rustls-webpki`, `h2`, `crypto-bigint`, and `ctutils`; `aws2xml` is not in the CI matrix. | `aws2xml` | Accepted: record risk only |
+| Known advisories in `rustls`, `rustls-webpki`, `h2`, `crypto-bigint`, and `ctutils`; no build check covers `aws2xml`. | `aws2xml` | Accepted: record risk only |
 | Malformed input crashes the reader through `expect`; `sad2md` is affected today. | `sad_xml_sql/src/db_update.rs`, `sad_xml_sql/src/db_populate_from_xml.rs` | Task-5 |
 | Save writes in place with `File::create`, so an interrupted or failed save truncates the file, finding F-03. | `sad_xml_sql/src/db_dump_to_xml.rs` | Task-14 |
 | Untracked `.cargo-home/` at the repository root can be committed by accident. | Repository root | Task-46 |

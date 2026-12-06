@@ -258,7 +258,7 @@ Return Markdown with these sections, omitting empty ones:
 
 - **Goal.** One sentence.
 - **Components.** Affected and new components, with a Mermaid context diagram when more than two exist.
-- **Technical requirements.** Table with ID (`FEAT-AR-nnnnn` or `FEAT-FR-nnnnn`), requirement, traces to (`FEAT-STORY-nnnnn` list), priority (Critical, Value adding, Nice to have), verification method.
+- **Technical requirements.** Table with ID (`FEAT-AR-nnnnn`, `FEAT-FR-nnnnn`, or `FEAT-TR-nnnnn`), requirement, traces to (`FEAT-STORY-nnnnn` list), priority (Critical, Value adding, Nice to have), verification method.
 - **Story mapping.** Table with story ID and the requirement IDs written into that story.
 - **Requirement changes.** Table with requirement ID, change (new, amended, retired, reused, story changed), replaced ID, affected story ID, impact path (direct trace, shared interface, shared component, dependency).
   Use one row per requirement and affected story pair.

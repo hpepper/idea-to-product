@@ -118,6 +118,8 @@ Follow the coding and comment standards in `.claude/CLAUDE.md`.
 - Do not run destructive commands such as `rm -rf`, `git reset --hard`, or force pushes
   without explicit approval.
 - Do not edit files outside the repository.
+- Build or test in a container only through the repository build scripts: `gui_editor/build.sh`, `gui_editor/container/tool_image.sh run <dir> <command>`, `gui_editor/check_shellcheck.sh`, `gui_editor/check_dependencies.sh`, or `tui_editor/build.sh`.
+  - Never run `docker run`, `docker build`, or another container command directly, because only the scripts refuse rootful Docker (GEDT-AR-00061).
 
 ## Clarifying questions
 

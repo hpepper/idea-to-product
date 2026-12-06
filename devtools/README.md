@@ -53,7 +53,7 @@ Current status:
 #### Repository map
 
 - `Cargo.toml`: crate manifest, with the `planstatemachine` binary.
-- `check_version.sh`: the version rule that CI checks on a pull request.
+- `check_version.sh`: the version rule check against a base branch.
 - `../.claude/hooks/`: the agent guard hooks, with their test script `tests/guards_test.sh`.
 - `docs/`: charter, requirements, design decisions, state machine draft, and running notes.
 - `src/bin/planstatemachine.rs`: the command line entry point.
@@ -78,19 +78,23 @@ Current status:
 
 ### Local development loop
 
-Run every command from the `devtools` directory.
+Build the tool with `cargo build` from the `devtools` directory.
 
-- Build: `cargo build`.
-- Format: `cargo fmt`.
-- Lint: `cargo clippy --all-targets -- -D warnings`.
-- Test: `cargo test`, as a user other than uid 0, WFST-AR-00171.
+Run the build checks in the pinned `gui_editor` tool image, from the repository root.
+The dependency checks come first, so no `devtools` code compiles before they pass:
 
-A change is ready for review when all four pass without warnings.
+```bash
+bash gui_editor/check_advisory_ignores.sh
+bash gui_editor/container/tool_image.sh run gui_editor /usr/local/cargo/bin/cargo-audit audit --db /tmp/advisory-dbs/cargo-audit --deny warnings --file ../devtools/Cargo.lock
+bash gui_editor/container/tool_image.sh run devtools env ADVISORY_DB_DIR=/tmp/advisory-dbs /usr/local/cargo/bin/cargo-deny --locked --config ../gui_editor/deny.toml check --deny warnings
+bash gui_editor/container/tool_image.sh run devtools cargo fmt --check
+bash gui_editor/container/tool_image.sh run devtools cargo clippy --locked --all-targets -- -D warnings
+bash gui_editor/container/tool_image.sh run devtools cargo test --locked
+```
 
-CI runs the same checks on every change to `devtools`, to the shared tool image, or to the shared policy files, and once a week, in the pinned `gui_editor` tool image, through `.github/workflows/devtools.yml`.
-On a pull request, CI also checks the version rule with `check_version.sh`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
-Before any `devtools` code compiles, CI also runs `cargo audit` and `cargo deny` on the lock file, with the shared policy `gui_editor/deny.toml`.
-CI also runs the guard hook tests with `bash .claude/hooks/tests/guards_test.sh` from the repository root, on the host runner, which has `jq`.
+- `cargo audit` runs in `gui_editor`, because it reads `.cargo/audit.toml` from the working directory.
+- Check the version rule with `bash devtools/check_version.sh <base ref>`: a change to `src` or `Cargo.toml` must raise the package version above the base branch.
+- Run the guard hook tests on the host with `bash .claude/hooks/tests/guards_test.sh`, because the tool image has no `jq`.
 
 ### Test environment
 
@@ -100,13 +104,12 @@ CI also runs the guard hook tests with `bash .claude/hooks/tests/guards_test.sh`
 - The tests need no network and no environment variables.
 - Each test that writes files works only in a private test directory and removes the directory at the end, [DD-015](docs/DESIGN.md#dd-015-private-test-directories).
   - `create_test_dir` in `tests/cli_support/mod.rs` creates the directory under the build temporary directory `target/tmp`, with a random name and owner-only access, and fails when the path exists.
-  - `tests/test_directories.rs` checks the rules, WFST-AR-00153 to WFST-AR-00156.
+  - `tests/test_directories.rs` checks the rules, WFST-TR-00153 to WFST-TR-00156.
   - One test starts the test binary again as a child process that holds the lock, then kills it, WFST-AR-00027.
   - The command line tests share helpers in `tests/cli_support/mod.rs`, and `tests/command_binary.rs` runs the built `planstatemachine` binary.
   - Some tests call `mkfifo` and `date`, because the standard library offers neither.
 - A test marked `ignore` proves an open defect; run it with `cargo test -- --ignored`, and remove the marker when the defect is fixed.
 - Each scenario test in `tests/scenarios.rs` is named `scenario_<id>_...` after its row in the scenario table of `docs/proposed_statemachine_draft.md`; `tests/scenario_table.rs` fails for each scenario with a tool command that no test names, [DD-020](docs/DESIGN.md#dd-020-scenario-table-checked-against-test-sources).
-- The exit status 2 tests fail, with a message that names the cause, when the run cannot make the directory sync fail, for example as uid 0, which bypasses directory permissions, [DD-017](docs/DESIGN.md#dd-017-exit-status-2-tests-fail-without-proof).
 
 ## Design decisions
 

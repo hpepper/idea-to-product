@@ -7,7 +7,7 @@
 # so the gui_editor entries would fail the other crates.
 # `tests/test_build_pipeline_config.rs` fails when the files differ in anything else,
 # so edit both files together.
-# CI and `build.sh` pass the file with `--config` and run `check --deny warnings`,
+# `build.sh` passes the file with `--config` and runs `check --deny warnings`,
 # so every finding fails the build.
 # Add an exception only as an explicit entry with a reason, never by lowering a level.
 # Reference: https://embarkstudios.github.io/cargo-deny/checks/cfg.html
@@ -22,7 +22,7 @@ targets = ["x86_64-unknown-linux-gnu"]
 version = 2
 yanked = "deny"
 unmaintained = "all"
-# build.sh and the CI deny step set ADVISORY_DB_DIR to a folder in the container /tmp,
+# build.sh sets ADVISORY_DB_DIR to a folder in the container /tmp,
 # so every run fetches a clean database that no earlier container could edit (R-T54-01).
 # cargo-deny fails when the variable is unset, so other runs must set it too.
 db-path = "$ADVISORY_DB_DIR/cargo-deny"

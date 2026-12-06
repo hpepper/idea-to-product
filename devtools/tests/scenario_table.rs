@@ -1,6 +1,6 @@
 //! Scenario table check of the state machine draft.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00144.
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00144.
 //! Story: WFST-STORY-00007-Criterion-1 and WFST-STORY-00007-Criterion-4.
 //! Design: DD-020 in `devtools/docs/DESIGN.md`.
 //!
@@ -197,7 +197,7 @@ fn names(list: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn wfst_ar_00144_every_scenario_with_a_tool_command_has_a_named_test() {
+fn wfst_tr_00144_every_scenario_with_a_tool_command_has_a_named_test() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let draft = fs::read_to_string(crate_dir.join(DRAFT)).unwrap();
     let scenarios = scenario_table(&draft).unwrap_or_else(|error| panic!("{DRAFT}: {error}"));
@@ -221,7 +221,7 @@ fn wfst_ar_00144_every_scenario_with_a_tool_command_has_a_named_test() {
 }
 
 #[test]
-fn wfst_ar_00144_scenario_with_a_tool_command_and_no_named_test_is_a_gap() {
+fn wfst_tr_00144_scenario_with_a_tool_command_and_no_named_test_is_a_gap() {
     let draft = synthetic_table(&[
         "| a | Tested | Path | `next` | Passed |",
         "| b | Added without a test | Path | `task state`, `next` | Open |",
@@ -238,14 +238,14 @@ fn wfst_ar_00144_scenario_with_a_tool_command_and_no_named_test_is_a_gap() {
 }
 
 #[test]
-fn wfst_ar_00144_scenario_without_a_tool_command_needs_no_test() {
+fn wfst_tr_00144_scenario_without_a_tool_command_needs_no_test() {
     let draft = synthetic_table(&["| u | Agent only | Path | none (agent integration) | Passed |"]);
     let scenarios = scenario_table(&draft).unwrap();
     assert!(scenario_gaps(&scenarios, &[]).is_empty());
 }
 
 #[test]
-fn wfst_ar_00144_tool_commands_cell_other_than_none_counts_as_a_tool_command() {
+fn wfst_tr_00144_tool_commands_cell_other_than_none_counts_as_a_tool_command() {
     let draft = synthetic_table(&[
         "| a | Unquoted command | Path | task state | Open |",
         "| b | Empty cell | Path |  | Open |",
@@ -255,7 +255,7 @@ fn wfst_ar_00144_tool_commands_cell_other_than_none_counts_as_a_tool_command() {
 }
 
 #[test]
-fn wfst_ar_00144_scenario_id_matches_only_the_whole_word() {
+fn wfst_tr_00144_scenario_id_matches_only_the_whole_word() {
     let draft = synthetic_table(&[
         "| z1 | Short ID | Path | `next` | Passed |",
         "| z10 | Long ID | Path | `next` | Passed |",
@@ -264,12 +264,12 @@ fn wfst_ar_00144_scenario_id_matches_only_the_whole_word() {
     let gaps = scenario_gaps(&scenarios, &names(&["scenario_z10_long_id"]));
     assert_eq!(gaps.len(), 1);
     assert!(gaps[0].starts_with("scenario z1 "), "{gaps:?}");
-    let named_inside = names(&["wfst_ar_00081_scenario_z1_short_id", "scenario_z10_long_id"]);
+    let named_inside = names(&["wfst_tr_00081_scenario_z1_short_id", "scenario_z10_long_id"]);
     assert!(scenario_gaps(&scenarios, &named_inside).is_empty());
 }
 
 #[test]
-fn wfst_ar_00144_only_running_test_functions_name_a_scenario() {
+fn wfst_tr_00144_only_running_test_functions_name_a_scenario() {
     let source = "\
         // fn scenario_a_in_a_comment() {}\n\
         fn scenario_b_helper() {}\n\
@@ -282,7 +282,7 @@ fn wfst_ar_00144_only_running_test_functions_name_a_scenario() {
 }
 
 #[test]
-fn wfst_ar_00144_unreadable_scenario_table_fails() {
+fn wfst_tr_00144_unreadable_scenario_table_fails() {
     assert!(scenario_table("## Scenarios\n\nNo table.\n").is_err());
     let without_separator = "| ID | Scenario | Expected path | Tool commands | Status |\n\
                              | a | Path | Path | `next` | Passed |\n";

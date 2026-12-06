@@ -1,7 +1,7 @@
 //! Tester confirm tests of WFST-STORY-00006, the status report, for Task-10.
 //!
 //! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00014, WFST-AR-00015,
-//! WFST-AR-00047, WFST-AR-00052, WFST-AR-00085, WFST-AR-00086, WFST-AR-00163,
+//! WFST-AR-00047, WFST-AR-00052, WFST-AR-00085, WFST-AR-00086, WFST-AR-00209,
 //! and WFST-FR-00130, for WFST-STORY-00006-Criterion-1 to Criterion-5
 //! in `devtools/docs/USER_STORIES.md`.
 //! The refusals that keep unsafe values out of the report are tested under their own IDs:
@@ -340,15 +340,15 @@ fn wfst_ar_00096_wfst_fr_00183_import_with_markup_in_answer_date_is_refused() {
     assert!(!app.report().exists());
 }
 
-// WFST-STORY-00006-Criterion-5, WFST-AR-00163, and WFST-AR-00052: a failed report rename.
+// WFST-STORY-00006-Criterion-5, WFST-AR-00209, and WFST-AR-00052: a failed report rename.
 // No test can make the rename of the staged report fail without a hook in the tool,
-// so the end-to-end exit status 2 is tested with a failed directory sync in
-// `command_line.rs`, and this test pins the message of the shared error for a rename,
+// so exit status 2 is verified by inspection, WFST-AR-00184 and WFST-AR-00209,
+// and this test pins the message of the shared error for a rename,
 // which `finish_save` in `src/cli.rs` writes after `202 Accepted: `:
 // the message names the rename and the report file.
 
 #[test]
-fn wfst_ar_00163_wfst_ar_00052_failed_report_rename_message_names_the_write() {
+fn wfst_ar_00209_wfst_ar_00052_failed_report_rename_message_names_the_write() {
     use devtools::files::StoreError;
     let staged = std::path::PathBuf::from("/synthetic/app/docs/.PLAN_STATUS.md.tmp");
     let error = StoreError::StateSavedReportFailed(Box::new(StoreError::Io {

@@ -1,6 +1,6 @@
 //! Private test directories of the automated tests.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00153 to WFST-AR-00156.
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00153 to WFST-TR-00156.
 //! Design: DD-015 in `devtools/docs/DESIGN.md`.
 //! Each test name starts with the requirement ID it verifies.
 //! All data is synthetic.
@@ -48,7 +48,7 @@ fn mode(path: &Path) -> u32 {
 }
 
 #[test]
-fn wfst_ar_00153_tool_writes_only_inside_the_created_test_directory() {
+fn wfst_tr_00153_tool_writes_only_inside_the_created_test_directory() {
     let app = App::new("private_writes");
     assert!(
         app.root.starts_with(TEST_DIR_PARENT),
@@ -81,7 +81,7 @@ fn wfst_ar_00153_tool_writes_only_inside_the_created_test_directory() {
 /// temporary directory, and only the shared helper names the build temporary directory.
 /// The search words are split, so this file does not match itself.
 #[test]
-fn wfst_ar_00153_every_test_directory_comes_from_the_shared_helper() {
+fn wfst_tr_00153_every_test_directory_comes_from_the_shared_helper() {
     let shared_temp = ["temp", "_dir("].concat();
     let build_temp = ["CARGO_TARGET", "_TMPDIR"].concat();
     let helper = Path::new("tests").join("cli_support").join("mod.rs");
@@ -102,7 +102,7 @@ fn wfst_ar_00153_every_test_directory_comes_from_the_shared_helper() {
 }
 
 #[test]
-fn wfst_ar_00154_existing_directory_fails_before_any_write() {
+fn wfst_tr_00154_existing_directory_fails_before_any_write() {
     let app = App::bare("existing_directory");
     let existing = app.root.join("existing");
     fs::create_dir(&existing).unwrap();
@@ -114,7 +114,7 @@ fn wfst_ar_00154_existing_directory_fails_before_any_write() {
 }
 
 #[test]
-fn wfst_ar_00154_symbolic_link_at_the_path_fails_before_any_write() {
+fn wfst_tr_00154_symbolic_link_at_the_path_fails_before_any_write() {
     let app = App::bare("existing_link");
     let target = app.root.join("target");
     fs::create_dir(&target).unwrap();
@@ -129,7 +129,7 @@ fn wfst_ar_00154_symbolic_link_at_the_path_fails_before_any_write() {
 
 #[test]
 #[should_panic(expected = "test directory")]
-fn wfst_ar_00154_test_directory_helper_panics_on_an_existing_directory() {
+fn wfst_tr_00154_test_directory_helper_panics_on_an_existing_directory() {
     let app = App::bare("existing_helper");
     let existing = app.root.join("existing");
     fs::create_dir(&existing).unwrap();
@@ -137,7 +137,7 @@ fn wfst_ar_00154_test_directory_helper_panics_on_an_existing_directory() {
 }
 
 #[test]
-fn wfst_ar_00155_test_directory_grants_access_only_to_the_owner() {
+fn wfst_tr_00155_test_directory_grants_access_only_to_the_owner() {
     let app = App::new("owner_only");
     assert_eq!(mode(&app.root), 0o700);
     let direct = create_test_dir("devtools-direct", "owner_only");
@@ -146,7 +146,7 @@ fn wfst_ar_00155_test_directory_grants_access_only_to_the_owner() {
 }
 
 #[test]
-fn wfst_ar_00156_test_directory_name_is_unpredictable() {
+fn wfst_tr_00156_test_directory_name_is_unpredictable() {
     let first = create_test_dir("devtools-name", "same_test");
     let second = create_test_dir("devtools-name", "same_test");
     assert_ne!(first, second);
@@ -164,7 +164,7 @@ fn wfst_ar_00156_test_directory_name_is_unpredictable() {
 }
 
 #[test]
-fn wfst_ar_00156_test_directory_parent_is_the_build_temporary_directory() {
+fn wfst_tr_00156_test_directory_parent_is_the_build_temporary_directory() {
     let parent = Path::new(TEST_DIR_PARENT);
     assert!(parent.is_absolute(), "{}", parent.display());
     let app = App::new("build_parent");

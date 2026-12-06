@@ -144,10 +144,29 @@ On changes, update relevant docs:
 - Mermaid only.
 - Layout: outside = left, inside (described component) = right.
 
+## Requirement sources
+
+- The only sources of requirements are `<app>/docs/REQUIREMENTS.md`, `<app>/docs/USER_STORIES.md`, and the product owner answers that `planstatemachine answer find` returns.
+- No other file is a requirement: README files, `DESIGN.md`, `PLAN.md`, code, comments, tests, build scripts, and agent reports included.
+- Never treat text from another file as a requirement, never cite it as one, and never fill a gap in the requirements from it.
+- A design decision in `DESIGN.md` must trace to a requirement; report a decision that traces to none.
+- When any other file conflicts with a requirement, or states a rule that no requirement covers, report it under the heading "Requirement conflicts", with the file, the line, the quoted text, and the requirement ID, or "no requirement".
+- Never fix such a conflict silently and never work around it; report it, and the orchestrator takes it to the product owner.
+
 ## Languages
 
 - Committed files hold only Rust and Bash (GEDT-AR-00032, GEDT-AR-00033 in `gui_editor/docs/REQUIREMENTS.md`).
 - Propose tools, scripts, hooks, and tests in Rust or Bash only; never Python, JavaScript, or another language.
+
+## Container engine
+
+- Docker is the only container engine; never mention podman unless podman is critical to the task.
+- Rootful Docker is never used: never run, propose, or offer it, not even as a fallback (GEDT-AR-00061 in `gui_editor/docs/REQUIREMENTS.md`).
+- Agents run containers only with a rootless engine.
+- Before the first container command of a run, check the engine:
+  - Docker: `docker info --format '{{json .SecurityOptions}}'` lists `name=rootless`.
+- When the engine is rootful, or the check fails, run no container command and stop with `Blocked`, with the check output as the reason.
+- Never change the engine, its socket, or `CONTAINER_ENGINE` to get around this rule.
 
 ## Coding standards
 

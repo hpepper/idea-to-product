@@ -1,6 +1,6 @@
 //! Independent tester checks of the private test directories.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00153 to WFST-AR-00156.
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00153 to WFST-TR-00156.
 //! Each test name starts with the requirement ID it verifies.
 //! All data is synthetic.
 
@@ -71,7 +71,7 @@ fn mode(path: &Path) -> u32 {
 /// Each integration test file that writes files also creates a test directory through
 /// the shared helper, and each local directory constructor calls the helper.
 #[test]
-fn wfst_ar_00153_every_writing_test_file_uses_a_created_test_directory() {
+fn wfst_tr_00153_every_writing_test_file_uses_a_created_test_directory() {
     let helper = crate_dir().join("tests").join("cli_support").join("mod.rs");
     for path in rust_files(&crate_dir().join("tests")) {
         if path == helper {
@@ -100,7 +100,7 @@ fn wfst_ar_00153_every_writing_test_file_uses_a_created_test_directory() {
 
 /// No unit test module in `src` writes files, so no unit test needs a test directory.
 #[test]
-fn wfst_ar_00153_unit_tests_in_src_write_no_files() {
+fn wfst_tr_00153_unit_tests_in_src_write_no_files() {
     for path in rust_files(&crate_dir().join("src")) {
         let text = fs::read_to_string(&path).unwrap();
         let Some(start) = text.find("#[cfg(test)]") else {
@@ -119,7 +119,7 @@ fn wfst_ar_00153_unit_tests_in_src_write_no_files() {
 
 /// No test source names a fixed absolute path for writing, such as the shared `/tmp`.
 #[test]
-fn wfst_ar_00153_no_test_source_names_the_shared_tmp_directory() {
+fn wfst_tr_00153_no_test_source_names_the_shared_tmp_directory() {
     let shared = ["\"/", "tmp"].concat();
     for path in rust_files(&crate_dir().join("tests")) {
         let text = fs::read_to_string(&path).unwrap();
@@ -130,7 +130,7 @@ fn wfst_ar_00153_no_test_source_names_the_shared_tmp_directory() {
 /// A command run against the test directory leaves nothing outside the directory
 /// next to it in the parent.
 #[test]
-fn wfst_ar_00153_command_creates_nothing_beside_the_test_directory() {
+fn wfst_tr_00153_command_creates_nothing_beside_the_test_directory() {
     let app = App::new("isolation_beside");
     let beside_before: BTreeSet<String> = fs::read_dir(TEST_DIR_PARENT)
         .unwrap()
@@ -158,7 +158,7 @@ fn wfst_ar_00153_command_creates_nothing_beside_the_test_directory() {
 }
 
 #[test]
-fn wfst_ar_00154_existing_regular_file_fails_and_stays_unchanged() {
+fn wfst_tr_00154_existing_regular_file_fails_and_stays_unchanged() {
     let app = App::bare("isolation_existing_file");
     let existing = app.root.join("existing");
     fs::write(&existing, "synthetic\n").unwrap();
@@ -169,7 +169,7 @@ fn wfst_ar_00154_existing_regular_file_fails_and_stays_unchanged() {
 }
 
 #[test]
-fn wfst_ar_00154_dangling_symbolic_link_fails_without_creating_its_target() {
+fn wfst_tr_00154_dangling_symbolic_link_fails_without_creating_its_target() {
     let app = App::bare("isolation_dangling_link");
     let target = app.root.join("target");
     let link = app.root.join("link");
@@ -183,7 +183,7 @@ fn wfst_ar_00154_dangling_symbolic_link_fails_without_creating_its_target() {
 /// The helper panics, so the test fails, and the existing directory keeps its mode
 /// and content.
 #[test]
-fn wfst_ar_00154_helper_fails_the_test_and_leaves_existing_directory_unchanged() {
+fn wfst_tr_00154_helper_fails_the_test_and_leaves_existing_directory_unchanged() {
     let app = App::bare("isolation_existing_helper");
     let existing = app.root.join("existing");
     fs::create_dir(&existing).unwrap();
@@ -196,7 +196,7 @@ fn wfst_ar_00154_helper_fails_the_test_and_leaves_existing_directory_unchanged()
 }
 
 #[test]
-fn wfst_ar_00155_test_directory_belongs_to_the_user_who_runs_the_tests() {
+fn wfst_tr_00155_test_directory_belongs_to_the_user_who_runs_the_tests() {
     let app = App::new("isolation_owner");
     let metadata = fs::metadata(&app.root).unwrap();
     assert_eq!(metadata.uid(), effective_uid());
@@ -206,7 +206,7 @@ fn wfst_ar_00155_test_directory_belongs_to_the_user_who_runs_the_tests() {
 
 /// The mode stays owner-only after the test writes into the directory.
 #[test]
-fn wfst_ar_00155_access_stays_owner_only_after_writes() {
+fn wfst_tr_00155_access_stays_owner_only_after_writes() {
     let app = App::new("isolation_mode_after");
     app.ok(&[
         "story",
@@ -223,7 +223,7 @@ fn wfst_ar_00155_access_stays_owner_only_after_writes() {
 
 /// 64 requests with the same prefix and test name give 64 distinct paths.
 #[test]
-fn wfst_ar_00156_same_test_name_never_gives_the_same_path() {
+fn wfst_tr_00156_same_test_name_never_gives_the_same_path() {
     let paths: Vec<PathBuf> = (0..64)
         .map(|_| create_test_dir("devtools-isolation", "repeat"))
         .collect();
@@ -237,7 +237,7 @@ fn wfst_ar_00156_same_test_name_never_gives_the_same_path() {
 /// The parent is not the shared temporary directory, and no ancestor lets other users
 /// create or rename entries.
 #[test]
-fn wfst_ar_00156_no_ancestor_lets_other_users_create_the_path() {
+fn wfst_tr_00156_no_ancestor_lets_other_users_create_the_path() {
     let parent = Path::new(TEST_DIR_PARENT);
     assert!(parent.is_absolute());
     if let Some(shared) = std::env::var_os("TMPDIR") {

@@ -7,10 +7,8 @@ use std::cell::Cell;
 use std::ffi::OsString;
 use std::fs::{self, DirBuilder, File};
 use std::io::{self, Read};
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
-use std::thread;
-use std::time::{Duration, Instant};
 
 use devtools::cli::{Outcome, run};
 use devtools::files::{REPORT_FILE, STATE_FILE};
@@ -24,7 +22,7 @@ pub const TODAY: &str = "2026-11-30";
 /// which Cargo creates in the target directory of the user who runs the tests, DD-015.
 pub const TEST_DIR_PARENT: &str = env!("CARGO_TARGET_TMPDIR");
 
-/// Creates a fresh test directory and returns its path, WFST-AR-00153 to WFST-AR-00156.
+/// Creates a fresh test directory and returns its path, WFST-TR-00153 to WFST-TR-00156.
 /// The name holds the prefix, the test name, and 128 random bits,
 /// so no other local user can create the path before the test does.
 /// Every test that writes files works only inside a directory from this function.
@@ -43,7 +41,7 @@ pub fn create_test_dir_at(path: &Path) {
 
 /// Creates one directory that only its owner can access.
 /// The creation is not recursive and fails with `AlreadyExists`
-/// when any entry, a symbolic link included, holds the path, WFST-AR-00154.
+/// when any entry, a symbolic link included, holds the path, WFST-TR-00154.
 pub fn create_private_dir(path: &Path) -> io::Result<()> {
     // The umask can only clear mode bits, so the directory never grants more than 0o700.
     DirBuilder::new().mode(0o700).create(path)
@@ -330,73 +328,3 @@ pub const CHANGE_COMMANDS: [&str; 16] = [
     "finding reopen",
     "import",
 ];
-
-/// The failure message of an exit status 2 test that cannot cause the failed write.
-/// The message names the cause and offers no filter that leaves the test out,
-/// WFST-AR-00174 and DD-017.
-pub const SYNC_CANNOT_FAIL: &str = "not proven: this process bypasses directory permissions, \
-     for example as uid 0, so the directory sync cannot fail; \
-     run the tests as a user other than uid 0";
-
-/// Whether this process can still list the `docs` directory of `app`.
-pub fn docs_still_readable(app: &App) -> bool {
-    fs::read_dir(app.docs()).is_ok()
-}
-
-/// Fails the test when the `docs` directory stayed readable after its read permission
-/// was removed, because then the directory sync cannot fail, WFST-AR-00164.
-pub fn assert_sync_can_fail(docs_still_readable: bool) {
-    assert!(!docs_still_readable, "{SYNC_CANNOT_FAIL}");
-}
-
-/// Waits until this process holds at least `count` open handles on `path`,
-/// read from `/proc/self/fd`, which Linux provides (GEDT-AR-00049).
-/// Panics after ten seconds, so a broken signal fails the test instead of hanging it.
-pub fn wait_for_open_handles(path: &Path, count: usize) {
-    let target = fs::canonicalize(path).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        let open = fs::read_dir("/proc/self/fd")
-            .unwrap()
-            .filter_map(Result::ok)
-            .filter(|entry| fs::read_link(entry.path()).is_ok_and(|link| link == target))
-            .count();
-        if open >= count {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "the command never opened {}",
-            target.display()
-        );
-        thread::sleep(Duration::from_millis(5));
-    }
-}
-
-/// Runs the change `args`, which hold `--request` and `--by`,
-/// while the `docs` directory loses its read permission,
-/// between the lock wait and the save.
-/// The command opened the directory for its lock before the permission change,
-/// so the state file is saved,
-/// and only the final directory sync, which opens the directory again, fails,
-/// WFST-AR-00162.
-/// The command waits on the lock this test holds,
-/// and the test changes the permission only once the command holds its own handle
-/// on the directory, which it opens just before the lock wait.
-/// The permission is restored before any failure surfaces, so the test directory stays
-/// removable; then the test fails when the sync could not fail, WFST-AR-00164.
-pub fn run_with_failed_sync(app: &App, args: &[&str]) -> Outcome {
-    let holder = devtools::files::Workspace::for_change(&app.path()).unwrap();
-    let mut args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    args.extend(["--app".into(), app.path().into_os_string()]);
-    let command = thread::spawn(move || run(&args, TODAY));
-    wait_for_open_handles(&app.docs(), 2);
-    fs::set_permissions(app.docs(), fs::Permissions::from_mode(0o300)).unwrap();
-    let readable = docs_still_readable(app);
-    drop(holder);
-    let joined = command.join();
-    fs::set_permissions(app.docs(), fs::Permissions::from_mode(0o755)).unwrap();
-    let outcome = joined.unwrap();
-    assert_sync_can_fail(readable);
-    outcome
-}

@@ -1,4 +1,4 @@
-# GUI Editor Requirements
+ Verification: inspection. || Every database query takes values from files or user input as bound parameters (AR-00016) |# GUI Editor Requirements
 
 ## Introduction
 
@@ -31,7 +31,7 @@ Readers are the planner, the developers, and the testers of `gui_editor`.
 
 - Address: Element ID in the form `a.b.c.d`, each part a decimal number from 0 to 255.
 - Build output directory: Directory in which the build writes the compiled artifacts of a crate.
-- Build run: Build, test, or check run for the checked crates, on a developer machine or in CI, including the build of the tool image and the CI secret scan.
+- Build run: Build, test, or check run for the checked crates on a developer machine, including the build of the tool image.
 - Checked crates: The `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor` crates.
 - Checked dependency graph: Resolved dependency graph of a checked crate, with all features and dev-dependencies, for the target `x86_64-unknown-linux-gnu`.
 - Committed: Tracked by git in the `idea-to-product` repository, in any top-level directory.
@@ -44,11 +44,10 @@ Readers are the planner, the developers, and the testers of `gui_editor`.
 - Included file: SAD XML file named by an `<Include>` element of the including project file.
 - Rootless container engine: Container engine whose daemon or process runs under a host user other than root, so that every container process maps to that user or to a subordinate uid of that user.
   - A container process may run as uid 0 inside the user namespace of the container; that uid holds no root privilege on the host.
-  - Rootless docker and rootless podman both qualify.
 - SAD: Software Architecture Documentation.
 - SAD DTD: `sad_xml_sql/tests/software_architecture_documentation.dtd`, version 0.1.0.
 - Session: One run of the editor, with one or more loaded projects.
-- Supported platform: Operating system and processor architecture on which the project verifies the build or the run of an app, see GEDT-AR-00049 and GEDT-AR-00050.
+- Supported platform: Operating system and processor architecture on which the project verifies the build or the run of an app, see GEDT-AR-00060 and GEDT-AR-00050.
   - The project gives no build or run commitment for any other platform.
 - Skipped edit: Edit to a Component or Team element loaded from an included file,
   which no save writes to that file.
@@ -105,7 +104,7 @@ Readers are the planner, the developers, and the testers of `gui_editor`.
 | GEDT-STORY-00022 | GEDT-AR-00007, GEDT-AR-00008, GEDT-AR-00009, GEDT-FR-00006 |
 | GEDT-STORY-00023 | GEDT-AR-00017, GEDT-AR-00018, GEDT-AR-00019, GEDT-AR-00020 |
 | GEDT-STORY-00024 | GEDT-AR-00021 |
-| GEDT-STORY-00025 | GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00024 |
+| GEDT-STORY-00025 | GEDT-AR-00009, GEDT-AR-00015, GEDT-AR-00023, GEDT-AR-00058 |
 | GEDT-STORY-00026 | GEDT-AR-00035, GEDT-FR-00009, GEDT-FR-00043, GEDT-FR-00044 |
 
 GEDT-STORY-00026 holds the included-file write split from GEDT-STORY-00002 on 2026-11-25, product owner answer to plan open question 19, quoted: "go with the default".
@@ -128,15 +127,17 @@ Traceability gaps:
 - Secondary: GEDT-AR-00038, standard formatting in the four crates.
   - No story asks for GEDT-AR-00038; the product owner mandates the requirement as a process parameter.
   - `PLAN.md` task Task-44 implements GEDT-AR-00038.
-- Secondary: GEDT-AR-00039 to GEDT-AR-00048, build and supply-chain policy.
-  - No story asks for GEDT-AR-00039 to GEDT-AR-00048; product owner answers on 2026-11-24 and 2026-11-25 mandate the requirements, see [Build and supply chain](#build-and-supply-chain).
-- Secondary: GEDT-AR-00049 and GEDT-AR-00050, x86_64 Linux as the only supported platform for build and run.
-  - No story asks for GEDT-AR-00049 or GEDT-AR-00050; the product owner mandates the requirements as a process parameter on 2026-11-25.
+- Secondary: GEDT-AR-00039 to GEDT-AR-00045, GEDT-AR-00047, and GEDT-AR-00059, build and supply-chain policy.
+  - No story asks for GEDT-AR-00039 to GEDT-AR-00045, GEDT-AR-00047, or GEDT-AR-00059; product owner answers on 2026-11-24 and 2026-11-25 mandate the requirements, see [Build and supply chain](#build-and-supply-chain).
+- Secondary: GEDT-AR-00060 and GEDT-AR-00050, x86_64 Linux as the only supported platform for build and run.
+  - No story asks for GEDT-AR-00060 or GEDT-AR-00050; the product owner mandates the requirements as a process parameter on 2026-11-25.
   - GEDT-STORY-00019 and the story Out of Scope entry "Native app on platforms other than Linux" agree, but cover the native `gui_editor` only, so neither is the trace source.
 - Secondary: GEDT-AR-00051, dev account access to rootless container engines only.
   - No story asks for GEDT-AR-00051; the product owner mandates the requirement on 2026-11-25 and restates the requirement on 2026-11-26.
 - Secondary: GEDT-AR-00052, no `sudo` access for the dev account.
   - No story asks for GEDT-AR-00052; the product owner mandates the requirement on 2026-11-26, answer to open question 22.
+- Secondary: GEDT-AR-00061, build scripts start containers on rootless Docker only.
+  - No story asks for GEDT-AR-00061; the product owner mandates the requirement on 2026-12-04, "Remove all attempts at using rootful docker, it must never be used. Please ensure that we never use rootful docker".
 - Secondary: GEDT-AR-00053, no committed code generated by the Rust toolchain.
   - No story asks for GEDT-AR-00053; the product owner mandates the requirement on 2026-11-26, answer "c: never commit them".
 - Secondary: GEDT-AR-00054, script interpreter line limited to the three exact lines `#!/bin/bash`, `#!/usr/bin/bash`, and `#!/usr/bin/env bash`.
@@ -391,14 +392,14 @@ Rationale for GEDT-FR-00018: the SAD DTD declares ViewType and ViewStyle as CDAT
 | GEDT-AR-00036 | When a branch changes the program code or the package manifest of `gui_editor`, the branch shall set the `gui_editor` package version to a semantic version higher than the version on `master`. | Secondary | Critical | Inspection of the branch diff against `master` |
 | GEDT-AR-00037 | Each commit that merges into `master` shall produce zero warnings from the default lint set of the compiler and of the official Rust linter of the GEDT-AR-00034 toolchain, in every library, binary, test, example, and benchmark target of the `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor` crates. | Secondary | Value adding | Inspection of the build gate; test: a commit with one lint warning fails the gate |
 | GEDT-AR-00038 | Each commit that merges into `master` shall hold the Rust source of the `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor` crates in the default style of the official Rust formatter of the GEDT-AR-00034 toolchain. | Secondary | Value adding | Inspection of the build gate; test: a commit with one formatting deviation fails the gate |
-| GEDT-AR-00049 | Linux on the x86_64 processor architecture shall be the only supported platform of the build environment of the checked crates. | Secondary | Critical | Inspection: the tool image of GEDT-AR-00034 and every CI runner are x86_64 Linux, and the build documentation names x86_64 Linux as the only supported build platform |
+| GEDT-AR-00060 | Linux on the x86_64 processor architecture shall be the only supported platform of the build environment of the checked crates. | Secondary; replaces GEDT-AR-00049 | Critical | Inspection: the tool image of GEDT-AR-00034 is x86_64 Linux, and the build documentation names x86_64 Linux as the only supported build platform |
 | GEDT-AR-00050 | Linux on the x86_64 processor architecture shall be the only supported host platform for running the `gui_editor`, `sad2md`, and `tui_editor` apps. | Secondary | Critical | Inspection: every release demonstration and test run is on x86_64 Linux, and the user documentation of each app names x86_64 Linux as the only supported platform |
 
 Source of GEDT-AR-00003: the toolkit name is the stated need, voice of the developer in [02_opportunity_assesmemt.md](02_opportunity_assesmemt.md), quoted: "Use egui for development since it supports both native and web applications."
 
 Rationale for GEDT-AR-00032 and GEDT-AR-00033: the product owner limits the languages to reduce toolchains, reviewer skills, and supply-chain surface.
 The product owner widened the scope on 2026-11-25 from `gui_editor` to every committed file, quoted: "the important part is that only Rust and Bash is what is committed as part of the committed product."
-The scope therefore covers `aws2xml`, `gui_editor`, `sad2md`, `sad_xml_sql`, `tui_editor`, the CI definitions, and the container files.
+The scope therefore covers `aws2xml`, `gui_editor`, `sad2md`, `sad_xml_sql`, `tui_editor`, and the container files.
 The IDs stay, because the need and the source stay the same; only the scope widens.
 Two IDs stay, because each requirement names one language, per the Single quality rule.
 Third-party sources fetched by cargo are not committed and not hand-written.
@@ -489,11 +490,11 @@ Priority Value adding: no story fails without the requirements, and code review 
 GEDT-AR-00037 supports the Critical GEDT-AR-00012 and GEDT-FR-00046; reconsider GEDT-AR-00037 if those change.
 `aws2xml` is outside the scope, product owner answer to open question 16 on 2026-11-25, quoted: "no leave aws2xml out, it is still a proof-of-concept".
 
-Rationale for GEDT-AR-00049 and GEDT-AR-00050:
+Rationale for GEDT-AR-00060 and GEDT-AR-00050:
 
 - Source: product owner request on 2026-11-25, quoted: "If there is no AR please create an AR stating that linux is the only support platform for build and running the apps".
 - Two IDs, because the build and the run are two needs, per the Single quality rule.
-- GEDT-AR-00049 names the checked crates, because the build gate builds and tests all four, including the `sad_xml_sql` library that every app compiles in.
+- GEDT-AR-00060 names the checked crates, because the build gate builds and tests all four, including the `sad_xml_sql` library that every app compiles in.
 - GEDT-AR-00050 names the three apps with a binary that a user runs; `sad_xml_sql` is a library and never runs alone.
 - `aws2xml` is outside both requirements, product owner answer to open question 20 on 2026-11-25, quoted: "q20 fucking forget about aws2xml until it is specifically requested".
 - Both requirements name x86_64, product owner answer to open question 19 on 2026-11-25, quoted: "q19a".
@@ -524,7 +525,7 @@ The web app architecture is decided with the product owner when the web release 
 | GEDT-AR-00020 | The web server shall require, on every API request, a per-launch token of at least 128 bits from the OS random source, kept out of logs and request URLs. | 00023 | Critical, web release | Test, inspection |
 | GEDT-AR-00021 | The web app shall render project text only as text, and every server response shall carry a Content-Security-Policy that allows scripts from the server origin only. | 00024 | Critical, web release | Test, `<script>` fixture |
 | GEDT-AR-00023 | Diagnostic logs shall contain file paths, addresses, and error kinds only, without field text or tokens, and shall stay on the local machine. | 00025 | Critical | Inspection, test |
-| GEDT-AR-00024 | The editor shall require and store no credentials, and the source shall contain no credentials. | 00025 | Critical | Inspection, secret scan |
+| GEDT-AR-00058 | The editor shall require and store no credentials, and the source shall contain no credentials. | 00025; replaces GEDT-AR-00024 | Critical | Inspection |
 | GEDT-AR-00025 | The build shall resolve dependencies only as the committed lock file of each checked crate states, and shall fail on any finding of the dependency advisory check or the dependency policy check that no committed ignore entry lists. | Secondary | Critical | Inspection of build; test: a lock file that needs a change fails the build, and an unignored advisory fails the build |
 | GEDT-AR-00031 | The XML reader shall reject a file larger than 64 MiB, or with element nesting deeper than 32 levels, with an error. | 00021 | Critical | Test |
 
@@ -539,11 +540,11 @@ The web app architecture is decided with the product owner when the web release 
 | GEDT-AR-00043 | Code that runs in the tool image during a build, test, or check run shall have write access only to the host paths of the build output directory, the dependency cache directory, and the test output directory of each crate. | Secondary | Critical | Test: a write to any other mounted host path fails |
 | GEDT-AR-00044 | The build shall start a run in a directory that holds `.cargo/config.toml` or `.cargo/config` only when git tracks that file at the start of the run. | Secondary | Critical | Test: untracked file, tracked file, no git available |
 | GEDT-AR-00045 | The build shall refuse to start a run when the repository root holds `.cargo/config.toml`. | Secondary | Critical | Test |
-| GEDT-AR-00046 | Each dependency advisory check and each dependency policy check of GEDT-AR-00025 shall read only advisory databases that the same build run fetched, from storage that no host path holds and that ends with the run. | Secondary | Critical | Inspection of build and CI; test: a database left by an earlier run is not read |
+| GEDT-AR-00059 | Each dependency advisory check and each dependency policy check of GEDT-AR-00025 shall read only advisory databases that the same build run fetched, from storage that no host path holds and that ends with the run. | Secondary; replaces GEDT-AR-00046 | Critical | Inspection of build; test: a database left by an earlier run is not read |
 | GEDT-AR-00047 | The manifest of each of the `aws2xml`, `gui_editor`, `sad2md`, `sad_xml_sql`, and `tui_editor` crates shall state a version requirement on every path dependency. | Secondary | Value adding | Test, manifest check |
-| GEDT-AR-00048 | The CI workflow shall build the tool image in each run, without publishing the image to a registry. | Secondary | Critical | Inspection of the CI workflow and its token permissions |
 | GEDT-AR-00051 | The dev account shall have access only to rootless container engines. | Secondary | Critical | Inspection of the development machine: every container engine that the dev account can reach runs under a host user other than root |
 | GEDT-AR-00052 | The dev account shall have no `sudo` access. | Secondary | Critical | Inspection of the development machine: the `sudo` configuration grants the dev account no right to run a command through `sudo` |
+| GEDT-AR-00061 | Every build script and container script in the repository shall start a container only on rootless Docker, and shall refuse to start one when Docker is rootful or when `docker info` cannot confirm rootless mode. | Secondary | Critical | Test: each script refuses a rootful engine and a failing `docker info`, and starts no container; inspection: no script passes a user argument for rootful Docker |
 | GEDT-AR-00057 | Through 2026-12-28 inclusive, the GEDT-AR-00039 check shall exempt the `hashbrown` 0.12 duplicate in the checked dependency graphs of `sad2md`, `sad_xml_sql`, and `tui_editor`. | Secondary | Value adding | Inspection of the deny configuration; test: the policy test fails on a `hashbrown` exemption entry after 2026-12-28 |
 
 Sources, each a product owner answer quoted verbatim:
@@ -557,38 +558,38 @@ Sources, each a product owner answer quoted verbatim:
 - GEDT-AR-00044: Task-54 question 2, "2a": refuse the file when the file is untracked.
   - Question 22, "c": no extra check on tracked files; a change to a tracked file goes through review.
 - GEDT-AR-00045: Task-54 question 2, option A, as recorded in the `PLAN.md` row "Cargo config check, Task-54 follow-up".
-- GEDT-AR-00046: Task-54 R-T54-01, "B: fresh DB per run"; the storage location is [DD-016](DESIGN.md#dd-016-advisory-database-location).
+- GEDT-AR-00059, replacing GEDT-AR-00046: Task-54 R-T54-01, "B: fresh DB per run"; the storage location is [DD-016](DESIGN.md#dd-016-advisory-database-location).
 - GEDT-AR-00047: Task-52 question, "Add and fix".
-- GEDT-AR-00048: Task-54 CI image, "Build each run".
 - GEDT-AR-00051: product owner request on 2026-11-25, "Please create an AR that the docker containers have to run rootless and the create a plan for how to implement it and make that the top priority".
   - Plan approval answer on 2026-11-26 replaces the build-run check: "That requirement is wrong, running a verification is useless and time wasting. The requirement is: The devaccount must only have access to rootles container engine."
-  - Plan open question 29 answer on 2026-11-26, on the CI container engine: "There is no specifica requirement to the pipeline, whatever is available."
 - GEDT-AR-00052: open question 22 answer on 2026-11-26, "Add a new AR stating the development account must not have sudo access."
+- GEDT-AR-00061: product owner request on 2026-12-04, "Remove all attempts at using rootful docker, it must never be used. Please ensure that we never use rootful docker".
+  - The request reverses the 2026-11-26 decision against an engine-mode check in a build run.
 - GEDT-AR-00057: product owner instruction on 2026-11-28, "Do not replace simple-xml-builder there is a PR for it, that will update the hashbrown to the latest version. Accept the discrepensy for the next month".
   - The instruction revises question 20, "Upgrades only", for the `hashbrown` 0.12 duplicate until 2026-12-28.
 
 Rationale and notes:
 
-- GEDT-AR-00039 to GEDT-AR-00048 and GEDT-AR-00057 support the Critical GEDT-AR-00025; reconsider them if GEDT-AR-00025 changes.
+- GEDT-AR-00039 to GEDT-AR-00045, GEDT-AR-00047, GEDT-AR-00057, and GEDT-AR-00059 support the Critical GEDT-AR-00025; reconsider them if GEDT-AR-00025 changes.
 - GEDT-AR-00040 has Stability Low: `PLAN.md` task Task-43 removes the exemptions when eframe moves to a newer winit, and the architect then retires GEDT-AR-00040.
 - GEDT-AR-00057 exempts `hashbrown` 0.12.3, which `simple-xml-builder` 1.1.0 pulls in, until 2026-12-28; the architect then retires GEDT-AR-00057.
 - GEDT-AR-00043 keeps code in the container from rewriting host scripts, security defect D-T54-04, High.
 - GEDT-AR-00044 and GEDT-AR-00045 keep an unreviewed cargo configuration from redirecting the build, for example to another registry or runner.
-- GEDT-AR-00046 keeps code under test from editing the advisory data of a later check, finding R-T54-01.
-- GEDT-AR-00047 includes `aws2xml`, which CI does not build; open question 16 keeps `aws2xml` out of GEDT-AR-00037 and GEDT-AR-00038 only.
-- GEDT-AR-00048 needs no registry write permission for the CI token.
+- GEDT-AR-00059 keeps code under test from editing the advisory data of a later check, finding R-T54-01.
+- GEDT-AR-00047 includes `aws2xml`; open question 16 keeps `aws2xml` out of GEDT-AR-00037 and GEDT-AR-00038 only.
 - GEDT-AR-00051 keeps the dev account, and every container the dev account starts, from holding root privileges on the host.
   - An account with access to a rootful engine holds root-equivalent access to the host, also with a non-root `--user` in the container.
-  - The product owner wrote "docker" in the first request; rootless podman meets the same outcome, so both engines qualify.
   - GEDT-AR-00051 bounds the account, not a script, so the requirement covers every container the dev account starts, the repository-root `build.sh` and `build_in_docker.sh` included.
-  - GEDT-AR-00051 asks for no check of the engine mode in a build run; the product owner rejected the earlier build-run check on 2026-11-26.
-  - The CI pipeline has no container engine requirement, product owner answer to plan open question 29.
+  - GEDT-AR-00051 asks for no check of the engine mode in a build run; GEDT-AR-00061 adds that check on 2026-12-04.
   - GEDT-AR-00043 stays unchanged and applies inside the rootless engine.
   - Priority Critical: the product owner names the implementation as the top priority; the plan order follows that request.
 - GEDT-AR-00052 keeps the dev account from gaining root privileges on the host through `sudo`.
   - A `sudo` right lets the dev account start a rootful container engine, which GEDT-AR-00051 does not bound.
   - GEDT-AR-00052 supports the Critical GEDT-AR-00051, so GEDT-AR-00052 is Critical; reconsider GEDT-AR-00052 if GEDT-AR-00051 changes.
-- Implementation choices recorded in `PLAN.md` and [DESIGN.md](DESIGN.md), not requirements: the two cargo-deny policy files, the `flate2` 1.1.9 lock, the `rfd` 0.18 `xdg-portal` feature, the `ADVISORY_DB_DIR` variable, the tool image tag hash, and the CI build without a layer cache.
+- GEDT-AR-00061 keeps a script from starting a rootful container when the dev account still reaches a rootful engine, against GEDT-AR-00051.
+  - GEDT-AR-00061 covers the repository-root `build.sh` and `build_in_docker.sh`, `tui_editor/build.sh`, and `container/tool_image.sh` with every script that calls `container/tool_image.sh`.
+  - GEDT-AR-00061 supports the Critical GEDT-AR-00051, so GEDT-AR-00061 is Critical.
+- Implementation choices recorded in `PLAN.md` and [DESIGN.md](DESIGN.md), not requirements: the two cargo-deny policy files, the `flate2` 1.1.9 lock, the `rfd` 0.18 `xdg-portal` feature, the `ADVISORY_DB_DIR` variable, and the tool image tag hash.
 - Accepted risks without a requirement: cache poisoning, O-1, O-2, and the `zenity` fallback, see [Risks](#risks).
 
 ### Performance
@@ -607,14 +608,32 @@ The project size targets are assumptions; see [open questions](#open-questions).
 | Attribute | Measurable target | Verification |
 | --- | --- | --- |
 | Availability | Malformed input never terminates the process, GEDT-AR-00012. | Fuzzing of the XML reader, 1 hour without crash. |
-| Compatibility | 100% of saved files pass an independent SAD DTD validator and `sad2md`. | CI test on every fixture; validator in [DD-006](DESIGN.md#dd-006-dtd-rule-check-in-rust). |
+| Compatibility | 100% of saved files pass an independent SAD DTD validator and `sad2md`. | Test on every fixture; validator in [DD-006](DESIGN.md#dd-006-dtd-rule-check-in-rust). |
 # TODO what is this commentary shit doing here? what do ytou think the purpose of this section is??????
-| Maintainability | `sad2md` and `tui_editor` test suites keep passing, GEDT-AR-00030; zero lint warnings and zero formatting deviations, GEDT-AR-00037 and GEDT-AR-00038; zero shellcheck findings in the scripts of the checked crates, GEDT-AR-00055; a same-line reason on every shellcheck `disable` directive, GEDT-AR-00056. | CI runs all three test suites and the lint, format, and shellcheck gate. |
+| Maintainability | `sad2md` and `tui_editor` test suites keep passing, GEDT-AR-00030; zero lint warnings and zero formatting deviations, GEDT-AR-00037 and GEDT-AR-00038; zero shellcheck findings in the scripts of the checked crates, GEDT-AR-00055; a same-line reason on every shellcheck `disable` directive, GEDT-AR-00056. | The shellcheck gate of `gui_editor/build.sh`; the test suites, lint, and format checks run in the tool image. |
 | Observability | Every error names the file, and the line and column or the address. | Test of each error path. |
-| Performance | Load within 2 seconds, search within 100 ms, UI frame under 100 ms. | Benchmarks in CI. |
-| Portability | Build and run on x86_64 Linux only, GEDT-AR-00049 and GEDT-AR-00050; native on Fedora Wayland and X11; web in Firefox and Chromium. | Release demonstration; inspection of the tool image, CI runners, and user documentation. |
+| Performance | Load within 2 seconds, search within 100 ms, UI frame under 100 ms. | Benchmarks. |
+| Portability | Build and run on x86_64 Linux only, GEDT-AR-00060 and GEDT-AR-00050; native on Fedora Wayland and X11; web in Firefox and Chromium. | Release demonstration; inspection of the tool image and user documentation. |
 | Reliability | Zero corrupted files after 1,000 kills during save. | Kill-loop test. |
-| Security | Zero outbound connections; all security tests pass; zero rootful container engines reachable by the dev account, GEDT-AR-00051; zero `sudo` access for the dev account, GEDT-AR-00052. | Network namespace test, security fixtures, inspection of the development machine. |
+| Security | Zero outbound connections; all security tests pass; zero rootful container engines reachable by the dev account, GEDT-AR-00051; zero containers started on rootful Docker, GEDT-AR-00061; zero `sudo` access for the dev account, GEDT-AR-00052. | Network namespace test, security fixtures, inspection of the development machine. |
+
+### Superseded requirements
+
+Superseded IDs are never reused.
+
+| ID | Previous text | Replaced by | Date | Source |
+| --- | --- | --- | --- | --- |
+| GEDT-AR-00024 | The editor shall require and store no credentials, and the source shall contain no credentials. Verification: inspection. | GEDT-AR-00058 | 2026-12-04 | Product owner decision of 2026-12-04 |
+| GEDT-AR-00046 | Each dependency advisory check and each dependency policy check of GEDT-AR-00025 shall read only advisory databases that the same build run fetched, from storage that no host path holds and that ends with the run. Verification: inspection of build; test: a database left by an earlier run is not read. | GEDT-AR-00059 | 2026-12-04 | Product owner decision of 2026-12-04 |
+| GEDT-AR-00049 | Linux on the x86_64 processor architecture shall be the only supported platform of the build environment of the checked crates. Verification: inspection: the tool image of GEDT-AR-00034 is x86_64 Linux, and the build documentation names x86_64 Linux as the only supported build platform. | GEDT-AR-00060 | 2026-12-04 | Product owner decision of 2026-12-04 |
+
+### Retired requirements
+
+Retired IDs are never reused.
+
+| ID | Previous text | Date | Source |
+| --- | --- | --- | --- |
+| GEDT-AR-00048 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
 
 ## Interfaces
 
@@ -635,13 +654,12 @@ A requirement in this document states the need only; DESIGN.md holds the product
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| Account on the development machine reaches a rootful container engine without being root, so every process of the account holds root-equivalent access to the host. | Medium | High | GEDT-AR-00051; `PLAN.md` task Task-56 sets up rootless Docker for the dev account; inspection confirms that no rootful engine stays reachable. |
+| Account on the development machine reaches a rootful container engine without being root, so every process of the account holds root-equivalent access to the host. | Medium | High | GEDT-AR-00051 and GEDT-AR-00061; `PLAN.md` task Task-56 sets up rootless Docker for the dev account; every build script refuses rootful Docker; inspection confirms that no rootful engine stays reachable. |
 | Account on the development machine starts a rootful container engine through `sudo`, so the account holds root access to the host despite GEDT-AR-00051. | Medium | High | GEDT-AR-00052; inspection of the development machine confirms that the dev account has no `sudo` access. |
 | Address parts that are not numbers silently become 0 in `convert_from_address_to_id`. | High | High | GEDT-AR-00013. |
 | Autosave overwrites a file changed by `aws2xml` or a hand edit. | Medium | High | GEDT-FR-00009. |
 | Cached crate sources in the writable `.cargo-home/registry/src` are poisoned by code under test and pass audit and deny in a later build. | Low | High | Accepted for the MVP by product owner answer "A: accept for MVP" on 2026-11-25; `PLAN.md` holds an unassigned backlog item. |
-| Changes to `sad_xml_sql` break `sad2md` or `tui_editor`. | Medium | Medium | GEDT-AR-00030; CI runs all suites. |
-| CI pipeline runs build containers on whatever container engine the runner offers, for example rootful Docker on GitHub-hosted runners, where the runner account also has passwordless sudo, so a container escape reaches root on the runner. | Low | Medium | Accepted by product owner answer to plan open question 29, "There is no specifica requirement to the pipeline, whatever is available."; the runner is discarded after each job. |
+| Changes to `sad_xml_sql` break `sad2md` or `tui_editor`. | Medium | Medium | GEDT-AR-00030. |
 | Component reorder on first save produces large git diffs in existing files. | Medium | Low | One-time reorder commit before first use. |
 | Dependencies used only by the web app escape the duplicate and licence checks, because the checked dependency graph covers `x86_64-unknown-linux-gnu` only. | Medium | Medium | Review the target of GEDT-AR-00039 and GEDT-AR-00041 when the web release starts. |
 | Dump in `sad_xml_sql` drops DTD-defined items on save. | Certain | High | Task-40 restores Include elements, ViewPacket `TeamId`, and Behavior `DiagramKey`; Task-3 lists the remaining gaps; GEDT-FR-00005 golden-file round-trip tests; the rest is in [Known save limitations](#known-save-limitations). |
@@ -657,7 +675,7 @@ A requirement in this document states the need only; DESIGN.md holds the product
 | Include path traversal, marked TODO in `db_populate_from_xml.rs`. | High | High | GEDT-AR-00014 before first release. |
 | Included file written with only Component elements fails the SAD DTD rule `ViewPacket+` and loses content. | Medium | High | GEDT-FR-00044. |
 | Interpreter line `#!/usr/bin/env bash` of a committed script finds `bash` through `PATH`, so an untracked program named `bash` early in `PATH` runs instead of Bash. | Low | Medium | Accepted by product owner answer to open question 24 on 2026-11-27, quoted: "And leave it at that. It would become very challenging to exaustively to verify that this is not circumvented at any of the steps"; GEDT-AR-00054 bounds the interpreter line only. |
-| Linux build for an architecture other than x86_64, for example aarch64, pulls dependencies that the checked dependency graph does not check. | Low | Medium | GEDT-AR-00049 and GEDT-AR-00050 support x86_64 Linux only, which the checked dependency graph covers, product owner answer to open question 19. |
+| Linux build for an architecture other than x86_64, for example aarch64, pulls dependencies that the checked dependency graph does not check. | Low | Medium | GEDT-AR-00060 and GEDT-AR-00050 support x86_64 Linux only, which the checked dependency graph covers, product owner answer to open question 19. |
 | Loader in `sad_xml_sql` panics or exits on malformed input, losing unsaved work. | Certain | High | GEDT-AR-00012. |
 | Multiple egui windows misbehave on Wayland. | Medium | Medium | Prototype GEDT-FR-00032 early. |
 | Repository-root `build.sh` uses the unpinned `rust:latest` image, and `build_in_docker.sh` pins `rust:1.98` without a digest. | Medium | Medium | None; the product owner keeps the root scripts unchanged, plan open question 10; the scripts do not build `gui_editor`. |

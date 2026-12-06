@@ -1,7 +1,7 @@
 //! One test per transition of the story state diagram, and one test per story change
 //! that WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, or WFST-FR-00091 refuses.
 //!
-//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-AR-00141,
+//! Requirements, in `devtools/docs/REQUIREMENTS.md`: WFST-TR-00141,
 //! for WFST-STORY-00007-Criterion-2.
 //! The diagram is the story state diagram in `docs/proposed_statemachine_draft.md`,
 //! section "Story and increment states"; a completeness test reads the diagram,
@@ -288,40 +288,40 @@ macro_rules! transition_tests {
 }
 
 transition_tests! {
-    wfst_ar_00141_new_story_to_planned: None => Planned, nothing, import_planned_story;
-    wfst_ar_00141_new_story_to_deferred: None => Deferred, nothing, import_deferred_story;
-    wfst_ar_00141_deferred_to_planned: Some(Deferred) => Planned, deferred_with_planned_task, bring_back;
-    wfst_ar_00141_deferred_to_retired: Some(Deferred) => Retired, deferred, retire_story;
-    wfst_ar_00141_planned_to_in_progress: Some(Planned) => InProgress, planned, start_first_task;
-    wfst_ar_00141_in_progress_to_waiting: Some(InProgress) => Waiting, in_progress, wait_on_last_task;
-    wfst_ar_00141_waiting_to_in_progress: Some(Waiting) => InProgress, waiting_beside_done_task, clear_the_wait;
-    wfst_ar_00141_in_progress_to_ready_for_acceptance: Some(InProgress) => ReadyForAcceptance, in_progress_verified, finish_last_task;
-    wfst_ar_00141_planned_to_ready_for_acceptance: Some(Planned) => ReadyForAcceptance, planned, retire_only_task;
-    wfst_ar_00141_ready_for_acceptance_to_in_progress: Some(ReadyForAcceptance) => InProgress, ready_after_failed_pass, add_defect_task;
-    wfst_ar_00141_ready_for_acceptance_to_done: Some(ReadyForAcceptance) => Done, ready, pass_acceptance;
-    wfst_ar_00141_done_to_ready_for_acceptance: Some(Done) => ReadyForAcceptance, done, reopen_acceptance;
-    wfst_ar_00141_done_to_in_progress: Some(Done) => InProgress, done, add_rework_task;
-    wfst_ar_00141_planned_to_retired: Some(Planned) => Retired, planned, retire_story;
-    wfst_ar_00141_in_progress_to_retired: Some(InProgress) => Retired, in_progress, retire_story;
-    wfst_ar_00141_waiting_to_retired: Some(Waiting) => Retired, waiting, retire_story;
-    wfst_ar_00141_ready_for_acceptance_to_retired: Some(ReadyForAcceptance) => Retired, ready, retire_story;
-    wfst_ar_00141_done_to_retired: Some(Done) => Retired, done, retire_story;
-    wfst_ar_00141_new_story_to_ready_for_acceptance: None => ReadyForAcceptance, nothing, add_story_without_tasks;
-    wfst_ar_00141_deferred_to_ready_for_acceptance: Some(Deferred) => ReadyForAcceptance, deferred, bring_back;
-    wfst_ar_00141_planned_to_waiting: Some(Planned) => Waiting, planned, wait_on_last_task;
-    wfst_ar_00141_planned_to_deferred: Some(Planned) => Deferred, planned, defer_story;
-    wfst_ar_00141_in_progress_to_planned: Some(InProgress) => Planned, in_progress, return_first_task_to_planned;
-    wfst_ar_00141_in_progress_to_deferred: Some(InProgress) => Deferred, in_progress, defer_story;
-    wfst_ar_00141_waiting_to_planned: Some(Waiting) => Planned, waiting, return_first_task_to_planned;
-    wfst_ar_00141_waiting_to_ready_for_acceptance: Some(Waiting) => ReadyForAcceptance, waiting_beside_done_task, retire_waiting_task;
-    wfst_ar_00141_waiting_to_deferred: Some(Waiting) => Deferred, waiting, defer_story;
-    wfst_ar_00141_ready_for_acceptance_to_planned: Some(ReadyForAcceptance) => Planned, ready_with_only_task_retired, add_story_task;
-    wfst_ar_00141_ready_for_acceptance_to_deferred: Some(ReadyForAcceptance) => Deferred, ready, defer_story;
-    wfst_ar_00141_done_to_planned: Some(Done) => Planned, done_with_only_task_retired, add_story_task;
-    wfst_ar_00141_done_to_deferred: Some(Done) => Deferred, done, defer_story;
+    wfst_tr_00141_new_story_to_planned: None => Planned, nothing, import_planned_story;
+    wfst_tr_00141_new_story_to_deferred: None => Deferred, nothing, import_deferred_story;
+    wfst_tr_00141_deferred_to_planned: Some(Deferred) => Planned, deferred_with_planned_task, bring_back;
+    wfst_tr_00141_deferred_to_retired: Some(Deferred) => Retired, deferred, retire_story;
+    wfst_tr_00141_planned_to_in_progress: Some(Planned) => InProgress, planned, start_first_task;
+    wfst_tr_00141_in_progress_to_waiting: Some(InProgress) => Waiting, in_progress, wait_on_last_task;
+    wfst_tr_00141_waiting_to_in_progress: Some(Waiting) => InProgress, waiting_beside_done_task, clear_the_wait;
+    wfst_tr_00141_in_progress_to_ready_for_acceptance: Some(InProgress) => ReadyForAcceptance, in_progress_verified, finish_last_task;
+    wfst_tr_00141_planned_to_ready_for_acceptance: Some(Planned) => ReadyForAcceptance, planned, retire_only_task;
+    wfst_tr_00141_ready_for_acceptance_to_in_progress: Some(ReadyForAcceptance) => InProgress, ready_after_failed_pass, add_defect_task;
+    wfst_tr_00141_ready_for_acceptance_to_done: Some(ReadyForAcceptance) => Done, ready, pass_acceptance;
+    wfst_tr_00141_done_to_ready_for_acceptance: Some(Done) => ReadyForAcceptance, done, reopen_acceptance;
+    wfst_tr_00141_done_to_in_progress: Some(Done) => InProgress, done, add_rework_task;
+    wfst_tr_00141_planned_to_retired: Some(Planned) => Retired, planned, retire_story;
+    wfst_tr_00141_in_progress_to_retired: Some(InProgress) => Retired, in_progress, retire_story;
+    wfst_tr_00141_waiting_to_retired: Some(Waiting) => Retired, waiting, retire_story;
+    wfst_tr_00141_ready_for_acceptance_to_retired: Some(ReadyForAcceptance) => Retired, ready, retire_story;
+    wfst_tr_00141_done_to_retired: Some(Done) => Retired, done, retire_story;
+    wfst_tr_00141_new_story_to_ready_for_acceptance: None => ReadyForAcceptance, nothing, add_story_without_tasks;
+    wfst_tr_00141_deferred_to_ready_for_acceptance: Some(Deferred) => ReadyForAcceptance, deferred, bring_back;
+    wfst_tr_00141_planned_to_waiting: Some(Planned) => Waiting, planned, wait_on_last_task;
+    wfst_tr_00141_planned_to_deferred: Some(Planned) => Deferred, planned, defer_story;
+    wfst_tr_00141_in_progress_to_planned: Some(InProgress) => Planned, in_progress, return_first_task_to_planned;
+    wfst_tr_00141_in_progress_to_deferred: Some(InProgress) => Deferred, in_progress, defer_story;
+    wfst_tr_00141_waiting_to_planned: Some(Waiting) => Planned, waiting, return_first_task_to_planned;
+    wfst_tr_00141_waiting_to_ready_for_acceptance: Some(Waiting) => ReadyForAcceptance, waiting_beside_done_task, retire_waiting_task;
+    wfst_tr_00141_waiting_to_deferred: Some(Waiting) => Deferred, waiting, defer_story;
+    wfst_tr_00141_ready_for_acceptance_to_planned: Some(ReadyForAcceptance) => Planned, ready_with_only_task_retired, add_story_task;
+    wfst_tr_00141_ready_for_acceptance_to_deferred: Some(ReadyForAcceptance) => Deferred, ready, defer_story;
+    wfst_tr_00141_done_to_planned: Some(Done) => Planned, done_with_only_task_retired, add_story_task;
+    wfst_tr_00141_done_to_deferred: Some(Done) => Deferred, done, defer_story;
 }
 
-/// The story changes whose refusals WFST-AR-00141 names, each with its requirement.
+/// The story changes whose refusals WFST-TR-00141 names, each with its requirement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum StoryChange {
     /// WFST-FR-00031.
@@ -442,29 +442,29 @@ macro_rules! refusal_tests {
 }
 
 refusal_tests! {
-    wfst_ar_00141_fr_00031_refuses_deferring_deferred: Defer in Deferred, deferred;
-    wfst_ar_00141_fr_00031_refuses_deferring_retired: Defer in Retired, retired;
-    wfst_ar_00141_fr_00080_refuses_retiring_retired: Retire in Retired, retired;
-    wfst_ar_00141_fr_00084_refuses_passed_for_planned: AcceptPassed in Planned, planned;
-    wfst_ar_00141_fr_00084_refuses_passed_for_in_progress: AcceptPassed in InProgress, in_progress;
-    wfst_ar_00141_fr_00084_refuses_passed_for_waiting: AcceptPassed in Waiting, waiting;
-    wfst_ar_00141_fr_00084_refuses_passed_for_done: AcceptPassed in Done, done;
-    wfst_ar_00141_fr_00084_refuses_passed_for_deferred: AcceptPassed in Deferred, deferred;
-    wfst_ar_00141_fr_00084_refuses_passed_for_retired: AcceptPassed in Retired, retired;
-    wfst_ar_00141_fr_00084_refuses_failed_for_planned: AcceptFailed in Planned, planned;
-    wfst_ar_00141_fr_00084_refuses_failed_for_in_progress: AcceptFailed in InProgress, in_progress;
-    wfst_ar_00141_fr_00084_refuses_failed_for_waiting: AcceptFailed in Waiting, waiting;
-    wfst_ar_00141_fr_00084_refuses_failed_for_done: AcceptFailed in Done, done;
-    wfst_ar_00141_fr_00084_refuses_failed_for_deferred: AcceptFailed in Deferred, deferred;
-    wfst_ar_00141_fr_00084_refuses_failed_for_retired: AcceptFailed in Retired, retired;
-    wfst_ar_00141_fr_00090_refuses_reopening_deferred: Reopen in Deferred, deferred;
-    wfst_ar_00141_fr_00090_refuses_reopening_retired: Reopen in Retired, retired;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_planned: BringBack in Planned, planned;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_in_progress: BringBack in InProgress, in_progress;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_waiting: BringBack in Waiting, waiting;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_ready_for_acceptance: BringBack in ReadyForAcceptance, ready;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_done: BringBack in Done, done;
-    wfst_ar_00141_fr_00091_refuses_bringing_back_retired: BringBack in Retired, retired;
+    wfst_tr_00141_fr_00031_refuses_deferring_deferred: Defer in Deferred, deferred;
+    wfst_tr_00141_fr_00031_refuses_deferring_retired: Defer in Retired, retired;
+    wfst_tr_00141_fr_00080_refuses_retiring_retired: Retire in Retired, retired;
+    wfst_tr_00141_fr_00084_refuses_passed_for_planned: AcceptPassed in Planned, planned;
+    wfst_tr_00141_fr_00084_refuses_passed_for_in_progress: AcceptPassed in InProgress, in_progress;
+    wfst_tr_00141_fr_00084_refuses_passed_for_waiting: AcceptPassed in Waiting, waiting;
+    wfst_tr_00141_fr_00084_refuses_passed_for_done: AcceptPassed in Done, done;
+    wfst_tr_00141_fr_00084_refuses_passed_for_deferred: AcceptPassed in Deferred, deferred;
+    wfst_tr_00141_fr_00084_refuses_passed_for_retired: AcceptPassed in Retired, retired;
+    wfst_tr_00141_fr_00084_refuses_failed_for_planned: AcceptFailed in Planned, planned;
+    wfst_tr_00141_fr_00084_refuses_failed_for_in_progress: AcceptFailed in InProgress, in_progress;
+    wfst_tr_00141_fr_00084_refuses_failed_for_waiting: AcceptFailed in Waiting, waiting;
+    wfst_tr_00141_fr_00084_refuses_failed_for_done: AcceptFailed in Done, done;
+    wfst_tr_00141_fr_00084_refuses_failed_for_deferred: AcceptFailed in Deferred, deferred;
+    wfst_tr_00141_fr_00084_refuses_failed_for_retired: AcceptFailed in Retired, retired;
+    wfst_tr_00141_fr_00090_refuses_reopening_deferred: Reopen in Deferred, deferred;
+    wfst_tr_00141_fr_00090_refuses_reopening_retired: Reopen in Retired, retired;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_planned: BringBack in Planned, planned;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_in_progress: BringBack in InProgress, in_progress;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_waiting: BringBack in Waiting, waiting;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_ready_for_acceptance: BringBack in ReadyForAcceptance, ready;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_done: BringBack in Done, done;
+    wfst_tr_00141_fr_00091_refuses_bringing_back_retired: BringBack in Retired, retired;
 }
 
 /// The transitions of the story state diagram, read from the draft.
@@ -518,7 +518,7 @@ fn diagram_transitions() -> Vec<(Option<StoryState>, StoryState)> {
 /// A transition added to the diagram without its test, a test without a diagram
 /// transition, or a transition listed twice fails here.
 #[test]
-fn wfst_ar_00141_every_diagram_transition_has_exactly_one_test() {
+fn wfst_tr_00141_every_diagram_transition_has_exactly_one_test() {
     let diagram = diagram_transitions();
     assert_eq!(diagram.len(), 31, "diagram transitions: {diagram:?}");
     for &transition in &diagram {
@@ -540,7 +540,7 @@ fn wfst_ar_00141_every_diagram_transition_has_exactly_one_test() {
 /// A refused change of the requirement text without its test,
 /// or a test of a change the text does not refuse, fails here.
 #[test]
-fn wfst_ar_00141_every_refused_story_change_has_exactly_one_test() {
+fn wfst_tr_00141_every_refused_story_change_has_exactly_one_test() {
     let changes = [
         StoryChange::Defer,
         StoryChange::Retire,

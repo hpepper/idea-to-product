@@ -55,7 +55,6 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 - [01_initial_charter.md](01_initial_charter.md): objectives O1 to O5.
 - [USER_STORIES.md](USER_STORIES.md): stories WFST-STORY-00001 to WFST-STORY-00009.
 - [proposed_statemachine_draft.md](proposed_statemachine_draft.md): state machine design, transition tables, and scenarios.
-- [gui_editor/docs/REQUIREMENTS.md](../../gui_editor/docs/REQUIREMENTS.md): GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053, which apply to every committed file of the repository, and GEDT-AR-00034, the tool image.
 
 ### Overview
 
@@ -71,34 +70,34 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 
 | Objective | Requirements |
 | --- | --- |
-| O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, WFST-AR-00137, WFST-AR-00140 to WFST-AR-00142, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00167, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00074, WFST-FR-00077 to WFST-FR-00096, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193, WFST-FR-00199 to WFST-FR-00201, WFST-FR-00204 to WFST-FR-00206 |
-| O2 Scenarios proven by automated tests | WFST-AR-00081, WFST-AR-00102, WFST-AR-00143, WFST-AR-00144, WFST-AR-00153 to WFST-AR-00156, WFST-AR-00164, WFST-AR-00171 to WFST-AR-00174 |
+| O1 State machine rules enforced by code | WFST-AR-00031 to WFST-AR-00034, WFST-AR-00037, WFST-AR-00039, WFST-AR-00046, WFST-AR-00071, WFST-AR-00073, WFST-AR-00089 to WFST-AR-00092, WFST-AR-00094, WFST-AR-00097, WFST-AR-00098, WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00133, WFST-AR-00135, WFST-AR-00137, WFST-AR-00211, WFST-AR-00212, WFST-TR-00140 to WFST-TR-00142, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00178 to WFST-AR-00182, WFST-AR-00167, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00041, WFST-FR-00070 to WFST-FR-00074, WFST-FR-00077 to WFST-FR-00096, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00117, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00135 to WFST-FR-00152, WFST-FR-00191 to WFST-FR-00193, WFST-FR-00199 to WFST-FR-00201, WFST-FR-00204 to WFST-FR-00206 |
+| O2 Scenarios proven by automated tests | WFST-TR-00081, WFST-AR-00102, WFST-TR-00143, WFST-TR-00144, WFST-TR-00153 to WFST-TR-00156, WFST-AR-00176, WFST-TR-00177 |
 | O3 State that survives a restart or a new session | WFST-AR-00010 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00025 to WFST-AR-00029, WFST-AR-00038, WFST-AR-00040 to WFST-AR-00045, WFST-AR-00047 to WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00085 to WFST-AR-00088, WFST-AR-00095, WFST-AR-00096, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00061, WFST-AR-00139, WFST-AR-00151, WFST-AR-00152, WFST-AR-00157, WFST-AR-00158, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194, WFST-FR-00202, WFST-FR-00203, WFST-FR-00207, WFST-FR-00208 |
-| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00009, WFST-AR-00050, WFST-AR-00052 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00062, WFST-AR-00064, WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00093, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00159 to WFST-AR-00163, WFST-AR-00175, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
-| O5 Defects in workflow state handling found by an audit | WFST-AR-00081, WFST-AR-00099 to WFST-AR-00101, WFST-AR-00103 to WFST-AR-00115, WFST-AR-00138, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00195 to WFST-FR-00198 |
+| O4 Agent runs spent only on recording a task state change | WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00050, WFST-AR-00052 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00062, WFST-AR-00064, WFST-AR-00065, WFST-AR-00074 to WFST-AR-00080, WFST-AR-00093, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00159 to WFST-AR-00161, WFST-AR-00175, WFST-AR-00184, WFST-AR-00209, WFST-AR-00210, WFST-FR-00130, WFST-FR-00132 to WFST-FR-00134 |
+| O5 Defects in workflow state handling found by an audit | WFST-TR-00081, WFST-AR-00100, WFST-AR-00101, WFST-AR-00103, WFST-AR-00104, WFST-AR-00110, WFST-AR-00187, WFST-TR-00213, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00195 to WFST-FR-00198 |
 
-The story table gives the stories of each requirement; the Traces to column of each requirement table names the objective, and also the stories of the requirements derived from the stories, WFST-AR-00139 to WFST-AR-00152, WFST-AR-00157 to WFST-AR-00164, WFST-AR-00171 to WFST-AR-00174, and WFST-FR-00202 to WFST-FR-00206.
+The story table gives the stories of each requirement; the Traces to column of each requirement table names the objective, and also the stories of the requirements derived from the stories, WFST-AR-00139, WFST-TR-00140 to WFST-TR-00144, WFST-AR-00146 to WFST-AR-00152, WFST-AR-00157 to WFST-AR-00161, WFST-AR-00175, WFST-AR-00176, WFST-TR-00177, WFST-AR-00178 to WFST-AR-00182, WFST-AR-00184, WFST-AR-00209, WFST-AR-00211, WFST-AR-00212, and WFST-FR-00202 to WFST-FR-00206.
 
 | Story | Requirements |
 | --- | --- |
 | WFST-STORY-00001 State file | WFST-AR-00010 to WFST-AR-00013, WFST-AR-00016 to WFST-AR-00019, WFST-AR-00021 to WFST-AR-00023, WFST-AR-00026 to WFST-AR-00029, WFST-AR-00039 to WFST-AR-00046, WFST-AR-00048, WFST-AR-00049, WFST-AR-00067 to WFST-AR-00070, WFST-AR-00088 to WFST-AR-00090, WFST-AR-00095 to WFST-AR-00097, WFST-FR-00009, WFST-FR-00021, WFST-FR-00077, WFST-FR-00078, WFST-FR-00200 to WFST-FR-00202, WFST-FR-00204 |
-| WFST-STORY-00002 Task transitions | WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00009, WFST-AR-00031, WFST-AR-00033, WFST-AR-00034, WFST-AR-00049, WFST-AR-00050, WFST-AR-00054 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00071, WFST-AR-00073, WFST-AR-00074, WFST-AR-00093, WFST-AR-00094, WFST-AR-00098, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00125, WFST-AR-00159, WFST-AR-00171, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00019, WFST-FR-00022 to WFST-FR-00024, WFST-FR-00070 to WFST-FR-00072, WFST-FR-00117, WFST-FR-00135 to WFST-FR-00138, WFST-FR-00141 to WFST-FR-00152, WFST-FR-00195 to WFST-FR-00198, WFST-FR-00205, WFST-FR-00206 |
+| WFST-STORY-00002 Task transitions | WFST-AR-00001, WFST-AR-00004, WFST-AR-00006, WFST-AR-00008, WFST-AR-00031, WFST-AR-00033, WFST-AR-00034, WFST-AR-00049, WFST-AR-00050, WFST-AR-00054 to WFST-AR-00058, WFST-AR-00061, WFST-AR-00071, WFST-AR-00073, WFST-AR-00074, WFST-AR-00093, WFST-AR-00094, WFST-AR-00098, WFST-AR-00116 to WFST-AR-00118, WFST-AR-00125, WFST-AR-00159, WFST-AR-00210, WFST-FR-00002 to WFST-FR-00007, WFST-FR-00009, WFST-FR-00011 to WFST-FR-00019, WFST-FR-00022 to WFST-FR-00024, WFST-FR-00070 to WFST-FR-00072, WFST-FR-00117, WFST-FR-00135 to WFST-FR-00138, WFST-FR-00141 to WFST-FR-00152, WFST-FR-00195 to WFST-FR-00198, WFST-FR-00205, WFST-FR-00206 |
 | WFST-STORY-00003 Derived state | WFST-AR-00055, WFST-AR-00093, WFST-AR-00139, WFST-AR-00157, WFST-AR-00158, WFST-FR-00020, WFST-FR-00025 to WFST-FR-00029, WFST-FR-00031 to WFST-FR-00034, WFST-FR-00045 to WFST-FR-00047, WFST-FR-00050 to WFST-FR-00052, WFST-FR-00054 to WFST-FR-00057, WFST-FR-00073, WFST-FR-00074, WFST-FR-00079 to WFST-FR-00096, WFST-FR-00204 |
 | WFST-STORY-00004 Next work | WFST-AR-00062, WFST-AR-00064, WFST-AR-00065, WFST-AR-00076 to WFST-AR-00080, WFST-AR-00159 to WFST-AR-00161, WFST-FR-00100 to WFST-FR-00110, WFST-FR-00114 to WFST-FR-00116, WFST-FR-00132, WFST-FR-00133, WFST-FR-00191 to WFST-FR-00193, WFST-FR-00199 |
 | WFST-STORY-00005 Questions and answers | WFST-AR-00037, WFST-FR-00041, WFST-FR-00120 to WFST-FR-00129, WFST-FR-00131, WFST-FR-00134, WFST-FR-00139, WFST-FR-00140, WFST-FR-00203 |
-| WFST-STORY-00006 Status report | WFST-AR-00014, WFST-AR-00015, WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, WFST-AR-00052, WFST-AR-00053, WFST-AR-00085, WFST-AR-00086, WFST-AR-00139, WFST-AR-00157, WFST-AR-00158, WFST-AR-00162 to WFST-AR-00164, WFST-AR-00171, WFST-AR-00174, WFST-FR-00007, WFST-FR-00130 |
-| WFST-STORY-00007 Verification | WFST-AR-00081, WFST-AR-00099, WFST-AR-00102, WFST-AR-00103, WFST-AR-00140 to WFST-AR-00144, WFST-AR-00164, WFST-AR-00171 to WFST-AR-00174 |
-| WFST-STORY-00008 Agent definitions | WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, WFST-AR-00137, WFST-AR-00138, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00175 |
+| WFST-STORY-00006 Status report | WFST-AR-00014, WFST-AR-00015, WFST-AR-00025, WFST-AR-00038, WFST-AR-00047, WFST-AR-00052, WFST-AR-00053, WFST-AR-00085, WFST-AR-00086, WFST-AR-00139, WFST-AR-00157, WFST-AR-00158, WFST-AR-00184, WFST-AR-00209, WFST-FR-00007, WFST-FR-00130 |
+| WFST-STORY-00007 Verification | WFST-TR-00081, WFST-AR-00102, WFST-AR-00103, WFST-TR-00140 to WFST-TR-00144, WFST-AR-00176, WFST-TR-00177 |
+| WFST-STORY-00008 Agent definitions | WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00133, WFST-AR-00135, WFST-AR-00137, WFST-AR-00146 to WFST-AR-00150, WFST-AR-00175, WFST-AR-00178 to WFST-AR-00182, WFST-AR-00211, WFST-AR-00212, WFST-TR-00213 |
 | WFST-STORY-00009 Migration | WFST-AR-00091, WFST-AR-00092, WFST-AR-00151, WFST-AR-00152, WFST-FR-00061, WFST-FR-00180 to WFST-FR-00190, WFST-FR-00194 |
 
 Secondary requirements, with no story; each rests on a recorded product owner decision or on the mandatory security rules:
 
 - Security findings, product owner decisions of 2026-11-30 and 2026-12-01, and the product owner answer of 2026-12-03 to Change-request-21: WFST-AR-00087, WFST-FR-00160 to WFST-FR-00178, WFST-FR-00207, WFST-FR-00208.
-- Supply chain and build hygiene, product owner decisions of 2026-12-02: WFST-AR-00100, WFST-AR-00101, WFST-AR-00104 to WFST-AR-00109, WFST-AR-00113 to WFST-AR-00115.
-- Version rule, product owner decision of 2026-12-02: WFST-AR-00110 to WFST-AR-00112.
+- Supply chain and build hygiene, product owner decisions of 2026-12-02: WFST-AR-00100, WFST-AR-00101, WFST-AR-00104.
+- Version rule, product owner decision of 2026-12-02: WFST-AR-00110, WFST-AR-00187.
 - No network connection, mandatory security: WFST-AR-00032.
 - No caller input that makes a write fail, mandatory security, from the product owner answer of 2026-12-03 to Change-request-23: WFST-AR-00167.
-- Test directory isolation, product owner answer of 2026-12-03 on the Task-3 security finding in `devtools/tests/cli_support/mod.rs, fn App::bare`: WFST-AR-00153 to WFST-AR-00156.
+- Test directory isolation, product owner answer of 2026-12-03 on the Task-3 security finding in `devtools/tests/cli_support/mod.rs, fn App::bare`: WFST-TR-00153 to WFST-TR-00156.
 - Version command, product owner request of 2026-11-30: WFST-AR-00075.
 
 ## Architecture and interface overview
@@ -143,10 +142,10 @@ Every requirement traces to a charter objective, and to the stories that the [st
 | WFST-AR-00004 | When the tool refuses a command, the tool shall write the reason to standard error. | O4 | Critical | Test |
 | WFST-AR-00006 | The tool shall exit with status 0 after an accepted command whose writes all succeed. | O4; replaces WFST-AR-00003 | Critical | Test |
 | WFST-AR-00008 | The tool shall exit with status 4 after a refused command. | O4; replaces WFST-AR-00003 | Critical | Test |
-| WFST-AR-00009 | The tool shall exit with status 5 after a system error that stops a command before the tool saves the state file. | O4; replaces WFST-AR-00003 | Critical | Test |
-| WFST-AR-00050 | When the tool exits with status 4 or 5, the first line of standard error shall hold an HTTP status code, its reason phrase, a colon, and the reason, for example `409 Conflict: ...`. | O4 | Critical | Test |
-| WFST-AR-00052 | When the tool exits with status 2, the first line of standard error shall start with `202 Accepted:` and name the write that failed. | O4 | Critical | Test |
-| WFST-AR-00053 | When the tool exits with status 2, the tool shall write the same standard output as after the same command with all writes successful. | O4 | Critical | Test |
+| WFST-AR-00210 | The tool shall exit with status 5 after a system error that stops a command before the tool saves the state file. | O4; replaces WFST-AR-00009 | Critical | Inspection |
+| WFST-AR-00050 | When the tool exits with status 4 or 5, the first line of standard error shall hold an HTTP status code, its reason phrase, a colon, and the reason, for example `409 Conflict: ...`. | O4 | Critical | Inspection |
+| WFST-AR-00052 | When the tool exits with status 2, the first line of standard error shall start with `202 Accepted:` and name the write that failed. | O4 | Critical | Inspection |
+| WFST-AR-00053 | When the tool exits with status 2, the tool shall write the same standard output as after the same command with all writes successful. | O4 | Critical | Inspection |
 | WFST-AR-00054 | The tool shall take every value of a command as the value of a named flag, and take each item of a list from a separate occurrence of the flag of that list. | O4 | Critical | Test |
 | WFST-AR-00055 | The tool shall refuse an unknown command, an unknown subcommand, and an argument that is neither a flag nor the value of the flag before it. | O4 | Critical | Test |
 | WFST-AR-00056 | The tool shall refuse a flag that the command does not know. | O4 | Critical | Test |
@@ -170,8 +169,8 @@ Every requirement traces to a charter objective, and to the stories that the [st
 | WFST-AR-00159 | The tool shall write the result of every accepted command to standard output, as zero or one result line, then zero or more gate lines, then one next-step signal or the requested data. | WFST-STORY-00002, WFST-STORY-00004; O4; replaces WFST-AR-00005 | Critical | Test |
 | WFST-AR-00160 | After an accepted command that changes the state, the tool shall write the result line of the command, when the command has one, then the gate lines, then the next work answer. | WFST-STORY-00004; O4; replaces WFST-AR-00063 | Critical | Test |
 | WFST-AR-00161 | The tool shall write a result line only after the commands `finding record`, `finding close`, `finding reopen`, and `import`. | WFST-STORY-00004; O4 | Value adding | Test |
-| WFST-AR-00162 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose directory sync failed. | WFST-STORY-00006; O4; replaces WFST-AR-00007 | Critical | Test |
-| WFST-AR-00163 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose status report write failed. | WFST-STORY-00006; O4; replaces WFST-AR-00007 | Critical | Inspection |
+| WFST-AR-00184 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose directory sync failed. | WFST-STORY-00006; O4; replaces WFST-AR-00162 | Critical | Inspection |
+| WFST-AR-00209 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose status report write failed. | WFST-STORY-00006; O4; replaces WFST-AR-00185 | Critical | Inspection |
 
 ### Persistence
 
@@ -416,7 +415,7 @@ Every requirement traces to a charter objective, and to the stories that the [st
 | WFST-FR-00190 | The tool shall refuse an import file larger than 10,485,760 bytes, before it reads the file, with a refusal message that names the file and the limit. | O3 | Critical | Test |
 | WFST-FR-00194 | The tool shall refuse an import file path that holds a character of the Unicode categories Cc, Cf, Zl, or Zp. | O3 | Critical | Test |
 | WFST-AR-00151 | The planner shall run an import only after the product owner has reviewed the import file. | WFST-STORY-00009; O3 | Value adding | Inspection |
-| WFST-AR-00152 | The state file of `gui_editor` shall hold every task, story, increment, product owner answer, and pending question of the `gui_editor` plan, with the IDs and task states of that plan. | WFST-STORY-00009; O3 | Value adding | Inspection |
+| WFST-AR-00152 | The state file of the project shall hold every task, story, increment, product owner answer, and pending question of the project plan, with the IDs and task states of that plan. | WFST-STORY-00009; O3 | Value adding | Inspection |
 
 ### Duplicate identifiers
 
@@ -473,53 +472,46 @@ Every requirement traces to a charter objective, and to the stories that the [st
 | WFST-AR-00131 | The write guard of WFST-AR-00126 shall refuse the edit when its parser is missing, its input cannot be parsed, the edit names no path, a path is not a string, is not absolute, or holds a line feed or a NUL character, a path cannot be resolved, the guard argument is given and is not `docs-only`, or the project directory is unset or not an absolute path. | O1 | Critical | Test |
 | WFST-AR-00132 | For the business-analyst, the architect, and the planner, the write guard of WFST-AR-00126 shall also refuse an edit whose resolved path relative to the project directory is not of the form `<app>/docs/<file path>`, where `<app>` is one directory directly under the project directory and `docs` is matched with case, or whose file name does not end in `.md` or `.txt`. | O1 | Critical | Test |
 | WFST-AR-00133 | The guard of WFST-AR-00119 shall refuse a `--app` value or a `--file` value that is empty, is an absolute path, starts with `-`, or has a `..` component. | O1 | Critical | Test |
-| WFST-AR-00134 | The guard of WFST-AR-00119 shall allow the orchestrator only the tool commands `task state`, `task update`, `answer record`, `finding record`, `acceptance record`, `help`, `version`, and the commands that do not change the state. | O1; replaces WFST-AR-00123 | Critical | Test |
+| WFST-AR-00211 | The guard of WFST-AR-00119 shall allow the orchestrator only the tool commands `task state`, `task update`, `answer record`, `finding record`, `finding close`, `finding reopen`, `acceptance record`, `help`, `version`, and the commands that do not change the state. | WFST-STORY-00008; O1; replaces WFST-AR-00134 | Critical | Test |
 | WFST-AR-00135 | The guard of WFST-AR-00119 shall allow the planner only the tool commands `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `question add`, `import`, `help`, `version`, and the commands that do not change the state, so that only the product owner gates approve a requirement or the plan. | O1; replaces WFST-AR-00123 | Critical | Test |
 | WFST-AR-00137 | When the orchestrator runs as the main session agent, the guard of WFST-AR-00119 run with the orchestrator role shall check only the shell commands that the main session agent requests, shall leave a shell command that a subagent of the type architect, business-analyst, developer, planner, reviewer, or tester requests to the guards of that subagent, and shall refuse a shell command that a subagent of any other type or of no type requests. | O1 | Critical | Test |
-| WFST-AR-00138 | Continuous integration shall run automated tests with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137. | O5; replaces WFST-AR-00136 | Critical | Test run |
+| WFST-TR-00213 | The automated tests of the guards shall hold allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00133, WFST-AR-00135, WFST-AR-00137, and WFST-AR-00211. | O5; replaces WFST-TR-00186 | Critical | Test run |
 | WFST-AR-00175 | The orchestrator shall route the agents by the next work answer of the tool after each command that changes the state, and by the next step signal of the agent between those commands. | WFST-STORY-00008; O4; replaces WFST-AR-00145 | Critical | Inspection |
 | WFST-AR-00146 | No agent definition shall restate a rule of the state machine that the tool enforces. | WFST-STORY-00008; O1 | Critical | Inspection |
 | WFST-AR-00147 | The developer, the tester, and the reviewer shall run only the tool commands that do not change the state. | WFST-STORY-00008; O1 | Critical | Inspection |
 | WFST-AR-00148 | Every agent shall change the state file and the status report only through tool commands. | WFST-STORY-00008; O1 | Critical | Inspection, test |
 | WFST-AR-00149 | The orchestrator shall record a plan approval only from a product owner answer that approves the plan. | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00212 | The orchestrator shall close or reopen a security finding only on a recorded product owner answer that closes or reopens that finding. | WFST-STORY-00008; O1 | Critical | Inspection |
 | WFST-AR-00150 | The architect shall set a requirement status other than draft only on a product owner answer at the requirement approval gate for that requirement. | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00178 | Every agent shall take requirements only from `<app>/docs/REQUIREMENTS.md`, `<app>/docs/USER_STORIES.md`, and the product owner answers that the tool records. | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00179 | Every agent shall report, in a "Requirement conflicts" section of its output, each statement in another file that conflicts with a requirement or states a rule that no requirement covers, with the file, the line, the quoted text, and the requirement ID or "no requirement". | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00180 | No agent shall change a file to resolve a conflict that WFST-AR-00179 reports without a product owner answer about that conflict. | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00181 | The orchestrator shall relay each conflict that WFST-AR-00179 reports to the product owner before the next action of the output that reports it. | WFST-STORY-00008; O1 | Critical | Inspection |
+| WFST-AR-00182 | The architect shall report each design decision in `<app>/docs/DESIGN.md` that traces to no requirement as a conflict under WFST-AR-00179. | WFST-STORY-00008; O1 | Critical | Inspection |
 
 ### Build and quality
 
 | ID | Requirement | Traces to | Priority | Verification |
 | --- | --- | --- | --- | --- |
-| WFST-AR-00081 | Each scenario in the scenario table of the state machine draft that uses a tool command shall have an automated test of those tool commands that passes. | O2; replaces WFST-AR-00020 | Critical | Test run |
-| WFST-AR-00099 | Continuous integration shall run the build checks of the tool on every push and pull request that changes the tool, the tool image, the shared dependency policy, or the build workflow of the tool. | O5 | Critical | Inspection, test run |
+| WFST-TR-00081 | Each scenario in the scenario table of the state machine draft that uses a tool command shall have an automated test of those tool commands that passes. | O2; replaces WFST-AR-00081 | Critical | Test run |
 | WFST-AR-00100 | The build checks of the tool shall run in the pinned tool image of the repository. | O5 | Critical | Inspection |
 | WFST-AR-00101 | The build checks shall check the shared advisory exception list, and the advisories and licenses of the locked dependencies of the tool, before any code of the tool compiles. | O5 | Critical | Inspection, test run |
 | WFST-AR-00102 | The build checks shall fail on a formatting difference, a lint warning in any target, or a failing test of the tool. | O2 | Critical | Test run |
 | WFST-AR-00103 | The build checks shall build and test the tool with the locked dependency versions. | O5 | Critical | Inspection |
 | WFST-AR-00104 | The crate of the tool shall declare the license of the repository, Apache-2.0. | O5 | Critical | Inspection |
-| WFST-AR-00105 | The build workflow of the tool shall pin each third-party action to a commit hash. | O5 | Critical | Inspection |
-| WFST-AR-00106 | The build workflow of the tool shall grant read-only repository permissions. | O5 | Critical | Inspection |
-| WFST-AR-00107 | The build workflow of the tool shall keep no repository credentials after the checkout. | O5 | Critical | Inspection |
-| WFST-AR-00108 | The build workflow of the tool shall stop a run after 60 minutes. | O5 | Value adding | Inspection |
-| WFST-AR-00109 | The build workflow of the tool shall leave the continuous integration of `gui_editor` and its requirements GEDT-AR-00025 and GEDT-AR-00030 unchanged. | O5 | Value adding | Inspection |
-| WFST-AR-00110 | When a branch changes the program code of the tool, its crate manifest, or its dependency lock file, the branch shall set the package version, written MAJOR.MINOR.PATCH, higher than the version on the base branch, as GEDT-AR-00036 requires for `gui_editor`. | O5 | Value adding | Test run |
-| WFST-AR-00111 | Continuous integration shall check WFST-AR-00110 on every pull request against the base branch of the pull request. | O5 | Value adding | Inspection, test run |
-| WFST-AR-00112 | The version check of WFST-AR-00111 shall exit with status 0 when WFST-AR-00110 holds, 1 when WFST-AR-00110 is broken, and 2 on a usage or input error, a base ref that starts with `-` included. | O5 | Value adding | Test |
-| WFST-AR-00113 | Continuous integration shall run the build checks of the tool once a week, so that a new advisory against a locked dependency is reported without a change to the tool. | O5 | Critical | Inspection |
-| WFST-AR-00114 | The build workflow of the tool shall use no workflow expression inside the script of a run step. | O5 | Critical | Inspection, test |
-| WFST-AR-00115 | An automated test of the tool shall fail when the build workflow breaks WFST-AR-00105, WFST-AR-00106, WFST-AR-00107, WFST-AR-00108, or WFST-AR-00114. | O5 | Critical | Test |
-| WFST-AR-00140 | Each task state change that WFST-FR-00013 allows, and each task state change that WFST-FR-00013 refuses, shall have an automated test. | WFST-STORY-00007; O1 | Critical | Test run |
-| WFST-AR-00141 | Each transition of the story state diagram of the state machine draft, and each story change that WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, or WFST-FR-00091 refuses, shall have an automated test. | WFST-STORY-00007; O1 | Critical | Test run |
-| WFST-AR-00142 | Each requirement status change that WFST-FR-00204 allows, and each requirement status change that WFST-FR-00204 refuses, shall have an automated test. | WFST-STORY-00007; O1 | Critical | Test run |
-| WFST-AR-00143 | The automated tests of the tool shall run with one command that exits with a non-zero status when any test fails. | WFST-STORY-00007; O2 | Critical | Test run |
-| WFST-AR-00144 | An automated test shall fail when the scenario table of the state machine draft holds a scenario that uses a tool command and that no automated test names. | WFST-STORY-00007; O2 | Critical | Test |
-| WFST-AR-00153 | Each automated test of the tool shall write test files only inside a test directory that the test created. | O2 | Value adding | Inspection, test |
-| WFST-AR-00154 | When the test directory of WFST-AR-00153 exists before the test creates it, the test shall fail before it writes any test file. | O2 | Value adding | Test |
-| WFST-AR-00155 | The test directory of WFST-AR-00153 shall grant access only to the user who runs the tests. | O2 | Value adding | Test |
-| WFST-AR-00156 | The automated tests of the tool shall choose each test directory path so that another local user cannot create that path before the test does. | O2 | Value adding | Inspection |
-| WFST-AR-00164 | Each automated test that needs the tool to exit with status 2 shall fail when the test run cannot cause the failed write that leads to exit status 2. | WFST-STORY-00006, WFST-STORY-00007; O2 | Critical | Test |
-| WFST-AR-00171 | Each run of the automated tests of the tool shall run the tests under a user ID other than 0. | WFST-STORY-00002, WFST-STORY-00006, WFST-STORY-00007; O2 | Critical | Inspection, test run |
-| WFST-AR-00172 | When a tool image run cannot start the automated tests of the tool under a user ID other than 0, the tool image run shall refuse to start the tests, with a message that names the cause. | WFST-STORY-00007; O2 | Critical | Test |
-| WFST-AR-00173 | Every file and directory that a tool image run of the automated tests of the tool creates on the host shall belong to the host user. | WFST-STORY-00007; O2 | Value adding | Test |
-| WFST-AR-00174 | When a test fails under WFST-AR-00164, the failure message shall name the cause. | WFST-STORY-00006, WFST-STORY-00007; O2; replaces WFST-AR-00165 | Critical | Test |
+| WFST-AR-00110 | When a branch changes the program code of the tool, its crate manifest, or its dependency lock file, the branch shall set the package version, written MAJOR.MINOR.PATCH, higher than the version on the base branch. | O5 | Value adding | Test run |
+| WFST-AR-00187 | The version check script `devtools/check_version.sh` shall exit with status 0 when WFST-AR-00110 holds, 1 when WFST-AR-00110 is broken, and 2 on a usage or input error, a base ref that starts with `-` included. | O5; replaces WFST-AR-00112 | Value adding | Test |
+| WFST-TR-00140 | Each task state change that WFST-FR-00013 allows, and each task state change that WFST-FR-00013 refuses, shall have an automated test. | WFST-STORY-00007; O1; replaces WFST-AR-00140 | Critical | Test run |
+| WFST-TR-00141 | Each transition of the story state diagram of the state machine draft, and each story change that WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, or WFST-FR-00091 refuses, shall have an automated test. | WFST-STORY-00007; O1; replaces WFST-AR-00141 | Critical | Test run |
+| WFST-TR-00142 | Each requirement status change that WFST-FR-00204 allows, and each requirement status change that WFST-FR-00204 refuses, shall have an automated test. | WFST-STORY-00007; O1; replaces WFST-AR-00142 | Critical | Test run |
+| WFST-TR-00143 | The automated tests of the tool shall run with one command that exits with a non-zero status when any test fails. | WFST-STORY-00007; O2; replaces WFST-AR-00143 | Critical | Test run |
+| WFST-TR-00144 | An automated test shall fail when the scenario table of the state machine draft holds a scenario that uses a tool command and that no automated test names. | WFST-STORY-00007; O2; replaces WFST-AR-00144 | Critical | Test |
+| WFST-TR-00153 | Each automated test of the tool shall write test files only inside a test directory that the test created. | O2; replaces WFST-AR-00153 | Value adding | Inspection, test |
+| WFST-TR-00154 | When the test directory of WFST-TR-00153 exists before the test creates it, the test shall fail before it writes any test file. | O2; replaces WFST-AR-00154 | Value adding | Test |
+| WFST-TR-00155 | The test directory of WFST-TR-00153 shall grant access only to the user who runs the tests. | O2; replaces WFST-AR-00155 | Value adding | Test |
+| WFST-TR-00156 | The automated tests of the tool shall choose each test directory path so that another local user cannot create that path before the test does. | O2; replaces WFST-AR-00156 | Value adding | Inspection |
+| WFST-AR-00176 | A tool image run shall run the build checks of the tool, the automated tests included, on a host whose container engine is rootless Docker. | WFST-STORY-00007; O2; product owner answer of 2026-12-04 under WFST-AR-00172 | Critical | Test run |
+| WFST-TR-00177 | Every file and directory that a tool image run of the automated tests of the tool creates on the host, outside the storage that the container engine manages, shall belong to the host user. | WFST-STORY-00007; O2; replaces WFST-AR-00177 | Value adding | Test |
 
 The repository-wide requirements GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053 apply to the tool.
 
@@ -533,6 +525,7 @@ Superseded IDs are never reused.
 | WFST-AR-00003 | The tool shall exit with status 0 after an accepted command, and with a non-zero status after a refused command. | WFST-AR-00006, WFST-AR-00007, WFST-AR-00008, WFST-AR-00009 | 2026-11-30 | Product owner decision 5 of 2026-11-30: exit status by HTTP status class |
 | WFST-AR-00005 | The tool shall write the result of every accepted command to standard output, as zero or more gate lines followed by one next-step signal or the requested data. | WFST-AR-00159 | 2026-12-03 | Change-request-21 of the WFST-STORY-00004 acceptance pass, product owner answer of 2026-12-03: a result line stands before the gate lines |
 | WFST-AR-00007 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose status report write or directory sync failed. | WFST-AR-00162, WFST-AR-00163 | 2026-12-03 | Change-request-23 of the WFST-STORY-00006 acceptance pass, product owner answer of 2026-12-03: the status report write failure is verified by inspection |
+| WFST-AR-00009 | The tool shall exit with status 5 after a system error that stops a command before the tool saves the state file. | WFST-AR-00210 | 2026-12-04 | Product owner decision of 2026-12-04: exit status 5 after a system error is verified by inspection, because a test run under user ID 0 cannot cause the permission failure |
 | WFST-AR-00020 | Each scenario in the scenario table of the state machine draft shall have an automated test that passes. | WFST-AR-00081 | 2026-11-30 | Product owner decision of 2026-11-30: scenarios without a tool command are tested in the agent integration work item |
 | WFST-AR-00024 | The status report shall hold, in this order: the line of WFST-AR-00015, the next work answer, the pending questions, the increments with their done state, the stories with their story state, the tasks with their state, wait reason, and dependencies, the coverage of each approved requirement, and every product owner answer. | WFST-AR-00085 | 2026-12-01 | Security findings work item, product owner decision 4 of 2026-11-30: closed findings stay in the report |
 | WFST-AR-00030 | The tool shall read and write files only inside the application directory given in the command. | WFST-AR-00089, WFST-AR-00090 | 2026-12-01 | Migration work item, product owner decision 1 of 2026-12-01: `import` reads a file the caller names |
@@ -547,10 +540,32 @@ Superseded IDs are never reused.
 | WFST-AR-00083 | The tool shall offer the commands that do not change the state: `next`, `report`, `task show`, `story show`, `answer find`, `question list`, `finding find`, and `finding list`. | WFST-AR-00116 | 2026-12-02 | Product owner decision 1 of 2026-12-02: `revision` |
 | WFST-AR-00084 | The tool shall offer the commands that change the state: `story add`, `story defer`, `story retire`, `story bring-back`, `story reopen`, `task add`, `task update`, `task state`, `acceptance record`, `question add`, `answer record`, `req status`, `finding record`, `finding close`, and `finding reopen`. | WFST-AR-00093 | 2026-12-01 | Migration work item: `import` |
 | WFST-AR-00123 | The guard of WFST-AR-00119 shall allow the orchestrator and the planner every command of the tool. | WFST-AR-00134, WFST-AR-00135 | 2026-12-02 | Change-request-20, Finding-39: the planner could approve a requirement or the plan, bypassing the product owner gates |
-| WFST-AR-00127 | Continuous integration shall run automated tests with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00126 and WFST-AR-00128 to WFST-AR-00133. | WFST-AR-00136 | 2026-12-02 | Change-request-20: cited the superseded WFST-AR-00123 |
+| WFST-AR-00127 | Automated tests shall run with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00126 and WFST-AR-00128 to WFST-AR-00133. | WFST-AR-00136 | 2026-12-02 | Change-request-20: cited the superseded WFST-AR-00123 |
 | WFST-AR-00145 | The orchestrator shall route the agents by the next work answer of the tool. | WFST-AR-00175 | 2026-12-04 | Task-15 deviation list, Deviation-1 and Note-1, product owner decision of 2026-12-04: the tool never names the reviewer as the next agent and never sends a failed acceptance to the planner, so those steps follow the agent reports |
-| WFST-AR-00136 | Continuous integration shall run automated tests with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, and WFST-AR-00128 to WFST-AR-00135. | WFST-AR-00138 | 2026-12-02 | gui_editor run of Task-45: the orchestrator guard also checked the developer and the tester, so the cases of the new WFST-AR-00137 must run in CI |
 | WFST-AR-00165 | When a test fails under WFST-AR-00164, the failure message shall name the cause and the test filter of WFST-AR-00166. | WFST-AR-00174 | 2026-12-03 | Change-request-25, product owner answer "Option A" of 2026-12-03: no test run as uid 0, so no skip filter |
+| WFST-TR-00138 | Automated tests shall run with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137. | WFST-TR-00186 | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00112 | The version check of WFST-AR-00111 shall exit with status 0 when WFST-AR-00110 holds, 1 when WFST-AR-00110 is broken, and 2 on a usage or input error, a base ref that starts with `-` included. | WFST-AR-00187 | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00081 | Each scenario in the scenario table of the state machine draft that uses a tool command shall have an automated test of those tool commands that passes. | WFST-TR-00081 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00115 | Text removed. | WFST-TR-00115 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00138 | Automated tests shall run with allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137. | WFST-TR-00138 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00140 | Each task state change that WFST-FR-00013 allows, and each task state change that WFST-FR-00013 refuses, shall have an automated test. | WFST-TR-00140 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00141 | Each transition of the story state diagram of the state machine draft, and each story change that WFST-FR-00031, WFST-FR-00080, WFST-FR-00084, WFST-FR-00090, or WFST-FR-00091 refuses, shall have an automated test. | WFST-TR-00141 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00142 | Each requirement status change that WFST-FR-00204 allows, and each requirement status change that WFST-FR-00204 refuses, shall have an automated test. | WFST-TR-00142 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00143 | The automated tests of the tool shall run with one command that exits with a non-zero status when any test fails. | WFST-TR-00143 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00144 | An automated test shall fail when the scenario table of the state machine draft holds a scenario that uses a tool command and that no automated test names. | WFST-TR-00144 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00153 | Each automated test of the tool shall write test files only inside a test directory that the test created. | WFST-TR-00153 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00154 | When the test directory of WFST-AR-00153 exists before the test creates it, the test shall fail before it writes any test file. | WFST-TR-00154 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00155 | The test directory of WFST-AR-00153 shall grant access only to the user who runs the tests. | WFST-TR-00155 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00156 | The automated tests of the tool shall choose each test directory path so that another local user cannot create that path before the test does. | WFST-TR-00156 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00162 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose directory sync failed. | WFST-AR-00184 | 2026-12-04 | Product owner decision of 2026-12-04, option B: a test run under user ID 0 cannot make the directory sync fail, so the exit status 2 test moves to the status report write of WFST-AR-00185 |
+| WFST-AR-00163 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose status report write failed. | WFST-AR-00185 | 2026-12-04 | Product owner decision of 2026-12-04, option B: the read-only mount of WFST-TR-00183 makes the status report write fail under any user ID |
+| WFST-AR-00164 | Each automated test that needs the tool to exit with status 2 shall fail when the test run cannot cause the failed write that leads to exit status 2. | WFST-TR-00164 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00174 | When a test fails under WFST-AR-00164, the failure message shall name the cause. | WFST-TR-00174 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00185 | The tool shall exit with status 2 after an accepted command whose state file the tool saved and whose status report write failed. | WFST-AR-00209 | 2026-12-04 | Product owner decision of 2026-12-04: exit status 2 after a failed status report write is verified by inspection, because a test run under user ID 0 cannot make the write fail |
+| WFST-AR-00134 | The guard of WFST-AR-00119 shall allow the orchestrator only the tool commands `task state`, `task update`, `answer record`, `finding record`, `acceptance record`, `help`, `version`, and the commands that do not change the state. | WFST-AR-00211 | 2026-12-06 | Product owner decision of 2026-12-06, option 2: the orchestrator closes and reopens security findings on a product owner answer |
+| WFST-TR-00186 | The automated tests of the guards shall hold allowed and refused cases for each rule of WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126, WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137. | WFST-TR-00213 | 2026-12-06 | Product owner decision of 2026-12-06: cited the superseded WFST-AR-00134 |
+| WFST-AR-00177 | Every file and directory that a tool image run of the automated tests of the tool creates on the host, outside the storage that the container engine manages, shall belong to the host user. | WFST-TR-00177 | 2026-12-04 | Product owner decision of 2026-12-04: a requirement purely about tests takes the TR type |
+| WFST-AR-00173 | Every file and directory that a tool image run of the automated tests of the tool creates on the host shall belong to the host user. | WFST-AR-00177 | 2026-12-04 | Product owner answer of 2026-12-04 under WFST-AR-00172: builds and tests run in Docker, rootless Docker included, with a container uid other than 0; rootless Docker keeps its own storage under subordinate uids |
 | WFST-FR-00001 | When a state-changing command arrives with a request ID that the tool already applied, the tool shall leave the state unchanged and return the result of the first run. | WFST-FR-00003, WFST-FR-00004 | 2026-11-30 | Product owner decision 6 of 2026-11-30: replay only for the same normalized command |
 | WFST-FR-00010 | The tool shall store for each task its ID, story, kind, increment, dependencies, definition of done, state, wait reason, changed files with a one-line summary per file, and open findings. | WFST-FR-00009 | 2026-11-29 | Product owner decision 3 of 2026-11-29: add covered requirements |
 | WFST-FR-00030 | The tool shall derive an increment as done when every story in it is done or retired and every cleanup task of its retired stories is done. | WFST-FR-00032 | 2026-11-29 | Product owner decision 1 of 2026-11-29: cleanup tasks belong to an active story |
@@ -580,6 +595,21 @@ Retired IDs are never reused.
 | WFST-AR-00168 | Each automated test that needs the tool to exit with status 5 under WFST-AR-00009 shall fail when the test run cannot cause the system error that leads to exit status 5. | 2026-12-03 | Change-request-24 rejected at its approval gate, product owner answer "Option A" of 2026-12-03 |
 | WFST-AR-00169 | One test filter, added to the test command of WFST-AR-00143, shall leave out exactly the tests of WFST-AR-00164 and WFST-AR-00168. | 2026-12-03 | Change-request-24 rejected at its approval gate, product owner answer "Option A" of 2026-12-03 |
 | WFST-AR-00170 | When a test fails under WFST-AR-00164, the failure message shall name the cause and the test filter of WFST-AR-00169. | 2026-12-03 | Change-request-24 rejected at its approval gate, product owner answer "Option A" of 2026-12-03 |
+| WFST-AR-00171 | Each run of the automated tests of the tool shall run the tests under a user ID other than 0. | 2026-12-04 | Product owner decision of 2026-12-04, option B: the exit status 2 test uses the read-only mount of WFST-TR-00183, which fails under any user ID, so the tests need no user ID other than 0 |
+| WFST-AR-00172 | When a tool image run cannot start the automated tests of the tool under a user ID other than 0, the tool image run shall refuse to start the tests, with a message that names the cause. | 2026-12-04 | Product owner decision of 2026-12-04, option B: the exit status 2 test uses the read-only mount of WFST-TR-00183, which fails under any user ID, so the tests need no user ID other than 0 |
+| WFST-TR-00183 | Each tool image run of the automated tests of the tool shall mount a read-only file over the status report path of a test application whose `docs` directory is writable, so that a test can make the status report write fail under any user ID, 0 included. | 2026-12-04 | Product owner decision of 2026-12-04: remove the requirement to mount a read-only file |
+| WFST-TR-00164 | Each automated test that needs the tool to exit with status 2 shall fail when the test run cannot cause the failed write that leads to exit status 2. | 2026-12-04 | Product owner decision of 2026-12-04: exit status 2 after a failed status report write is verified by inspection, because a test run under user ID 0 cannot make the write fail; no automated test needs exit status 2 |
+| WFST-TR-00174 | When a test fails under WFST-TR-00164, the failure message shall name the cause. | 2026-12-04 | Product owner decision of 2026-12-04: exit status 2 after a failed status report write is verified by inspection, because a test run under user ID 0 cannot make the write fail; WFST-TR-00164 is retired |
+| WFST-AR-00099 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00105 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00106 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00107 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00108 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00109 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00111 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00113 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-AR-00114 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
+| WFST-TR-00115 | Text removed. | 2026-12-04 | Product owner decision of 2026-12-04 |
 
 ## Interfaces
 
@@ -590,17 +620,16 @@ Retired IDs are never reused.
 | Standard output | Tool to agent | One `key: value` item per line: the result line, the gate lines, and the next work answer, or the requested data | None; written only for accepted commands |
 | State file | Tool only | Complete workflow state of one application | Unchanged after a refused or interrupted command |
 | Status report | Tool to agents and product owner | Human-readable view of the state file | Regenerated after every accepted state change |
-| Tool image run | Caller to the tool image, for the automated tests | Test command, run under a user ID other than 0, WFST-AR-00171 | Refused with a message that names the cause when no such user ID is possible, WFST-AR-00172 |
+| Tool image run | Caller to the tool image, for the automated tests | Test command, on rootless Docker, WFST-AR-00176 | A failing test fails the test command, WFST-TR-00143 |
 
 ## Backwards compatibility
 
-- The existing `gui_editor/docs/PLAN.md` holds plan state in prose and tables.
 - WFST-FR-00180 moves that state into the tool from an import file that the planner agent prepares and the product owner reviews, in a later step.
 - The tool does not read `PLAN.md`; the plan content in it stays with the planner agent.
 
 ## Feature interaction
 
-- The orchestrator sends task state changes, records product owner answers, story acceptance results, and security findings recorded for later, and routes the next work.
+- The orchestrator sends task state changes, records product owner answers, story acceptance results, and security findings recorded for later, closes and reopens security findings on a product owner answer, and routes the next work.
 - The planner creates and changes stories, tasks, and its questions, re-plans, applies decisions, and imports an existing plan.
 - The architect sets requirement status after the product owner approves or rejects at the requirement approval gate.
 - The developer, tester, and reviewer run only read-only commands: they read their task and the recorded answers that settle an item before they raise it, and check a security finding with `finding find` before they report it.
@@ -610,10 +639,8 @@ Retired IDs are never reused.
 ## Requirements to be tested
 
 - Every requirement in this document with Test or Test run as verification.
-- Every scenario in the scenario table of the state machine draft that uses a tool command, through WFST-AR-00081.
+- Every scenario in the scenario table of the state machine draft that uses a tool command, through WFST-TR-00081.
 - Scenarios without a tool command are tested in the agent integration work item.
-- Every requirement with Inspection as verification, WFST-AR-00146 to WFST-AR-00152 and WFST-AR-00175 included, by inspection of the agent definitions and the `gui_editor` state file.
-- WFST-AR-00163 by inspection of the path from a failed status report write to exit status 2, because no test can cause that failure without the caller input that WFST-AR-00167 forbids; DD-018 of [DESIGN.md](DESIGN.md).
 
 ## Legacy test case updates
 

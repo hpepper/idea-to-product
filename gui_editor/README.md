@@ -4,7 +4,7 @@
 
 Run `./build.sh` for a release build, or `./build.sh --debug` for a debug build.
 Any other argument fails.
-The script needs podman or docker, and writes the binary to `target/release/gui_editor`.
+The script needs docker, and writes the binary to `target/release/gui_editor`.
 
 # TODO all this shit looks like something that belongs in a dev doc, why the fuck would the user of this app need to know all these shit details.
 
@@ -19,9 +19,14 @@ The script needs podman or docker, and writes the binary to `target/release/gui_
   - Add `{ id = "RUSTSEC-...", reason = "..." }` to `ignore` in `deny.toml` and in `deny-gui_editor.toml`.
   - Copy the same ID to `ignore` in `.cargo/audit.toml`, with the reason as a comment above it.
   - `check_advisory_ignores.sh` fails the build when the lists differ.
-- File ownership: the build output is owned by you with podman, including the podman-docker shim, and with rootful or rootless docker.
-  - `build.sh` detects rootless docker from the `name=rootless` entry in `docker info`, and then runs without `--user`, because container root maps to you.
-  - When the detection fails, `build.sh` keeps `--user` with your uid and gid.
+- Container user: the build output and test files that a container command writes are owned by you.
+  - Rootless docker runs as container root, which rootless docker maps to your user.
+- Rootful docker: never used, because access to a rootful engine is root access to the host.
+  - Every build and container script checks for the `name=rootless` entry in `docker info` before starting a container.
+  - The scripts stop with an error when docker is rootful or when `docker info` fails.
+  - See GEDT-AR-00061 in [REQUIREMENTS.md](docs/REQUIREMENTS.md).
+- Agents: Claude Code agents run container commands only with rootless docker.
+  - The rule and the engine check are in `.claude/CLAUDE.md`, section Container engine.
 - Registry cache: `.cargo-home/` holds the crate cache and is not committed.
 - Writable paths: the container writes only to `target/` and `.cargo-home/`, and mounts the rest of `gui_editor` read-only.
   - A build script or proc macro cannot change `build.sh`, `container/tool_image.sh`, or a policy file, which run or apply on the host later.
@@ -30,7 +35,7 @@ The script needs podman or docker, and writes the binary to `target/release/gui_
 
 ## Tool image
 
-`build.sh` and CI run every cargo step in one local tool image, defined by `container/Containerfile`.
+Every cargo step of `build.sh` and `container/tool_image.sh run` runs in one local tool image, defined by `container/Containerfile`.
 The tool image is a build and check environment, not a dev shell, and the GUI does not run in a container.
 
 - Content: the official `docker.io/library/rust` image, pinned by version tag and digest, plus five tools.
@@ -43,11 +48,11 @@ The tool image is a build and check environment, not a dev shell, and the GUI do
 - Content check before each use: the build stops when a check fails.
   - The digest in the `org.opencontainers.image.base.name` label must match the pinned base digest.
   - `cargo-audit --version`, `cargo-deny --version`, `cargo fmt --version`, and `cargo clippy --version` must report the pinned versions, without network.
-  - `build.sh` and CI run `cargo-audit` and `cargo-deny` by the checked absolute paths in `/usr/local/cargo/bin`, so no cargo `[alias]` replaces them.
+  - `build.sh` runs `cargo-audit` and `cargo-deny` by the checked absolute paths in `/usr/local/cargo/bin`, so no cargo `[alias]` replaces them.
   - `/usr/bin/shellcheck --version` must succeed, and the gate runs `shellcheck` by that absolute path.
 - Base override: `RUST_IMAGE` with another pinned reference gets its own tag, so the first build with the override builds a new image.
   - An image whose label does not match the configured base digest still fails the label check.
-  - Remove such an image with `docker image rm <tag>` or `podman image rm <tag>`, as the error message shows, and run the build again.
+  - Remove such an image with `docker image rm <tag>`, as the error message shows, and run the build again.
 - Planted overrides: `build.sh` and `tool_image.sh run` stop when a mounted directory holds a file that would replace or weaken the checked tools.
   - In `.cargo-home/`: `bin`, `config`, `config.toml`, or `audit.toml`.
   - In the working directory, and for `run` also in the repository root: `.cargo/config`, `rust-toolchain`, or `rust-toolchain.toml`.
@@ -77,8 +82,8 @@ For example, `container/tool_image.sh run gui_editor cargo test --locked` runs t
 - Advisory databases: `cargo audit` and `cargo deny` fetch a clean copy into the container `/tmp/advisory-dbs` on every run, so no earlier container can edit the database that a later check reads.
   - `build.sh` sets `ADVISORY_DB_DIR=/tmp/advisory-dbs` in the container, and passes `--db "$ADVISORY_DB_DIR/cargo-audit"` to `cargo-audit`.
   - Both policy files take the `cargo-deny` database path from `ADVISORY_DB_DIR`, and `cargo-deny` fails when the variable is unset.
-  - To run `cargo-deny` through `run`, put `env ADVISORY_DB_DIR=/tmp/advisory-dbs` before the command, as CI does.
-  - To run `cargo-audit` through `run`, pass `--db /tmp/advisory-dbs/cargo-audit`, as CI does.
+  - To run `cargo-deny` through `run`, put `env ADVISORY_DB_DIR=/tmp/advisory-dbs` before the command.
+  - To run `cargo-audit` through `run`, pass `--db /tmp/advisory-dbs/cargo-audit`.
   - Older builds left `advisory-db` and `advisory-dbs` in `.cargo-home/`, which no check reads anymore, so remove them once.
 - Accepted risk: the git check trusts your `PATH` and shell functions (O-1).
   - A fake `git` earlier on `PATH`, a `command` function loaded through `BASH_ENV`, or an exported `env` function could make an untracked `<dir>/.cargo/config.toml` pass.
@@ -86,7 +91,7 @@ For example, `container/tool_image.sh run gui_editor cargo test --locked` runs t
 - Accepted risk: a later `cargo test` on the host follows symlinks that a container planted in `<crate>/test-output/` (O-2).
   - A `cargo test` on the host already runs the dependencies of the crate natively, so the symlinks give no access that the host run lacks.
 - `run` checks whether git tracks `<dir>/.cargo/config.toml` with every `GIT_*` variable, the system configuration, and your user configuration ignored.
-- `CONTAINER_ENGINE` selects podman or docker, and `RUST_IMAGE` selects another pinned base, as for `build.sh`.
+- `CONTAINER_ENGINE` selects the docker binary, and `RUST_IMAGE` selects another pinned base, as for `build.sh`.
 
 ## Run
 
@@ -122,6 +127,9 @@ The editor makes no network connections.
   - `bans.skip` lists the Linux duplicates of the eframe 0.37 windowing stack, each with a reason, until T-43 removes them.
 - `deny.toml`: `sad2md`, `sad_xml_sql`, and `tui_editor`, with empty `licenses.exceptions` and `bans.skip`.
   - cargo-deny reports an exception or a skip entry that a crate does not need, so the `gui_editor` entries would fail these crates.
+- `./check_dependencies.sh` runs `cargo audit` and `cargo deny` with `deny.toml` for `sad2md` and `sad_xml_sql`, which have no build script that runs them (GEDT-AR-00025).
+  - The checks run in the tool image on a read-only repository, refuse rootful docker, and fail on any unignored finding.
+  - `CONTAINER_ENGINE` and `RUST_IMAGE` work as for `build.sh`.
 - Both files check the `x86_64-unknown-linux-gnu` graph only.
 - `tests/test_build_pipeline_config.rs` fails when the files differ outside the `gui_editor` entries, so edit both files together.
 
@@ -140,16 +148,6 @@ To run the gate alone, run `./check_shellcheck.sh`; `CONTAINER_ENGINE` and `RUST
 - Disable directives: a `# shellcheck disable=` directive needs a reason comment after it on the same line, such as `# shellcheck disable=SC2016 # Reason text.`.
   - A reason on the line above does not count.
   - Fix a finding where possible, and hide it only with a real reason.
-
-## CI
-
-CI in `.github/workflows/ci.yml` runs `tests/pipeline/test_build_pipeline.sh`, this build, a gitleaks secret scan, and the test suites of `gui_editor`, `sad_xml_sql`, `sad2md`, and `tui_editor`.
-The build step runs the [Shellcheck gate](#shellcheck-gate) first, so CI fails on any script finding.
-Before each test suite compiles, CI runs two checks for that crate: `cargo audit --deny warnings` and `cargo deny --locked check --deny warnings`.
-`cargo deny` uses `deny-gui_editor.toml` for `gui_editor` and `deny.toml` for the other crates.
-All four crates share `.cargo/audit.toml` of `gui_editor`.
-CI builds the tool image from the pinned base in each job that needs the image, checks the image, and runs `cargo audit`, `cargo deny`, and `cargo test` in the image.
-CI installs no tool with `cargo install`, pushes no image, and needs no permission beyond `contents: read`.
 
 ## Committed languages
 

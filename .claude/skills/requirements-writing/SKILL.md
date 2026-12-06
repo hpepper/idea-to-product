@@ -47,6 +47,9 @@ Example: "Move people between Los Angeles and New York at a cruising speed of 25
   - AR: Architectural Requirement, for example quality attributes, interfaces, and constraints.
   - FD: Functional Design, a design decision at the FR level.
   - FR: Functional Requirement.
+  - TR: Test Requirement, a requirement purely about tests: test code, test runs, test environments, or how a test proves a result.
+    - A requirement that states any behavior of the product is AR or FR, even when only a test can verify it.
+    - Every requirement purely about tests is TR, never AR or FR.
 - nnnnn: Five digit number, unique within FEAT and TYPE.
 
 ## Identifier changes

@@ -1,6 +1,6 @@
 # cargo-audit exception list for gui_editor, sad2md, sad_xml_sql, and tui_editor
 # (GEDT-AR-00025).
-# CI runs `cargo audit` for the other crates from gui_editor with `--file`,
+# `tui_editor/build.sh` runs `cargo audit` for its crate from gui_editor with `--file`,
 # because `cargo audit` reads this file from its working directory.
 # `build.sh` runs `cargo audit --deny warnings`, so every finding fails the build.
 # Mirroring rule:

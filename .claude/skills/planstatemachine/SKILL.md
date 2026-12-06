@@ -83,5 +83,5 @@ Only the orchestrator, the planner, and the architect change the state, each onl
 - An item key is a task, story, or requirement ID, or `plan` for the plan approval.
 - A security finding location is a file plus a function or section name, for example `gui_editor/src/io.rs, fn load_project`, never a line number, so a finding stays the same after an edit moves its line.
 - Before reporting a security finding, run `finding find` with its location and text; a recorded finding is not reported again.
-- No agent closes or reopens a finding; the product owner runs `finding close` and `finding reopen` from a main session.
+- Only the orchestrator closes or reopens a finding, and only on a recorded product owner answer about that finding (WFST-AR-00212).
 - Before raising a question or a change request, run `answer find` for the item; an answer is binding for the item it answers.

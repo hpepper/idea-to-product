@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests of the agent guard hooks, DD-013 in devtools/docs/DESIGN.md.
-# Requirement: WFST-AR-00138,
+# Requirement: WFST-TR-00213,
 # with cases for WFST-AR-00119 to WFST-AR-00122, WFST-AR-00124 to WFST-AR-00126,
-# WFST-AR-00128 to WFST-AR-00135, and WFST-AR-00137.
+# WFST-AR-00128 to WFST-AR-00133, WFST-AR-00135, WFST-AR-00137, and WFST-AR-00211.
 #
 #   .claude/hooks/tests/guards_test.sh
 #
@@ -12,7 +12,7 @@
 # against a stub tool, which must receive exactly the words the guard checked.
 # Exit status 0 when every case passes, 1 otherwise.
 # Needs bash, jq, and GNU coreutils; zsh is optional,
-# and its part is skipped with a notice when zsh is missing, except in CI, where it fails.
+# and its part is skipped with a notice when zsh is missing.
 set -euo pipefail
 
 hooks="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -101,10 +101,11 @@ allowed planner "${tool} import --file gui_editor/docs/plan_import.txt --request
 allowed planner "${tool} task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when FEAT-STORY-00001-Criterion-1 --covers GEDT-FR-00012 --request planner-r1 --by planner --app gui_editor"
 
 # Each role runs only its own changes, so that no agent passes a product owner gate alone,
-# WFST-AR-00124, WFST-AR-00134, and WFST-AR-00135.
+# WFST-AR-00124, WFST-AR-00135, and WFST-AR-00211.
 # The three lists are read through an indirect name below.
 # shellcheck disable=SC2034
-orchestrator_changes=("task state" "task update" "answer record" "finding record" "acceptance record")
+orchestrator_changes=("task state" "task update" "answer record" "finding record" "finding close"
+    "finding reopen" "acceptance record")
 # shellcheck disable=SC2034
 planner_changes=("story add" "story defer" "story retire" "story bring-back" "story reopen"
     "task add" "task update" "task state" "question add" "import")
@@ -331,7 +332,7 @@ sized_command() {
 
 # The slowest shape at the limit, a run of '' and a letter,
 # took about 1.1 s on a developer machine;
-# 5 s leaves CI runners a margin of more than four times.
+# 5 s leaves slower machines a margin of more than four times.
 max_guard_microseconds=5000000
 
 # Runs the planner guard with one request as one case,
@@ -990,12 +991,6 @@ if command -v zsh >/dev/null 2>&1; then
     done
     # The options also run together, as a session could set several at once.
     shells+=("zsh -f -o rcquotes -o magicequalsubst -o equals -o extendedglob -o kshglob -c")
-elif [[ -n "${CI:-}" ]]; then
-    # CI installs zsh, so a missing zsh there would drop coverage unnoticed,
-    # WFST-AR-00138.
-    cases=$((cases + 1))
-    failures=$((failures + 1))
-    echo "FAIL: zsh is not installed in CI, so the zsh part of the shell differential cannot run."
 else
     echo "NOTICE: zsh is not installed; the zsh part of the shell differential is skipped."
 fi

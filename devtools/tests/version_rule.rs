@@ -4,7 +4,7 @@
 //! Exit status 0 when the rule holds, 1 when it is broken, 2 on a usage or input error.
 //!
 //! Each test builds a fresh git repository in a private test directory
-//! of `cli_support::create_test_dir`, WFST-AR-00153 to WFST-AR-00156,
+//! of `cli_support::create_test_dir`, WFST-TR-00153 to WFST-TR-00156,
 //! with a base commit and a branch commit, and runs the script with `bash`.
 //! Git reads no global or system configuration, so the tests need none.
 //! All data is synthetic.
@@ -485,7 +485,7 @@ fn wfst_ar_00110_manifest_written_in_other_valid_toml_forms_is_read() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// A pull request build checks out the merge of the branch into the base branch,
+/// A merge of the branch into the base branch is checked as a whole,
 /// so changes that only the base branch made do not count as changes of the branch.
 #[test]
 fn wfst_ar_00110_base_branch_changes_do_not_count_in_the_merge() {

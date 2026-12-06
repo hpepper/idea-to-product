@@ -177,14 +177,17 @@ command_name="${command_words[*]}"
 read_only='next|revision|report|task show|story show|answer find|question list|finding find|finding list'
 # Each role may run only the changes its prompt assigns to it,
 # so that no agent can pass a product owner gate on its own,
-# WFST-AR-00124, WFST-AR-00134, and WFST-AR-00135:
+# WFST-AR-00124, WFST-AR-00135, and WFST-AR-00211:
 # only the orchestrator records answers, and only the architect sets a requirement status.
+# The orchestrator closes or reopens a security finding only on a product owner answer,
+# WFST-AR-00212; that rests on its prompt, because the guard cannot see the answers.
 case "${role}" in
     architect)
         own_changes='req status'
         ;;
     orchestrator)
-        own_changes='task state|task update|answer record|finding record|acceptance record'
+        own_changes='task state|task update|answer record|finding record|finding close'
+        own_changes+='|finding reopen|acceptance record'
         ;;
     planner)
         own_changes='story add|story defer|story retire|story bring-back|story reopen'
