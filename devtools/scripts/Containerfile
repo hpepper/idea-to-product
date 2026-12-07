@@ -1,6 +1,6 @@
 # Why is this file called Containerfile and not Dockerfile????????????
 
-# Tool image of gui_editor (GEDT-AR-00034, T-54, T-60).
+# Tool image of gui_editor (ALL-AR-00034, T-54, T-60).
 # Adds to the pinned official Rust image only these tools:
 # cargo-audit, cargo-deny, clippy, rustfmt, and shellcheck.
 # The image runs the supply-chain checks, the shellcheck gate, the build, and the tests;
@@ -30,7 +30,7 @@ RUN cargo install --locked --version 0.22.0 cargo-deny && rm -rf "$CARGO_HOME/re
 RUN rustup component add clippy
 RUN rustup component add rustfmt
 # shellcheck comes from the Debian trixie archive of the base, which apt signature-checks,
-# at the version that the release provides, with no version pin (GEDT-AR-00034).
+# at the version that the release provides, with no version pin (ALL-AR-00034).
 # apt pulls only the runtime libraries of the package;
 # --no-install-recommends adds nothing else.
 # Removing the package lists keeps the archive index out of the image.

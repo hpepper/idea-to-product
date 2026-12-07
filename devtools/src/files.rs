@@ -17,7 +17,7 @@ use crate::plan::Plan;
 use crate::report;
 use crate::store::{self, FormatError};
 
-/// `O_NONBLOCK` on x86_64 Linux, the only supported platform, GEDT-AR-00049.
+/// `O_NONBLOCK` on x86_64 Linux, the only supported platform, ALL-AR-00049.
 /// The standard library names no such constant,
 /// and the crate takes no dependency, DD-001.
 /// On a regular file or a directory the flag has no effect.

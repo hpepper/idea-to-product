@@ -1,4 +1,4 @@
-//! Tester checks for the save path of GEDT-STORY-00002, task T-40,
+//! Tester checks for the save path of UI-STORY-00002, task T-40,
 //! that complement `save_round_trip.rs`.
 //!
 //! The fixture has no component with both a `TeamId` and a `Title`,
@@ -6,7 +6,7 @@
 //!
 //! An edit stores user text in the database, and `dump_db_to_xml` writes that text to XML.
 //! Markup in the text must come back as text after a reload,
-//! and must never add elements or attributes to the saved file (GEDT-AR-00001, GEDT-AR-00002).
+//! and must never add elements or attributes to the saved file (CORE-AR-00001, CORE-AR-00002).
 
 use rusqlite::Connection;
 use sad_xml_sql::db_dump_to_xml::dump_db_to_xml;
@@ -140,7 +140,7 @@ fn ar_00001_saved_file_holds_no_machine_paths() {
     }
 }
 
-/// The DTD sequence for `Component` puts `TeamId` before `Title` (GEDT-AR-00001).
+/// The DTD sequence for `Component` puts `TeamId` before `Title` (CORE-AR-00001).
 #[test]
 fn ar_00001_saved_component_team_id_precedes_title() {
     let work_dir = WorkDir::new("ar_00001_team_id_order");

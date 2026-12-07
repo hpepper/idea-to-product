@@ -1,10 +1,10 @@
-//! Tester checks for GEDT-STORY-00019, task T-41: unsigned IDs after the `rusqlite` 0.41 upgrade.
+//! Tester checks for GUI-STORY-00019, task T-41: unsigned IDs after the `rusqlite` 0.41 upgrade.
 //!
 //! `rusqlite` 0.41 converts `u64` to and from SQL only with its `fallible_uint` feature.
 //! SQLite stores a signed 64-bit integer, so an ID above `i64::MAX` must fail to bind,
 //! as in `rusqlite` 0.35, and must never wrap into a negative stored ID.
 //! A negative stored ID must fail to read as `u64`, and must never wrap into a large ID.
-//! The IDs stay bound parameters (GEDT-AR-00016); only the parameter values vary here.
+//! The IDs stay bound parameters (CORE-AR-00016); only the parameter values vary here.
 
 use rusqlite::Connection;
 use sad_xml_sql::{

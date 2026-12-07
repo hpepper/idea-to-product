@@ -1,4 +1,4 @@
-//! Save failure tests for `dump_db_to_xml` (GEDT-STORY-00002, task T-47, GEDT-FR-00046).
+//! Save failure tests for `dump_db_to_xml` (UI-STORY-00002, task T-47, CORE-FR-00046).
 //!
 //! Each failed save must return an error value that names the output file and the cause,
 //! instead of panicking or printing to the terminal.

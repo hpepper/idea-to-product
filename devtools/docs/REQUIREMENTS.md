@@ -48,7 +48,7 @@ The requirements trace to the objectives of the [initial charter](01_initial_cha
 - State file: The file that holds the workflow state of one application.
 - Status report: The generated, human-readable view of the state file.
 - STS: Software Testing Specification.
-- Tool image run: A command started in the tool image of GEDT-AR-00034, in which the build checks of the tool run under WFST-AR-00100.
+- Tool image run: A command started in the tool image of ALL-AR-00034, in which the build checks of the tool run under WFST-AR-00100.
 
 ### References
 
@@ -513,7 +513,7 @@ Every requirement traces to a charter objective, and to the stories that the [st
 | WFST-AR-00176 | A tool image run shall run the build checks of the tool, the automated tests included, on a host whose container engine is rootless Docker. | WFST-STORY-00007; O2; product owner answer of 2026-12-04 under WFST-AR-00172 | Critical | Test run |
 | WFST-TR-00177 | Every file and directory that a tool image run of the automated tests of the tool creates on the host, outside the storage that the container engine manages, shall belong to the host user. | WFST-STORY-00007; O2; replaces WFST-AR-00177 | Value adding | Test |
 
-The repository-wide requirements GEDT-AR-00032, GEDT-AR-00033, GEDT-AR-00049, and GEDT-AR-00053 apply to the tool.
+The repository-wide requirements ALL-AR-00032, ALL-AR-00033, ALL-AR-00049, and ALL-AR-00053 apply to the tool.
 
 ### Superseded requirements
 

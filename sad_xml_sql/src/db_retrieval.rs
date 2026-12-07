@@ -123,7 +123,7 @@ pub fn get_vector_of_component_names_sorted(db_conn: &Connection) -> Result<Vec<
 }
 
 /// Returns a database failure as an error, not a panic,
-/// so `dump_db_to_xml` can report it (GEDT-FR-00046).
+/// so `dump_db_to_xml` can report it (CORE-FR-00046).
 pub fn get_vector_of_components_sorted_by_name(db_conn: &Connection) -> Result<Vec<Component>> {
     //println!("Preparing statement to fetch components sorted by name");
     let mut stmt = db_conn

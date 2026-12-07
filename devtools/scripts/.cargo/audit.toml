@@ -1,5 +1,5 @@
 # cargo-audit exception list for gui_editor, sad2md, sad_xml_sql, and tui_editor
-# (GEDT-AR-00025).
+# (ALL-AR-00025).
 # The build and check scripts run `cargo audit` from devtools/scripts with `--file`,
 # because `cargo audit` reads this file from its working directory.
 # They run `cargo audit --deny warnings`, so every finding fails the build.

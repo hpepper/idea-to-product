@@ -1,4 +1,4 @@
-//! Golden-output regression tests for the `sad2md` binary (GEDT-AR-00030).
+//! Golden-output regression tests for the `sad2md` binary (ALL-AR-00030).
 //!
 //! Each test runs `sad2md` on a shared SAD XML fixture in `sad_xml_sql/tests/`,
 //! and compares the generated `draft_architecture.md` with `tests/golden/<fixture>.md`.

@@ -1,4 +1,4 @@
-# cargo-deny policy (GEDT-AR-00025), kept in two files.
+# cargo-deny policy (ALL-AR-00025), kept in two files.
 # - deny.toml: shared by sad2md, sad_xml_sql, and tui_editor.
 # - deny-gui_editor.toml: gui_editor only.
 # The files differ only in licenses.exceptions and bans.skip,
@@ -14,7 +14,7 @@
 
 [graph]
 all-features = true
-# Fedora on x86_64 is the only target (GEDT-AR-00004),
+# Fedora on x86_64 is the only target (GUI-AR-00004),
 # so duplicates on other platforms, such as macOS objc2 or windows-sys, are out of scope.
 targets = ["x86_64-unknown-linux-gnu"]
 

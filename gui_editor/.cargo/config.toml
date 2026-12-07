@@ -1,3 +1,0 @@
-# See: https://doc.rust-lang.org/cargo/reference/config.html
-[build]
-target-dir = "/tmp/gui_editor"

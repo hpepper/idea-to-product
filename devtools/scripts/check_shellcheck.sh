@@ -3,7 +3,7 @@
 # TODO what does this slop do? where is it used????
 # TODO What needs to be updated in claude instructions to turn these shit comments into something that can be read by a human being???????
 
-# Shellcheck gate (GEDT-AR-00055, GEDT-AR-00056, T-60).
+# Shellcheck gate (ALL-AR-00055, ALL-AR-00056, T-60).
 # Fails when a script that git tracks under devtools/scripts, gui_editor, sad2md,
 # sad_xml_sql, or tui_editor has a shellcheck finding,
 # or a disable directive with no reason comment on the same line.
@@ -48,7 +48,7 @@ list_checked_scripts() {
     fi
 }
 
-# Fails on each disable directive in CHECKED_SCRIPTS that has no reason (GEDT-AR-00056),
+# Fails on each disable directive in CHECKED_SCRIPTS that has no reason (ALL-AR-00056),
 # and prints each such line as <path>:<line number>:<line>.
 check_disable_reasons() {
     local status=0
@@ -59,18 +59,18 @@ check_disable_reasons() {
     # 0 means a reasonless directive, and 2 an unreadable file.
     if [[ $status -ne 1 ]]; then
         echo "error: a disable directive above needs a reason comment" \
-            "after it on the same line (GEDT-AR-00056)" >&2
+            "after it on the same line (ALL-AR-00056)" >&2
         return 1
     fi
 }
 
 # Runs shellcheck at default settings over CHECKED_SCRIPTS in the tool image
-# (GEDT-AR-00055).
+# (ALL-AR-00055).
 # Needs ENGINE, USER_ARGS, and TOOL_IMAGE from tool_image.sh.
 # --norc keeps any .shellcheckrc from changing the default settings.
 # One run over all scripts lets shellcheck follow a sourced tracked script without -x.
 # The repository is mounted read-only,
-# so shellcheck writes nothing to the host (GEDT-AR-00043).
+# so shellcheck writes nothing to the host (ALL-AR-00043).
 run_shellcheck_gate() {
     list_checked_scripts || return 1
     check_disable_reasons || return 1
@@ -78,7 +78,7 @@ run_shellcheck_gate() {
     "$ENGINE" run --rm --network none "${USER_ARGS[@]}" \
         -v "$TOOL_IMAGE_REPO_DIR":/repo:ro,z -w /repo -- \
         "$TOOL_IMAGE" /usr/bin/shellcheck --norc -- "${CHECKED_SCRIPTS[@]}" || {
-        echo "error: shellcheck reports findings in the scripts above (GEDT-AR-00055)" >&2
+        echo "error: shellcheck reports findings in the scripts above (ALL-AR-00055)" >&2
         return 1
     }
 }

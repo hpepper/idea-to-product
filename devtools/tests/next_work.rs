@@ -627,10 +627,10 @@ fn wfst_fr_00104_plan_approval_question_is_fixed() {
 #[test]
 fn wfst_fr_00105_failed_acceptance_carries_story_passes_options_and_default() {
     let mut plan = Plan::default();
-    add_story_in(&mut plan, "GEDT-STORY-00004", "MVP");
+    add_story_in(&mut plan, "TEST-STORY-00004", "MVP");
     approve_plan(&mut plan);
-    fail_times(&mut plan, "GEDT-STORY-00004", 3);
-    assert_eq!(plan.next_work(), failed("GEDT-STORY-00004", 3));
+    fail_times(&mut plan, "TEST-STORY-00004", 3);
+    assert_eq!(plan.next_work(), failed("TEST-STORY-00004", 3));
     assert_eq!(FAILED_ACCEPTANCE_OPTIONS, ["continue", "wait", "stop"]);
     assert_eq!(FAILED_ACCEPTANCE_DEFAULT, "continue");
 }
@@ -672,11 +672,11 @@ fn wfst_fr_00106_story_acceptance_carries_story_and_recheck_ids() {
 fn wfst_fr_00107_hand_off_carries_the_task_id() {
     let mut plan = Plan::default();
     add_story_in(&mut plan, "Story-1", "MVP");
-    add_task_in(&mut plan, "GEDT-Task-42", "Story-1", "MVP");
+    add_task_in(&mut plan, "TEST-Task-42", "Story-1", "MVP");
     approve_plan(&mut plan);
-    assert_eq!(plan.next_work(), developer("GEDT-Task-42"));
-    move_task(&mut plan, "GEDT-Task-42", Verified);
-    assert_eq!(plan.next_work(), tester("GEDT-Task-42"));
+    assert_eq!(plan.next_work(), developer("TEST-Task-42"));
+    move_task(&mut plan, "TEST-Task-42", Verified);
+    assert_eq!(plan.next_work(), tester("TEST-Task-42"));
 }
 
 // WFST-FR-00108 and WFST-FR-00109: the Plan waiting answer.

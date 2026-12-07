@@ -578,7 +578,7 @@ fn wfst_fr_00021_criterion_text_is_refused_as_identifier() {
     for value in [
         "User can save the file",
         "AC: save works",
-        "GEDT-FR-00012 clause 2",
+        "TEST-FR-00012 clause 2",
         "\"Criterion-1\"",
         "Criterion-1,Criterion-2",
     ] {
@@ -596,8 +596,8 @@ fn wfst_fr_00021_criterion_text_is_refused_as_identifier() {
     }
     for value in [
         "Criterion-1",
-        "GEDT-STORY-00004.Criterion-2",
-        "GEDT-FR-00012.2",
+        "TEST-STORY-00004.Criterion-2",
+        "TEST-FR-00012.2",
     ] {
         assert_eq!(value.parse::<CriterionId>().unwrap().as_str(), value);
     }

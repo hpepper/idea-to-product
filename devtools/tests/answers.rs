@@ -137,10 +137,10 @@ fn wfst_fr_00041_item_key_match_is_exact() {
 #[test]
 fn wfst_fr_00041_answer_that_settles_a_question_is_answered_for_its_item_key() {
     let mut plan = Plan::default();
-    ask(&mut plan, "Q-1", "GEDT-FR-00012");
-    plan.record_answer(answer("GEDT-FR-00012", Some("Q-1"), false))
+    ask(&mut plan, "Q-1", "AREA-FR-00012");
+    plan.record_answer(answer("AREA-FR-00012", Some("Q-1"), false))
         .unwrap();
-    let found = plan.answers_for(&id("GEDT-FR-00012"));
+    let found = plan.answers_for(&id("AREA-FR-00012"));
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].question_id, Some(id("Q-1")));
 }
@@ -256,7 +256,7 @@ fn wfst_fr_00120_stores_each_pending_question_with_every_field() {
     let mut plan = Plan::default();
     let new = NewQuestion {
         id: id("Q-7"),
-        item_key: id("GEDT-STORY-00004"),
+        item_key: id("AREA-STORY-00004"),
         text: id("Keep the <b>bold</b> option; or drop it?"),
         options: texts(&["keep", "drop", "defer to Inc-2"]),
         default: id("keep"),
@@ -403,13 +403,13 @@ fn wfst_fr_00124_refuses_plan_approval_naming_a_question_about_another_item() {
 #[test]
 fn wfst_fr_00125_records_answer_verbatim_with_every_field() {
     let mut plan = Plan::default();
-    ask(&mut plan, "Q-1", "GEDT-STORY-00004");
+    ask(&mut plan, "Q-1", "AREA-STORY-00004");
     let recorded = Answer {
         date: id("2026-11-29"),
         agent: id("tester"),
         question: id("Keep the <b>bold</b> option?  Yes; or `no`?"),
         answer: id("  Keep it, but 'only' in Inc-2 & later; $(not run)  "),
-        item_key: id("GEDT-STORY-00004"),
+        item_key: id("AREA-STORY-00004"),
         question_id: Some(id("Q-1")),
         approves_plan: false,
     };

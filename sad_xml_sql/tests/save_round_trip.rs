@@ -1,7 +1,7 @@
-//! Save round-trip tests for `dump_db_to_xml` (GEDT-STORY-00002, task T-40).
+//! Save round-trip tests for `dump_db_to_xml` (UI-STORY-00002, task T-40).
 //!
 //! Each test loads the fixture `tests/test_sad.xml`, saves it with `dump_db_to_xml`,
-//! and checks the saved file against GEDT-AR-00001, GEDT-AR-00002, and GEDT-AR-00030.
+//! and checks the saved file against CORE-AR-00001, CORE-AR-00002, and ALL-AR-00030.
 //! No approved crate validates against a DTD,
 //! so the tests check the structural DTD rules the dump must follow directly.
 //! The saved file goes to a per-test work directory,
@@ -428,7 +428,7 @@ fn ar_00002_viewpacket_team_id_survives_round_trip() {
     assert_eq!(read_team_ids(&reloaded_db), read_team_ids(&original_db));
 }
 
-/// The dump writes no included file (GEDT-AR-00014, T-07),
+/// The dump writes no included file (CORE-AR-00014, T-07),
 /// so the saved main file keeps the `Include`,
 /// and leaves out the items of the included file.
 #[test]

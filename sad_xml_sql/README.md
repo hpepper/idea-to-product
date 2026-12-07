@@ -58,7 +58,7 @@ use rusqlite::Connection;
   - The saved file holds only the items whose `file_id` is the `FileId` of the main file.
 - Edits to items from included files are not saved yet.
   - `dump_db_to_xml` never writes an included file.
-  - Include paths come from file content and are not validated yet (GEDT-AR-00014, T-07), so writing to them could overwrite any file the user can write.
+  - Include paths come from file content and are not validated yet (CORE-AR-00014, T-07), so writing to them could overwrite any file the user can write.
 - The reader stores a behavior `DiagramKey` as `{FileId}-{DiagramKey}`, and the dump removes that prefix again.
 - A reload of a saved file, saved again, gives a byte-identical file.
 

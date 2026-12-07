@@ -119,7 +119,7 @@ Follow the coding and comment standards in `.claude/CLAUDE.md`.
   without explicit approval.
 - Do not edit files outside the repository.
 - Build or test in a container only through the repository build scripts: `devtools/scripts/build_gui_editor.sh`, `devtools/scripts/tool_image.sh run <dir> <command>`, `devtools/scripts/check_shellcheck.sh`, `devtools/scripts/check_dependencies.sh`, or `devtools/scripts/build_tui_editor.sh`.
-  - Never run `docker run`, `docker build`, or another container command directly, because only the scripts refuse rootful Docker (GEDT-AR-00061).
+  - Never run `docker run`, `docker build`, or another container command directly, because only the scripts refuse rootful Docker (SCOPE-AR-00061).
 
 ## Clarifying questions
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Dependency checks of GEDT-AR-00025 for sad2md and sad_xml_sql,
-# the checked crates of GEDT-AR-00060 that have no build script running these checks.
+# Dependency checks of ALL-AR-00025 for sad2md and sad_xml_sql,
+# the checked crates of ALL-AR-00060 that have no build script running these checks.
 # build_gui_editor.sh and build_tui_editor.sh run the same checks for their own crates.
 # Fails on any `cargo audit` or `cargo deny` finding that no committed ignore entry lists.
 # The checks run in the pinned tool image through tool_image.sh,
-# which refuses rootful docker (GEDT-AR-00061) and mounts the repository read-only:
+# which refuses rootful docker (ALL-AR-00061) and mounts the repository read-only:
 #
 #   devtools/scripts/check_dependencies.sh
 #
@@ -20,7 +20,7 @@ DEPENDENCY_CHECKED_CRATES=(sad2md sad_xml_sql)
 # so it runs in devtools/scripts.
 # deny.toml is the shared policy of the crates other than gui_editor.
 # Both tools keep their advisory databases in the container /tmp,
-# so each run reads only databases that it fetched itself (GEDT-AR-00059):
+# so each run reads only databases that it fetched itself (ALL-AR-00059):
 # cargo-audit through --db, and cargo-deny through the db-path of deny.toml.
 # Both tools run by the absolute paths that check_tool_image checked,
 # because `cargo audit` and `cargo deny` would follow an [alias] in a cargo config file.

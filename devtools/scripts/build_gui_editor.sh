@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build gui_editor inside the pinned tool image and run the supply-chain checks.
 # The binary ends up in gui_editor/target/release/gui_editor, owned by you.
-# The build fails on any unignored `cargo audit` or `cargo deny` finding (GEDT-AR-00025).
-# The shellcheck gate of check_shellcheck.sh runs first (GEDT-AR-00055, GEDT-AR-00056).
-# The tool image comes from Containerfile (GEDT-AR-00034);
+# The build fails on any unignored `cargo audit` or `cargo deny` finding (ALL-AR-00025).
+# The shellcheck gate of check_shellcheck.sh runs first (ALL-AR-00055, ALL-AR-00056).
+# The tool image comes from Containerfile (ALL-AR-00034);
 # tool_image.sh builds it when its tag is missing and checks it before each use.
 #
 #   devtools/scripts/build_gui_editor.sh            release build
@@ -52,7 +52,7 @@ require_no_cargo_overrides .cargo-home . || exit 1
 select_user_args
 ensure_tool_image || exit 1
 
-# The shellcheck gate (GEDT-AR-00055, GEDT-AR-00056) runs before the build container,
+# The shellcheck gate (ALL-AR-00055, ALL-AR-00056) runs before the build container,
 # so a script finding stops the build before any dependency code runs.
 run_shellcheck_gate || exit 1
 

@@ -25,7 +25,7 @@ You do not write requirement statements or `FEAT-TYPE-nnnnn` IDs; the architect 
 The product owner writes the phase 0 documents of each application; you turn them into stories.
 
 - Primary: the opportunity assessment `<app>/docs/02_opportunity_*.md`, with the voice of the customer, developer, business, and the other stakeholders.
-  Every story traces to a voice entry; quote the entry in the story's `VoC` field, after its ID, for example `GEDT-Voice-Customer-7: Save in common storage format`.
+  Every story traces to a voice entry; quote the entry in the story's `VoC` field, after its ID, for example `SCOPE-Voice-Customer-7: Save in common storage format`.
   A voice entry without an ID gets none from you; ask the product owner to add one, as `OPPORTUNITY_ASSESSMENT_template.md` describes.
 - Primary: the initial charter `<app>/docs/01_initial_charter.md`, with the vision, mission, scope, and objectives.
   Use the charter for the goal, stakeholders, scope, and priorities; a story never contradicts the charter.

@@ -15,8 +15,8 @@ The text moved here from `README.md`, which holds end-user documentation only.
 ### References
 
 - [PLAN.md](PLAN.md): the approved plan with task T-01.
-- [REQUIREMENTS.md](REQUIREMENTS.md): the `GEDT-AR` requirements.
-- [USER_STORIES.md](USER_STORIES.md): the `GEDT-STORY` user stories.
+- [REQUIREMENTS.md](REQUIREMENTS.md): the `AREA-AR` requirements.
+- [USER_STORIES.md](USER_STORIES.md): the `AREA-STORY` user stories.
 
 ### Overview
 
@@ -29,7 +29,7 @@ The transcript records the product owner approval and the handoff for task T-01.
 claude --agent business-analyst "Process gui_editor/docs/02_opportunity_assesmemt.md into gui_editor/docs/USER_STORIES.md"
 claude --agent architect "Derive requirements from gui_editor/docs/USER_STORIES.md into gui_editor/docs/REQUIREMENTS.md"
 claude --agent planner "Plan gui_editor from gui_editor/docs/USER_STORIES.md and gui_editor/docs/REQUIREMENTS.md and write to gui_editor/docs/PLAN.md"
-claude --agent orchestrator "Implement task T-01 (GEDT-STORY-00019) from gui_editor/docs/PLAN.md. The plan is approved; skip business-analyst, architect, and planner. Start at the developer stage, then tester and reviewer. Read gui_editor/docs/USER_STORIES.md and gui_editor/docs/REQUIREMENTS.md for the story and AR-00024, AR-00025, AR-00030."
+claude --agent orchestrator "Implement task T-01 (GUI-STORY-00019) from gui_editor/docs/PLAN.md. The plan is approved; skip business-analyst, architect, and planner. Start at the developer stage, then tester and reviewer. Read gui_editor/docs/USER_STORIES.md and gui_editor/docs/REQUIREMENTS.md for the story and AR-00024, AR-00025, AR-00030."
 ```
 
 ## Product Owner Handoff
@@ -40,17 +40,17 @@ Product owner decision (approved)
 You approved the plan as proposed, so nothing changed:
 - MVP: components only.
 - Increment order: INC-1 to INC-6 as listed.
-- Deferred: GEDT-STORY-00013 stays deferred.
+- Deferred: UI-STORY-00013 stays deferred.
 - Next action: start T-01.
 
 Handoff to the developer agent
 
 I can't start the developer agent from here. Pass it this:
 
-- Story: GEDT-STORY-00019, "As a maintainer, I want a native Linux app so that I edit SADs on my workstation".
+- Story: GUI-STORY-00019, "As a maintainer, I want a native Linux app so that I edit SADs on my workstation".
 - Task: T-01, build pipeline.
 - Increment: MVP.
-- Requirements: GEDT-AR-00024, GEDT-AR-00025 and GEDT-AR-00030. GEDT-AR-00003 and GEDT-AR-00004 follow in T-02.
+- Requirements: ALL-AR-00024, ALL-AR-00025 and ALL-AR-00030. GUI-AR-00003 and GUI-AR-00004 follow in T-02.
 - Depends on: nothing.
 - Size: M.
 - Definition of done:
@@ -63,5 +63,5 @@ I can't start the developer agent from here. Pass it this:
 
 Next step
 
-Hand off to developer: GEDT-STORY-00019, task T-01.
+Hand off to developer: GUI-STORY-00019, task T-01.
 

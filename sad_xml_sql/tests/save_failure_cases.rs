@@ -1,6 +1,6 @@
-//! Tester checks for GEDT-STORY-00002, task T-47 (GEDT-FR-00046).
+//! Tester checks for UI-STORY-00002, task T-47 (CORE-FR-00046).
 //!
-//! GEDT-FR-00046 asks for every save failure as an error value,
+//! CORE-FR-00046 asks for every save failure as an error value,
 //! naming the project file and the cause.
 //! These tests cover failure classes beyond the read-only directory and full disk:
 //! a missing parent directory, a directory as the target, and each unreadable table.
@@ -56,7 +56,7 @@ impl Drop for WorkDir {
 }
 
 /// The message must be exactly `cannot save <file>: <cause>`,
-/// so it names the file and the cause and leaks nothing else (GEDT-FR-00046).
+/// so it names the file and the cause and leaks nothing else (CORE-FR-00046).
 fn assert_message_is_file_and_cause(error: &SaveError, output_file: &str, cause: &str) {
     assert_eq!(error.output_file, output_file);
     assert_eq!(

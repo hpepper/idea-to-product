@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when the cargo audit advisory exception list differs from either policy file:
-# deny.toml or deny-gui_editor.toml (GEDT-AR-00025).
+# deny.toml or deny-gui_editor.toml (ALL-AR-00025).
 # `cargo audit` reads .cargo/audit.toml, which has no reason field,
 # while `cargo deny` reads deny.toml or deny-gui_editor.toml, which require one.
 # Mirroring the lists keeps every exception documented with a reason in both policy files.

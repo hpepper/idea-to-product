@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 # Rootful docker is never used, because access to it is root access to the host
-# (GEDT-AR-00061), so the build stops unless docker is rootless.
+# (ALL-AR-00061), so the build stops unless docker is rootless.
 # Rootless docker maps container root to you, so the files the container writes are
 # owned by you without a --user flag.
 # Engine output is only compared as text, never evaluated.

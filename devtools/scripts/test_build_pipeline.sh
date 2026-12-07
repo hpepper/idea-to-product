@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Checks for the build pipeline of GEDT-STORY-00019: T-01, the T-54 tool image,
+# Checks for the build pipeline of GUI-STORY-00019: T-01, the T-54 tool image,
 # and the T-60 shellcheck gate.
-# Covers GEDT-AR-00024, GEDT-AR-00025, GEDT-AR-00030, GEDT-AR-00034, GEDT-AR-00055,
-# and GEDT-AR-00056, plus the container user of WFST-AR-00176 and WFST-TR-00177
+# Covers ALL-AR-00024, ALL-AR-00025, ALL-AR-00030, ALL-AR-00034, ALL-AR-00055,
+# and ALL-AR-00056, plus the container user of WFST-AR-00176 and WFST-TR-00177
 # and the one test command of WFST-STORY-00007-Criterion-3,
 # without a container engine:
 # static inspection of build_gui_editor.sh, the Containerfile, and the policy files,
@@ -192,7 +192,7 @@ base_build_arg() {
 }
 engine_called() { [[ -s "$FAKE_STATE/calls" ]]; }
 
-# --- GEDT-AR-00025 / T-01 AC1: build_gui_editor.sh builds gui_editor, not amber-dos ---
+# --- ALL-AR-00025 / T-01 AC1: build_gui_editor.sh builds gui_editor, not amber-dos ---
 if grep -q 'amber-dos' "$SCRIPT_DIR/build_gui_editor.sh"; then
     fail "AR-00025_AC1_no_amber_dos" "build_gui_editor.sh still names amber-dos"
 else
@@ -552,7 +552,7 @@ else
 fi
 BUILD_ARGS=()
 
-# GEDT-AR-00025 AC1: a fake `docker` whose `--version` and `info` replies come from files,
+# ALL-AR-00025 AC1: a fake `docker` whose `--version` and `info` replies come from files,
 # so a case can mimic rootless docker or a broken engine.
 # Runs build_gui_editor.sh against a probe engine; sets $rc, $out, and $probe_dir.
 run_probe() {
@@ -602,38 +602,38 @@ run_probe rootless-only "$docker_version" 0 '["name=rootless"]'
 expect_user_args none "WFST-AR-00176_build_sh_rootless_docker_single_option_runs_without_user"
 run_probe rootless-last "$docker_version" 0 '["name=seccomp,profile=builtin","name=rootless"]'
 expect_user_args none "WFST-AR-00176_build_sh_rootless_docker_last_option_runs_without_user"
-# GEDT-AR-00061: rootful docker is never used, so the run refuses before any container starts.
+# ALL-AR-00061: rootful docker is never used, so the run refuses before any container starts.
 run_probe rootful "$docker_version" 0 "$rootful_info"
-expect_refused "GEDT-AR-00061_build_sh_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
 run_probe empty-options "$docker_version" 0 '[]'
-expect_refused "GEDT-AR-00061_build_sh_refuses_docker_without_options" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_docker_without_options" "$ROOTFUL_CAUSE" "$out"
 
-# GEDT-AR-00061: a failed `docker info` cannot confirm rootless docker,
+# ALL-AR-00061: a failed `docker info` cannot confirm rootless docker,
 # so the run refuses whatever the output says.
 FAILED_INFO_CAUSE="docker info failed"
 run_probe info-fails "$docker_version" 1 "$rootless_info"
-expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info" "$FAILED_INFO_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_failing_info" "$FAILED_INFO_CAUSE" "$out"
 run_probe info-fails-rootful "$docker_version" 1 "$rootful_info"
-expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info_with_rootful_output" \
+expect_refused "ALL-AR-00061_build_sh_refuses_failing_info_with_rootful_output" \
     "$FAILED_INFO_CAUSE" "$out"
 run_probe info-fails-empty "$docker_version" 125 ""
-expect_refused "GEDT-AR-00061_build_sh_refuses_failing_info_without_output" \
+expect_refused "ALL-AR-00061_build_sh_refuses_failing_info_without_output" \
     "$FAILED_INFO_CAUSE" "$out"
 # A successful `info` without the exact rootless entry counts as rootful docker, so it refuses.
 run_probe garbage "$docker_version" 0 'Cannot connect to the Docker daemon, name=rootless'
-expect_refused "GEDT-AR-00061_build_sh_refuses_garbage_info" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_garbage_info" "$ROOTFUL_CAUSE" "$out"
 run_probe unbracketed "$docker_version" 0 '"name=rootless"'
-expect_refused "GEDT-AR-00061_build_sh_refuses_unbracketed_rootless" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_unbracketed_rootless" "$ROOTFUL_CAUSE" "$out"
 run_probe rootlessx "$docker_version" 0 '["name=rootlessx"]'
-expect_refused "GEDT-AR-00061_build_sh_refuses_rootlessx" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_rootlessx" "$ROOTFUL_CAUSE" "$out"
 run_probe prefixed "$docker_version" 0 '["xname=rootless"]'
-expect_refused "GEDT-AR-00061_build_sh_refuses_prefixed_rootless" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_prefixed_rootless" "$ROOTFUL_CAUSE" "$out"
 run_probe two-arrays "$docker_version" 0 $'["name=seccomp"]\n["name=rootless"]'
-expect_refused "GEDT-AR-00061_build_sh_refuses_multiline_info" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_multiline_info" "$ROOTFUL_CAUSE" "$out"
 run_probe trailing-text "$docker_version" 0 '["name=rootless"] trailing'
-expect_refused "GEDT-AR-00061_build_sh_refuses_trailing_text" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_trailing_text" "$ROOTFUL_CAUSE" "$out"
 run_probe leading-text "$docker_version" 0 'leading ["name=rootless"]'
-expect_refused "GEDT-AR-00061_build_sh_refuses_leading_text" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_build_sh_refuses_leading_text" "$ROOTFUL_CAUSE" "$out"
 
 # Engine output is compared as text and never evaluated.
 probe_marker="$WORK/probe-evaluated"
@@ -644,7 +644,7 @@ for payload in \
     "[\"name=\`touch $probe_marker\`rootless\"]"; do
     probe_index=$((probe_index + 1))
     run_probe "subst-$probe_index" "$docker_version" 0 "$payload"
-    expect_refused "GEDT-AR-00061_build_sh_refuses_command_substitution[${payload//$WORK/WORK}]" \
+    expect_refused "ALL-AR-00061_build_sh_refuses_command_substitution[${payload//$WORK/WORK}]" \
         "$ROOTFUL_CAUSE" "$out"
     if [[ ! -e "$probe_marker" ]]; then
         pass "AR-00025_AC1_engine_user_mapping_info_output_not_evaluated[${payload//$WORK/WORK}]"
@@ -671,7 +671,7 @@ else
     fail "AR-00025_AC4_container_failure_propagates" "rc=$rc out=$out"
 fi
 
-# GEDT-AR-00025: no engine found fails cleanly, with a clear message and no run.
+# ALL-AR-00025: no engine found fails cleanly, with a clear message and no run.
 # bash runs build_gui_editor.sh directly,
 # so the shebang's `env bash` lookup cannot fail first.
 # The PATH holds only the tools that build_gui_editor.sh uses before the engine check,
@@ -772,20 +772,20 @@ expect_refused "WFST-TR-00177_check_shellcheck_refuses_failing_info" "$FAILED_IN
 run_tool_image CONTAINER_ENGINE="$WORK/missing-engine/docker" bash "$TOOL_IMAGE_SH" run . true
 expect_refused "WFST-TR-00177_tool_image_run_refuses_missing_engine" "$FAILED_INFO_CAUSE" "$err"
 
-# GEDT-AR-00061: rootful docker is never used, so every caller refuses it before any container starts.
+# ALL-AR-00061: rootful docker is never used, so every caller refuses it before any container starts.
 make_engine "$WORK/probe-tool-rootful/docker" 0 "Docker version 27.3.1" 0 \
     '["name=seccomp,profile=builtin"]'
 run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$TOOL_IMAGE_SH" run . true
-expect_refused "GEDT-AR-00061_tool_image_run_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+expect_refused "ALL-AR-00061_tool_image_run_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
 run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$TOOL_IMAGE_SH" build
-expect_refused "GEDT-AR-00061_tool_image_build_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+expect_refused "ALL-AR-00061_tool_image_build_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
 run_check_shellcheck CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$CHECK_SHELLCHECK_SH"
-expect_refused "GEDT-AR-00061_check_shellcheck_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
+expect_refused "ALL-AR-00061_check_shellcheck_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$out"
 
-# GEDT-AR-00025: check_dependencies.sh runs the dependency checks of sad2md and sad_xml_sql
+# ALL-AR-00025: check_dependencies.sh runs the dependency checks of sad2md and sad_xml_sql
 # in one tool image run, after the rootless check and the image check.
 run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" bash "$CHECK_DEPENDENCIES_SH"
-expect_refused "GEDT-AR-00061_check_dependencies_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
+expect_refused "ALL-AR-00061_check_dependencies_refuses_rootful_docker" "$ROOTFUL_CAUSE" "$err"
 run_tool_image CONTAINER_ENGINE="$WORK/probe-tool-info-fails/docker" bash "$CHECK_DEPENDENCIES_SH"
 expect_refused "WFST-TR-00177_check_dependencies_refuses_failing_info" "$FAILED_INFO_CAUSE" "$err"
 run_tool_image CONTAINER_ENGINE="$WORK/bin/docker" bash "$CHECK_DEPENDENCIES_SH" sad2md
@@ -853,14 +853,14 @@ if [[ $rc -ne 0 && ! -e "$SANDBOX/.cargo-home" && ! -e "$SANDBOX/test-output" \
 else
     fail "WFST-TR-00177_failing_info_creates_no_host_file" "rc=$rc err=$err"
 fi
-# GEDT-AR-00061: a refused rootful run creates nothing on the host either.
+# ALL-AR-00061: a refused rootful run creates nothing on the host either.
 run_tool_image_fresh_mounts CONTAINER_ENGINE="$WORK/probe-tool-rootful/docker" \
     bash "$TOOL_IMAGE_SH" run gui_editor true
 if [[ $rc -ne 0 && ! -e "$SANDBOX/.cargo-home" && ! -e "$SANDBOX/test-output" \
     && ! -e "$WORK/argv" ]]; then
-    pass "GEDT-AR-00061_rootful_docker_creates_no_host_file"
+    pass "ALL-AR-00061_rootful_docker_creates_no_host_file"
 else
-    fail "GEDT-AR-00061_rootful_docker_creates_no_host_file" "rc=$rc err=$err"
+    fail "ALL-AR-00061_rootful_docker_creates_no_host_file" "rc=$rc err=$err"
 fi
 # WFST-STORY-00007-Criterion-3: one tool image command runs the tests of the tool,
 # whose exit status is the exit status of the tests, and a refused run fails that command.
@@ -1585,7 +1585,7 @@ if grep -qxF 'bash /scripts/check_advisory_ignores.sh' <<<"$script" \
 else
     fail "AR-00025_AC4_container_checks_ignore_lists_first" "check missing or after cargo build"
 fi
-# GEDT-AR-00025 AC4: the supply-chain checks run before the build,
+# ALL-AR-00025 AC4: the supply-chain checks run before the build,
 # so a flagged dependency never runs its build script or proc macros.
 # The exact sequence also rules out any other command slipping in before the checks.
 expected_script='set -euo pipefail
@@ -1723,7 +1723,7 @@ id = \"${hidden_id}\"
 reason = \"not reachable\"" "$audit_empty"
 expect_check fail "AR-00025_AC4_deny_array_of_tables_hidden_id_fails"
 
-# GEDT-AR-00025, T-02: deny-gui_editor.toml is checked like deny.toml.
+# ALL-AR-00025, T-02: deny-gui_editor.toml is checked like deny.toml.
 # Runs the check with its own deny-gui_editor.toml content, or without the file; sets $rc.
 check_ignores_gui() {
     check_ignores "$1" "$3"
@@ -1770,7 +1770,7 @@ ignore = []
 id = \"RUSTSEC-2021-0003\"" "$audit_empty"
 expect_check fail "AR-00025_T02_gui_policy_array_of_tables_id_fails"
 
-# GEDT-AR-00025 AC4: a file without a final newline is read to its last line, fail-closed.
+# ALL-AR-00025 AC4: a file without a final newline is read to its last line, fail-closed.
 # Runs the check on files written without a trailing newline; sets $rc.
 check_ignores_no_eol() {
     printf '%s' "$1" >"$IGN/deny.toml"
@@ -1835,7 +1835,7 @@ done
 
 # TODO are you insane what the fuck is all this shit good for? are you truing to prove that an application works? The first leason in theoretical computing is was proven that you cannot prove that a program works. What is someone sees this test and then create an evil application that can asnwer these questions correctly? are you indicating that we can't trust the debian releases?????????
 
-# --- T-60 GEDT-AR-00034: shellcheck comes from the Debian archive through apt ---
+# --- T-60 ALL-AR-00034: shellcheck comes from the Debian archive through apt ---
 # shellcheck source=SCRIPTDIR/tool_image.sh
 TOOL_VERSION_SCRIPT_TEXT="$(source "$TOOL_IMAGE_SH" && echo "$TOOL_VERSION_SCRIPT")"
 expected="/usr/bin/shellcheck --version >/dev/null"
@@ -1866,7 +1866,7 @@ else
     fail "AR-00034_T60_apt_keeps_signature_check" "Containerfile holds $weakening_option_found"
 fi
 
-# --- T-60 GEDT-AR-00055 and GEDT-AR-00056: the shellcheck gate ---
+# --- T-60 ALL-AR-00055 and ALL-AR-00056: the shellcheck gate ---
 # Planted directive lines spell the directive word through $SC,
 # so the gate does not read these test lines as directives of this script.
 SC=shellcheck
@@ -1904,7 +1904,7 @@ else
     fail "AR-00055_T60_build_runs_shellcheck_at_default_settings_over_tracked_scripts" "rc=$rc command=$(shellcheck_command | tr '\n' ' ') out=$out"
 fi
 # The shellcheck run sees only the read-only repository, with no network and no -e entry,
-# so it writes nothing to the host (GEDT-AR-00043).
+# so it writes nothing to the host (ALL-AR-00043).
 shellcheck_volumes="$(grep -A1 -xF -- -v "$FAKE_STATE/shellcheck.argv" | grep -vxF -e -v -e -- || true)"
 if [[ "$shellcheck_volumes" == "$WORK:/repo:ro,z" ]] \
     && grep -qxF -- /repo "$FAKE_STATE/shellcheck.argv" \
@@ -1969,7 +1969,7 @@ unplant sad_xml_sql/tool.bash tui_editor/planted gui_editor/src/lib.rs gui_edito
     aws2xml/out_of_scope.sh root.sh devtools/scripts/planted.sh devtools/src/out_of_scope.sh
 rm -f -- "${WORK:?}/gui_editor/untracked.sh"
 
-# A disable directive needs a reason comment after it on the same line (GEDT-AR-00056).
+# A disable directive needs a reason comment after it on the same line (ALL-AR-00056).
 plant gui_editor/planted.sh '#!/usr/bin/env bash' "# $SC disable=SC2016"
 run_build CONTAINER_ENGINE="$WORK/bin/docker"
 if [[ $rc -ne 0 && ! -e "$WORK/argv" && ! -e "$FAKE_STATE/shellcheck.argv" \

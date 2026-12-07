@@ -3,7 +3,7 @@
 
 # TODO what the actual fuck does this script actually do? should we have a script that checks this script......
 
-# Builds, checks, and runs the gui_editor tool image (GEDT-AR-00034, T-54, T-60).
+# Builds, checks, and runs the gui_editor tool image (ALL-AR-00034, T-54, T-60).
 # The image comes from devtools/scripts/Containerfile:
 # the pinned official Rust image plus cargo-audit, cargo-deny, clippy, rustfmt,
 # and the Debian trixie shellcheck package.
@@ -47,7 +47,7 @@ ${CLIPPY_VERSION_LINE}"
 # One command per line, in the order of EXPECTED_TOOL_VERSIONS.
 # build_gui_editor.sh runs cargo-audit and cargo-deny by the same absolute paths,
 # so the check covers the binaries that run and no cargo [alias] can replace them.
-# The shellcheck package has no version pin (GEDT-AR-00034),
+# The shellcheck package has no version pin (ALL-AR-00034),
 # so the last command only proves that it starts, and prints nothing.
 TOOL_VERSION_SCRIPT='set -eu
 /usr/local/cargo/bin/cargo-audit --version
@@ -84,7 +84,7 @@ select_engine() {
 
 # Refuses every engine but rootless docker, and sets USER_ARGS for rootless docker.
 # Rootful docker is never used, because access to it is root access to the host
-# (GEDT-AR-00061).
+# (ALL-AR-00061).
 # Rootless docker maps container root to the host user (WFST-AR-00176),
 # so the run gets no user argument and the files it writes belong to the host user
 # (WFST-TR-00177).

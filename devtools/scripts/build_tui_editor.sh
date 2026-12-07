@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build tui_editor inside a pinned Rust container and run the supply-chain checks.
 # The binary ends up in tui_editor/target/release/tui_editor, owned by you.
-# The build fails on any unignored `cargo audit` or `cargo deny` finding (GEDT-AR-00025).
+# The build fails on any unignored `cargo audit` or `cargo deny` finding (ALL-AR-00025).
 # The checks use the shared policy files in devtools/scripts.
 #
 #   devtools/scripts/build_tui_editor.sh            release build
@@ -60,7 +60,7 @@ esac
 mkdir -p .cargo-home
 
 # Rootful docker is never used, because access to it is root access to the host
-# (GEDT-AR-00061), so the build stops unless docker is rootless.
+# (ALL-AR-00061), so the build stops unless docker is rootless.
 # Rootless docker maps container root to you, so build output is owned by you
 # without a user flag.
 # The engine reports rootless mode as the "name=rootless" entry of its security options;

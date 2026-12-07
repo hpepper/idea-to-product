@@ -66,7 +66,7 @@ WFST-STORY-00008 gets Task-15, a deviation list of the agent definitions; the pr
 - Requirement status: Task-1 closes the gap that lets a retired or superseded requirement return to approved.
 - Test directories: Task-16 closes the predictable shared temporary test directory found in the Task-3 review (WFST-TR-00153 to WFST-TR-00156), before any other open task.
 - Fault input: inspection shows that no caller input makes a write or a directory sync fail on purpose (WFST-AR-00167); the WFST-STORY-00001 re-check pass checks `Workspace::save` against WFST-AR-00167.
-- Test user: the tool image runs on rootless Docker only, and refuses to run when `docker info` fails (WFST-AR-00176, WFST-TR-00177, GEDT-AR-00061); exit status 2 is verified by inspection (WFST-AR-00184, WFST-AR-00209).
+- Test user: the tool image runs on rootless Docker only, and refuses to run when `docker info` fails (WFST-AR-00176, WFST-TR-00177, ALL-AR-00061); exit status 2 is verified by inspection (WFST-AR-00184, WFST-AR-00209).
 
 ### MVP Exit Criteria
 
@@ -184,6 +184,6 @@ flowchart LR
 | Other test files hold their own temporary directory code with the flaw of WFST-TR-00153 to WFST-TR-00156 | MVP | Task-16 covers every test file, not only `tests/cli_support/mod.rs`; the reviewer checks against WFST-TR-00153 |
 | Tests or documents still cite the superseded WFST-AR-00005 or WFST-AR-00063 | MVP | Resolved on 2026-12-04: the tests cite WFST-AR-00159 and WFST-AR-00160, and name WFST-AR-00005 and WFST-AR-00063 only as replaced IDs |
 | A later change cuts the status report rename branch off from exit status 2 while the tests stay green (WFST-AR-00209) | MVP | Every review of `Workspace::save` or `finish_save` checks WFST-AR-00209 by inspection |
-| A dev machine without rootless Docker cannot run any tool image command, `gui_editor` included | MVP | Resolved on 2026-12-04: rootless Docker is the required engine, WFST-AR-00176 and GEDT-AR-00061 |
+| A dev machine without rootless Docker cannot run any tool image command, `gui_editor` included | MVP | Resolved on 2026-12-04: rootless Docker is the required engine, WFST-AR-00176 and ALL-AR-00061 |
 | Task-1 breaks existing tests that set a requirement straight to approved | MVP | Task-1 updates the test helpers; every later test task depends on Task-1 |
 | The declared caller can be spoofed, and the developer, tester, and reviewer have unrestricted Bash (DD-013) | MVP | Guards and inspection; residual risk accepted as an assumption in USER_STORIES.md |

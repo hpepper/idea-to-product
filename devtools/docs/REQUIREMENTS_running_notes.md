@@ -334,7 +334,7 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
   - Defect-13: refusal messages escape only control and invisible characters, so a path shows as typed; WFST-AR-00098 replaces the committed WFST-AR-00035.
 - Build integration, product owner decisions of 2026-12-02: the Apache-2.0 license; WFST-AR-00099 to WFST-AR-00109; DD-012.
   - The work item of the state machine draft also named a version rule, which no requirement covered.
-  - Decided on 2026-12-02 by the product owner: devtools follows the version rule of `gui_editor`, GEDT-AR-00036; WFST-AR-00110 to WFST-AR-00112; the version is 0.2.0.
+  - Decided on 2026-12-02 by the product owner: devtools follows the version rule of `gui_editor`, ALL-AR-00036; WFST-AR-00110 to WFST-AR-00112; the version is 0.2.0.
   - From the final build review on 2026-12-02, main session decision: a change to `devtools/Cargo.lock` alone changes the shipped binary, so it counts for WFST-AR-00110 (Nit-5); a base ref that starts with `-` is an input error under WFST-AR-00112 (Nit-4); both edited in place.
 - Gaps raised to the product owner on 2026-12-01, before the answers above:
   - The import file path in a refusal message is cut at 64 characters, because WFST-AR-00072 shows in full only paths of the application.
@@ -505,7 +505,6 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - Retired: WFST-AR-00166, the skip filter, because no run as uid 0 remains to skip.
 - Unchanged: WFST-AR-00164 stays as the safeguard that makes a run as uid 0 fail; WFST-AR-00009, WFST-AR-00143, and WFST-AR-00162 hold as written.
   - Nit-3 of the WFST-STORY-00006 review is closed by WFST-AR-00171: the WFST-AR-00009 permission tests run only as a non-root user.
-- Devtools requirements, not GEDT: the need concerns the tests of the tool; `gui_editor` owns the script, and no GEDT requirement states the container user.
 - Architect choices, decided by the product owner at the approval gate: WFST-AR-00173 keeps the ownership intent that the script comment of `select_user_args` stated without an ID; DD-019 refuses rootless Docker and a host user with uid 0.
 - Code impact: `select_user_args` in `gui_editor/container/tool_image.sh`; the exit status 2 helper drops `--skip exit_2` from its message, now `run_with_failed_sync` in `tests/cli_support/mod.rs` with the guard `assert_sync_can_fail`; documents that name `--skip exit_2`.
 - Approved on 2026-12-03, product owner answer "Approve all": WFST-AR-00171 to WFST-AR-00174 approved, WFST-AR-00165 superseded with replacement WFST-AR-00174, WFST-AR-00166 retired, DD-017 change and DD-019 accepted.
@@ -518,7 +517,6 @@ Working notes about [REQUIREMENTS.md](REQUIREMENTS.md) from test and review pass
 - `git show HEAD:devtools/docs/REQUIREMENTS.md` failed: "gitfile does not point to a valid repository"; every requirement counts as committed.
 - No requirement change: the refusal after a failed `docker info` is the means by which the script keeps WFST-AR-00173; DD-019 records the choice.
   - WFST-AR-00171 and WFST-AR-00172 hold as written: the container uid is never 0 on that path.
-  - No GEDT requirement: GEDT-AR-00025 does not state the container user, as under Change-request-25.
 - Scope as answered: a non-zero exit of `info`; a successful `info` without the rootless entry still counts as rootful Docker.
 - Nit-1 applied: the DD-019 refusal covers every command of the script, `build` included.
 - Documentation drift fixed: DD-017 Consequences and the Change-request-25 code impact name `run_with_failed_sync` and `assert_sync_can_fail` in `tests/cli_support/mod.rs`.

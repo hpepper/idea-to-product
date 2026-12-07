@@ -12,6 +12,8 @@ Security is the highest priority — it overrides speed, convenience, and code b
 
 - Be extremely succinct and concise.
 - Avoid conversational filler, introductory remarks, or summarizing code unless explicitly requested.
+- Succinct: the answer first; every word carries something the reader needs; no restating, hedging, or recaps.
+- Relay an agent report as its outcome and its open decisions only, never in full.
 
 
 ## Document templates
@@ -144,6 +146,13 @@ On changes, update relevant docs:
 - Mermaid only.
 - Layout: outside = left, inside (described component) = right.
 
+## Disagreement
+
+- When you disagree with a user or product owner proposal, the first line of the reply is "I disagree:" plus your alternative in one sentence.
+- Ask the decision with AskUserQuestion: the user's proposal first, labeled "(yours)", then yours; each option shows a concrete example.
+- An answer picks your alternative only when it names your option; otherwise keep the user's proposal.
+- Keep a reply that disagrees to 5 lines or fewer.
+
 ## Requirement sources
 
 - The only sources of requirements are `<app>/docs/REQUIREMENTS.md`, `<app>/docs/USER_STORIES.md`, and the product owner answers that `planstatemachine answer find` returns.
@@ -155,13 +164,13 @@ On changes, update relevant docs:
 
 ## Languages
 
-- Committed files hold only Rust and Bash (GEDT-AR-00032, GEDT-AR-00033 in `gui_editor/docs/REQUIREMENTS.md`).
+- Committed files hold only Rust and Bash (ALL-AR-00032, ALL-AR-00033 in `editor/docs/REQUIREMENTS.md`).
 - Propose tools, scripts, hooks, and tests in Rust or Bash only; never Python, JavaScript, or another language.
 
 ## Container engine
 
 - Docker is the only container engine; never mention podman unless podman is critical to the task.
-- Rootful Docker is never used: never run, propose, or offer it, not even as a fallback (GEDT-AR-00061 in `gui_editor/docs/REQUIREMENTS.md`).
+- Rootful Docker is never used: never run, propose, or offer it, not even as a fallback (ALL-AR-00061 in `editor/docs/REQUIREMENTS.md`).
 - Agents run containers only with a rootless engine.
 - Before the first container command of a run, check the engine:
   - Docker: `docker info --format '{{json .SecurityOptions}}'` lists `name=rootless`.

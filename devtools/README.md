@@ -72,19 +72,19 @@ Current status:
 
 `devtools/scripts` holds the build, support, and release scripts of every crate in the repository.
 Each script runs from any directory unless the table says otherwise.
-The shellcheck gate checks every script here (GEDT-AR-00055).
+The shellcheck gate checks every script here (ALL-AR-00055).
 
 | File | Purpose |
 |---|---|
 | `.cargo/audit.toml` | `cargo audit` advisory exceptions, mirrored in both deny policy files. |
-| `Containerfile` | Definition of the pinned tool image (GEDT-AR-00034). |
+| `Containerfile` | Definition of the pinned tool image (ALL-AR-00034). |
 | `aws2xml_test_dump.sh` | Runs `aws2xml` against the current AWS account, then renders the dump with `sad2md`. |
 | `build_aws2xml.sh` | Builds `aws2xml` with the host cargo; `--debug` for a debug build. |
 | `build_gui_editor.sh` | Builds `gui_editor` in the tool image after the shellcheck gate and the supply-chain checks; `--debug` for a debug build. |
 | `build_tui_editor.sh` | Builds `tui_editor` in a pinned Rust container after the supply-chain checks; `--debug` for a debug build. |
 | `check_advisory_ignores.sh` | Fails when the advisory exception lists of `.cargo/audit.toml` and the deny policy files differ. |
 | `check_dependencies.sh` | Runs `cargo audit` and `cargo deny` for `sad2md` and `sad_xml_sql` in the tool image. |
-| `check_shellcheck.sh` | Shellcheck gate over the tracked scripts (GEDT-AR-00055, GEDT-AR-00056). |
+| `check_shellcheck.sh` | Shellcheck gate over the tracked scripts (ALL-AR-00055, ALL-AR-00056). |
 | `check_version.sh` | Version rule check of `devtools` against a base ref (WFST-AR-00187); run from the repository root. |
 | `deny-gui_editor.toml` | `cargo deny` policy of `gui_editor`. |
 | `deny.toml` | `cargo deny` policy of `sad2md`, `sad_xml_sql`, and `tui_editor`. |
@@ -93,7 +93,7 @@ The shellcheck gate checks every script here (GEDT-AR-00055).
 | `test_build_pipeline.sh` | Tests the build pipeline scripts against a fake container engine. |
 | `tool_image.sh` | Builds, checks, and runs the tool image: `build`, or `run <dir> <command>`. |
 
-Every container script refuses rootful docker (GEDT-AR-00061).
+Every container script refuses rootful docker (ALL-AR-00061).
 
 ## Development environment
 

@@ -341,12 +341,12 @@ fn wfst_story_00009_criterion_1_every_item_is_in_the_state_with_id_and_state() {
 
 /// WFST-STORY-00009-Criterion-1 and WFST-AR-00152, by inspection of the `gui_editor` plan:
 /// every increment, story, task, answer, and pending question of the import file that the
-/// planner prepared from `gui_editor/docs/PLAN.md` is in `gui_editor/docs/PLAN_STATE.txt`,
+/// planner prepared from `editor/docs/PLAN.md` is in `editor/docs/PLAN_STATE.txt`,
 /// with its ID, and with its imported task state unless a later request changed the task.
 /// The test reads the two files only, and runs no command on the `gui_editor` state.
 #[test]
 fn wfst_ar_00152_gui_editor_state_holds_every_item_of_the_gui_editor_plan() {
-    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gui_editor/docs");
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../editor/docs");
     let import_text = fs::read_to_string(docs.join("plan_import.txt")).unwrap();
     let state_text = fs::read_to_string(docs.join("PLAN_STATE.txt")).unwrap();
     let imported = store::read_import(&import_text).unwrap();
@@ -417,7 +417,7 @@ fn wfst_ar_00152_gui_editor_state_holds_every_item_of_the_gui_editor_plan() {
         "imported answers changed or reordered"
     );
 
-    // Every task and story ID that `gui_editor/docs/PLAN.md` names is in the state file.
+    // Every task and story ID that `editor/docs/PLAN.md` names is in the state file.
     let plan_text = fs::read_to_string(docs.join("PLAN.md")).unwrap();
     let task_ids: BTreeSet<String> = state.tasks().iter().map(|t| t.id.to_string()).collect();
     let story_ids: BTreeSet<String> = state.stories().iter().map(|s| s.id.to_string()).collect();
@@ -425,7 +425,7 @@ fn wfst_ar_00152_gui_editor_state_holds_every_item_of_the_gui_editor_plan() {
         if word.starts_with("Task-") && word[5..].chars().all(|c| c.is_ascii_digit()) {
             assert!(task_ids.contains(word), "{word} of PLAN.md missing");
         }
-        if word.starts_with("GEDT-STORY-") {
+        if word.starts_with("TEST-STORY-") {
             assert!(story_ids.contains(word), "{word} of PLAN.md missing");
         }
     }
@@ -752,7 +752,7 @@ fn wfst_ar_00157_wfst_ar_00158_imported_covering_tasks_on_one_line_in_plan_order
 /// each approved requirement on its coverage line, in plan order.
 #[test]
 fn wfst_ar_00157_wfst_ar_00158_gui_editor_report_lists_covering_tasks() {
-    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gui_editor/docs");
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../editor/docs");
     let plan = store::read(&fs::read_to_string(docs.join("PLAN_STATE.txt")).unwrap()).unwrap();
     let written = report::write(&plan);
     let order: Vec<String> = plan

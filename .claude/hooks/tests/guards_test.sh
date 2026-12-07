@@ -87,7 +87,7 @@ for role in orchestrator planner; do
     allowed "${role}" "${tool} task show --id '' --app gui_editor"
     allowed "${role}" "${tool} task show --id Task-1 --app ./gui_editor/"
 done
-allowed architect "${tool} req status --id GEDT-FR-00012 --status approved --request architect-r3 --by architect --app gui_editor"
+allowed architect "${tool} req status --id TEST-FR-00012 --status approved --request architect-r3 --by architect --app gui_editor"
 allowed architect "${tool} revision --app gui_editor"
 allowed architect "${tool} next --app gui_editor"
 allowed architect "${tool} task show --id Task-1 --app gui_editor"
@@ -98,7 +98,7 @@ allowed orchestrator "${tool} answer record --item plan --agent orchestrator --q
 allowed orchestrator "${tool} answer record --item plan --agent orchestrator --question 'Why?' --answer 'Line one.
 Line two; with \$HOME, \`date\`, | and > kept literal.' --request orchestrator-r10 --by orchestrator --app gui_editor"
 allowed planner "${tool} import --file gui_editor/docs/plan_import.txt --request planner-r0 --by planner --app gui_editor"
-allowed planner "${tool} task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when FEAT-STORY-00001-Criterion-1 --covers GEDT-FR-00012 --request planner-r1 --by planner --app gui_editor"
+allowed planner "${tool} task add --id Task-1 --story Story-1 --kind story --increment MVP --done-when FEAT-STORY-00001-Criterion-1 --covers TEST-FR-00012 --request planner-r1 --by planner --app gui_editor"
 
 # Each role runs only its own changes, so that no agent passes a product owner gate alone,
 # WFST-AR-00124, WFST-AR-00135, and WFST-AR-00211.
@@ -131,8 +131,8 @@ for role in orchestrator planner architect; do
     done
 done
 blocked planner "${tool} answer record --item plan --agent planner --question 'Approve the plan?' --answer approve --approves-plan --request planner-r9 --by planner --app gui_editor"
-blocked planner "${tool} req status --id GEDT-FR-00012 --status approved --request planner-r3 --by planner --app gui_editor"
-blocked orchestrator "${tool} req status --id GEDT-FR-00012 --status approved --request orchestrator-r3 --by orchestrator --app gui_editor"
+blocked planner "${tool} req status --id TEST-FR-00012 --status approved --request planner-r3 --by planner --app gui_editor"
+blocked orchestrator "${tool} req status --id TEST-FR-00012 --status approved --request orchestrator-r3 --by orchestrator --app gui_editor"
 
 # Another program, or the tool by another path.
 for role in orchestrator planner architect; do
@@ -178,7 +178,7 @@ blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 -
 blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 --by=planner --app gui_editor"
 blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 --by planner --by developer --app gui_editor"
 blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 --by 'planner ' --app gui_editor"
-blocked architect "${tool} req status --id GEDT-FR-00012 --status approved --request architect-r3 --by planner --app gui_editor"
+blocked architect "${tool} req status --id TEST-FR-00012 --status approved --request architect-r3 --by planner --app gui_editor"
 
 # The architect may run only read-only commands and req status.
 for command in "task state --id Task-1 --to done" "story add --id Story-1 --increment MVP" \
@@ -455,7 +455,7 @@ blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 -
 blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 --by p\\'lanner --app gui_editor"
 blocked planner "${tool} task state --id Task-1 --to done --request planner-r7 --byx planner --by developer --app gui_editor"
 blocked orchestrator "${tool} task state --id Task-1 --to done --request planner-r7 --by architect --app gui_editor"
-blocked architect "${tool} req status --id GEDT-FR-00012 --status approved --request architect-r3 --by orchestrator --app gui_editor"
+blocked architect "${tool} req status --id TEST-FR-00012 --status approved --request architect-r3 --by orchestrator --app gui_editor"
 
 # The plan state write guard.
 for tool_name in Write Edit; do

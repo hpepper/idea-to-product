@@ -16,7 +16,7 @@ Readers are the product owner, the architect, the planner, and the developers.
 - Included file: SAD XML file named by an `<Include>` element of the including project file.
 - Main file: Project file the user selects; the file that holds the `<Include>` elements.
 - SAD: Software Architecture Documentation.
-- Tool image: Build image of GEDT-AR-00034, defined in `devtools/scripts/Containerfile`.
+- Tool image: Build image of ALL-AR-00034, defined in `devtools/scripts/Containerfile`.
 
 ### References
 
@@ -82,9 +82,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | git, aws2xml, text editor | Adjacent | Change project files outside the editor. | [REQUIREMENTS.md](REQUIREMENTS.md#feature-interaction) |
 | gui_editor | The Work | Edits SAD XML projects. | [REQUIREMENTS.md](REQUIREMENTS.md) |
-| Included file | Adjacent | SAD XML file named by an `<Include>` element. | GEDT-FR-00042 to GEDT-FR-00045 |
-| Main file | Adjacent | SAD XML file the user selects. | GEDT-FR-00001, GEDT-FR-00004 |
-| Maintainer | Adjacent | Edits and saves the project. | GEDT-STORY-00002, GEDT-STORY-00026 |
+| Included file | Adjacent | SAD XML file named by an `<Include>` element. | CORE-FR-00042, CORE-FR-00043, CORE-FR-00044, UI-FR-00045 |
+| Main file | Adjacent | SAD XML file the user selects. | CORE-FR-00001, CORE-FR-00004 |
+| Maintainer | Adjacent | Edits and saves the project. | UI-STORY-00002, CORE-STORY-00026 |
 
 #### Primary components interconnection
 
@@ -98,35 +98,35 @@ flowchart LR
 | Entity | Type | Description | Reference |
 | --- | --- | --- | --- |
 | Core | Component | Detects external changes and writes files. | [DD-001](#dd-001-external-change-of-an-included-file) |
-| egui UI | Component | Shows the save prompt and warnings. | GEDT-FR-00009, GEDT-FR-00045 |
-| In-process requests | Connector | Rust function requests and error values. | GEDT-FR-00046 |
+| egui UI | Component | Shows the save prompt and warnings. | UI-FR-00009, UI-FR-00045 |
+| In-process requests | Connector | Rust function requests and error values. | CORE-FR-00046 |
 
 #### Decision drivers
 
 | ID | Driver | Source |
 | --- | --- | --- |
-| GEDT-AR-00001 | SAD XML files are the only persistent store. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-AR-00007 | Interrupted save leaves old or new content. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-AR-00009 | Project data stays in project files. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-AR-00012 | Malformed input gives an error value, no panic. | [Security](REQUIREMENTS.md#security) |
-| GEDT-AR-00016 | Query values are bound parameters. | [Security](REQUIREMENTS.md#security) |
-| GEDT-AR-00025 | Locked dependencies, advisory and policy checks. | [Security](REQUIREMENTS.md#security) |
-| GEDT-AR-00029 | UI frame under 100 ms during load and save. | [Performance](REQUIREMENTS.md#performance) |
-| GEDT-AR-00030 | `sad2md` and `tui_editor` tests keep passing. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-AR-00034 | Pinned official Rust base, pinned tools, shellcheck. | [Platforms](REQUIREMENTS.md#platforms) |
-| GEDT-AR-00037 | Zero lint warnings. | [Platforms](REQUIREMENTS.md#platforms) |
-| GEDT-AR-00038 | Standard Rust formatting. | [Platforms](REQUIREMENTS.md#platforms) |
-| GEDT-AR-00039 | No unexempted duplicate crate versions. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
-| GEDT-AR-00043 | Container writes only to three host paths. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
-| GEDT-AR-00050 | x86_64 Linux is the only host platform. | [Platforms](REQUIREMENTS.md#platforms) |
-| GEDT-AR-00055 | Zero shellcheck findings in checked crate scripts. | [Platforms](REQUIREMENTS.md#platforms) |
-| GEDT-AR-00059 | Advisory data fetched fresh in each run. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
-| GEDT-FR-00005 | Save without edits keeps DTD content. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-FR-00009 | Ask before overwriting a file changed on disk. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-FR-00018 | Offer only view values that `sad2md` processes. | [Viewpackets](REQUIREMENTS.md#viewpackets) |
-| GEDT-FR-00037 | Cross-project reference is the component address. | [Multiple projects](REQUIREMENTS.md#multiple-projects) |
-| GEDT-FR-00042 | Included file: load Component and Team only. | [Storage](REQUIREMENTS.md#storage) |
-| GEDT-FR-00043 | Included file: write Component elements only. | [Storage](REQUIREMENTS.md#storage) |
+| CORE-AR-00001 | SAD XML files are the only persistent store. | [Storage](REQUIREMENTS.md#storage) |
+| CORE-AR-00007 | Interrupted save leaves old or new content. | [Storage](REQUIREMENTS.md#storage) |
+| CORE-AR-00009 | Project data stays in project files. | [Storage](REQUIREMENTS.md#storage) |
+| CORE-AR-00012 | Malformed input gives an error value, no panic. | [Security](REQUIREMENTS.md#security) |
+| CORE-AR-00016 | Query values are bound parameters. | [Security](REQUIREMENTS.md#security) |
+| ALL-AR-00025 | Locked dependencies, advisory and policy checks. | [Security](REQUIREMENTS.md#security) |
+| UI-AR-00029 | UI frame under 100 ms during load and save. | [Performance](REQUIREMENTS.md#performance) |
+| ALL-AR-00030 | `sad2md` and `tui_editor` tests keep passing. | [Storage](REQUIREMENTS.md#storage) |
+| ALL-AR-00034 | Pinned official Rust base, pinned tools, shellcheck. | [Platforms](REQUIREMENTS.md#platforms) |
+| ALL-AR-00037 | Zero lint warnings. | [Platforms](REQUIREMENTS.md#platforms) |
+| ALL-AR-00038 | Standard Rust formatting. | [Platforms](REQUIREMENTS.md#platforms) |
+| ALL-AR-00039 | No unexempted duplicate crate versions. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
+| ALL-AR-00043 | Container writes only to three host paths. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
+| ALL-AR-00050 | x86_64 Linux is the only host platform. | [Platforms](REQUIREMENTS.md#platforms) |
+| ALL-AR-00055 | Zero shellcheck findings in checked crate scripts. | [Platforms](REQUIREMENTS.md#platforms) |
+| ALL-AR-00059 | Advisory data fetched fresh in each run. | [Build and supply chain](REQUIREMENTS.md#build-and-supply-chain) |
+| CORE-FR-00005 | Save without edits keeps DTD content. | [Storage](REQUIREMENTS.md#storage) |
+| UI-FR-00009 | Ask before overwriting a file changed on disk. | [Storage](REQUIREMENTS.md#storage) |
+| UI-FR-00018 | Offer only view values that `sad2md` processes. | [Viewpackets](REQUIREMENTS.md#viewpackets) |
+| CORE-FR-00037 | Cross-project reference is the component address. | [Multiple projects](REQUIREMENTS.md#multiple-projects) |
+| CORE-FR-00042 | Included file: load Component and Team only. | [Storage](REQUIREMENTS.md#storage) |
+| CORE-FR-00043 | Included file: write Component elements only. | [Storage](REQUIREMENTS.md#storage) |
 
 #### Decision log
 
@@ -159,15 +159,15 @@ Accepted on 2026-11-25 by the product owner: option a, prompt for each changed i
 
 - Decision for open question 13 of [REQUIREMENTS.md](REQUIREMENTS.md#open-questions).
 - Product owner answer, quoted: "provide a prompt of file changed on disk with an option to overwrite".
-- No requirement changes; GEDT-FR-00009 already covers every file.
+- No requirement changes; UI-FR-00009 already covers every file.
 
 ### DD-001 Context
 
-A save writes the Component elements of an included file, GEDT-FR-00043, from task Task-51 in Inc-1 onward, under GEDT-STORY-00026.
-The save keeps every other element of that file as on disk, GEDT-FR-00044.
+A save writes the Component elements of an included file, CORE-FR-00043, from task Task-51 in Inc-1 onward, under CORE-STORY-00026.
+The save keeps every other element of that file as on disk, CORE-FR-00044.
 Another program can change the included file between load and save.
 The decision states what the save does with such a file.
-The main file already follows GEDT-FR-00009: the editor asks, and on confirm the session version replaces the whole main file.
+The main file already follows UI-FR-00009: the editor asks, and on confirm the session version replaces the whole main file.
 
 #### Example scenario
 
@@ -184,17 +184,17 @@ The scenario below runs through every option.
 
 ### DD-001 Drivers
 
-- GEDT-AR-00035: write only inside the directory of the main file, checked at write time.
-- GEDT-FR-00009: ask before overwriting a file that changed on disk since the last load or save, also on autosave.
-- GEDT-FR-00043: write to an included file only the Component elements loaded from that file.
-- GEDT-FR-00044: keep the other elements of an included file unchanged.
-- GEDT-FR-00045: warn about skipped edits on Save and exit.
+- CORE-AR-00035: write only inside the directory of the main file, checked at write time.
+- UI-FR-00009: ask before overwriting a file that changed on disk since the last load or save, also on autosave.
+- CORE-FR-00043: write to an included file only the Component elements loaded from that file.
+- CORE-FR-00044: keep the other elements of an included file unchanged.
+- UI-FR-00045: warn about skipped edits on Save and exit.
 
 ### DD-001 Options
 
 #### Option a: prompt for each changed included file
 
-The GEDT-FR-00009 prompt covers each included file, one prompt per changed file.
+The UI-FR-00009 prompt covers each included file, one prompt per changed file.
 On confirm, the save writes the session Component elements and copies every other element from the file as on disk at write time.
 On decline, the save leaves the included file as on disk, and the edits stay unsaved in the session.
 
@@ -216,7 +216,7 @@ Result in the example:
 Pros:
 
 - Same rule and same dialog as the main file, so the user learns one behaviour.
-- GEDT-FR-00009 already says "a file", so option a needs no requirement change.
+- UI-FR-00009 already says "a file", so option a needs no requirement change.
 - The user decides; no edit and no external change is lost without a prompt.
 - Overwrite loses less than for the main file, because the save keeps every non-Component element from disk.
 - Lowest cost: reuses the change detection and dialog of the main file.
@@ -243,13 +243,13 @@ Pros:
 Cons:
 
 - The user believes the rename is saved; the rename is lost at exit without notice.
-- Breaks the GEDT-FR-00045 intent that no edit is lost silently.
+- Breaks the UI-FR-00045 intent that no edit is lost silently.
 - Differs from the main file, which prompts.
-- Needs an amended GEDT-FR-00009.
+- Needs an amended UI-FR-00009.
 
 #### Option c: the save fails
 
-Before writing any file, the save checks every file; one changed included file fails the whole save with an error, GEDT-FR-00046 to GEDT-FR-00048.
+Before writing any file, the save checks every file; one changed included file fails the whole save with an error, CORE-FR-00046, UI-FR-00047, UI-FR-00048.
 
 What the user sees:
 
@@ -270,11 +270,11 @@ Cons:
 - No way out inside the editor: the user must revert `payments.xml` outside the editor, which drops the teammate's change, or close the editor and lose the edits.
 - Blocks the save of the main file too, though the main file did not change.
 - Differs from the main file, which prompts.
-- Needs an amended GEDT-FR-00009.
+- Needs an amended UI-FR-00009.
 
 #### Option d: skip the changed included file and warn
 
-Like option b, but the save shows a non-modal warning, like GEDT-FR-00045.
+Like option b, but the save shows a non-modal warning, like UI-FR-00045.
 
 What the user sees:
 
@@ -290,13 +290,13 @@ Pros:
 
 - No external change is lost.
 - The user knows which edits are not saved.
-- Reuses the GEDT-FR-00045 warning.
+- Reuses the UI-FR-00045 warning.
 
 Cons:
 
 - The only way to keep the rename is to reopen the project and repeat the edit by hand.
 - Differs from the main file, which prompts.
-- Needs an amended GEDT-FR-00009.
+- Needs an amended UI-FR-00009.
 
 #### Option e: merge by component, prompt on conflict
 
@@ -326,7 +326,7 @@ Pros:
 Cons:
 
 - Highest cost: baseline snapshot, three-way compare, session reload, conflict dialog, and many test fixtures.
-- Writes components that the session did not load, so GEDT-FR-00043 needs an amendment.
+- Writes components that the session did not load, so CORE-FR-00043 needs an amendment.
 - Differs from the main file, which has no merge.
 - More code that writes files, so more room for a merge defect that writes wrong data.
 
@@ -337,8 +337,8 @@ Cons:
 | Consistency with the main file | Same | Different | Different | Different | Different |
 | Data loss risk | Medium: on Overwrite, external Component changes | High: user edits lost silently | Medium: user must drop one side | Medium: user edits need manual redo | Low: conflicts only |
 | Implementation and test cost | Low | Low | Low | Low to medium | High |
-| Requirement change | None | GEDT-FR-00009 | GEDT-FR-00009 | GEDT-FR-00009 | GEDT-FR-00009, GEDT-FR-00043 |
-| Security | Writes only after confirm and the GEDT-AR-00035 check | No write to the changed file | No write at all; fails closed | No write to the changed file | Most write logic; a merge defect writes wrong data |
+| Requirement change | None | UI-FR-00009 | UI-FR-00009 | UI-FR-00009 | UI-FR-00009, CORE-FR-00043 |
+| Security | Writes only after confirm and the CORE-AR-00035 check | No write to the changed file | No write at all; fails closed | No write to the changed file | Most write logic; a merge defect writes wrong data |
 | User effort | One click per changed file per save | None, until the loss shows | High: resolve outside the editor | Medium: redo edits after reopen | Low; one click per conflict |
 
 ### DD-001 Decision
@@ -349,15 +349,15 @@ Behaviour shared by all options:
 
 - Change detection compares a SHA-256 of the file bytes at the baseline with the bytes on disk just before the write.
   - A modification time compare misses two writes within the clock resolution.
-- Every option that writes an included file repeats the GEDT-AR-00035 path check at write time.
-- The save reads the changed file with the hardened reader, GEDT-AR-00010 to GEDT-AR-00013 and GEDT-AR-00031.
-  - When the changed file fails parsing or the DTD rules, the save of that file fails with the GEDT-FR-00046 error and keeps the file.
+- Every option that writes an included file repeats the CORE-AR-00035 path check at write time.
+- The save reads the changed file with the hardened reader, CORE-AR-00010 to CORE-AR-00013 and CORE-AR-00031.
+  - When the changed file fails parsing or the DTD rules, the save of that file fails with the CORE-FR-00046 error and keeps the file.
 - An external change between the final check and the rename is still lost; the window is the same as for the main file.
-- No option writes Team elements to an included file, GEDT-FR-00043.
+- No option writes Team elements to an included file, CORE-FR-00043.
 
 ### DD-001 Rationale
 
-- GEDT-FR-00009 already covers every file, so option a is the literal reading of the approved requirement and needs no change.
+- UI-FR-00009 already covers every file, so option a is the literal reading of the approved requirement and needs no change.
 - The user sees the same dialog and the same rule as for the main file, and nothing is lost without a prompt.
 - Option a costs the least in Task-51, which is already size L.
 
@@ -366,7 +366,7 @@ Behaviour shared by all options:
 - Overwrite drops components changed or added outside the editor; the dialog text says so.
 - If included files often change during a session, for example through a team `git pull` workflow, option e is the upgrade path in a later increment.
 - The architect closed open question 13 in [REQUIREMENTS.md](REQUIREMENTS.md#open-questions); no requirement changes.
-- Task-51 implements option a under GEDT-STORY-00026.
+- Task-51 implements option a under CORE-STORY-00026.
 
 ## DD-002: In-memory SQLite through sad_xml_sql
 
@@ -382,13 +382,13 @@ The core needs a session model of every loaded project that serves search, filte
 
 ### DD-002 Drivers
 
-- GEDT-AR-00001, GEDT-AR-00009, GEDT-AR-00016, GEDT-AR-00028.
+- CORE-AR-00001, CORE-AR-00009, CORE-AR-00016, UI-AR-00028.
 
 ### DD-002 Options
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| In-memory SQLite through `sad_xml_sql` | Same schema as `sad2md` and `tui_editor`; SQL serves search and filters. | SQL queries need bound parameters, GEDT-AR-00016. |
+| In-memory SQLite through `sad_xml_sql` | Same schema as `sad2md` and `tui_editor`; SQL serves search and filters. | SQL queries need bound parameters, CORE-AR-00016. |
 | On-disk SQLite | Survives a crash. | Second source of truth; extra copy of sensitive data. |
 | Plain Rust structs | No SQL layer. | Duplicates the model and search of `sad_xml_sql`. |
 
@@ -402,7 +402,7 @@ Hold loaded projects in an in-memory SQLite database through the `sad_xml_sql` l
 
 ### DD-002 Consequences
 
-- Every query passes file and user values as bound parameters, GEDT-AR-00016.
+- Every query passes file and user values as bound parameters, CORE-AR-00016.
 
 ## DD-003: Hardened shared library
 
@@ -418,7 +418,7 @@ No separate product owner answer on this decision is recorded.
 
 ### DD-003 Drivers
 
-- GEDT-AR-00012, GEDT-AR-00030, GEDT-FR-00005, GEDT-FR-00046.
+- CORE-AR-00012, ALL-AR-00030, CORE-FR-00005, CORE-FR-00046.
 
 ### DD-003 Options
 
@@ -437,8 +437,8 @@ One parser to secure and test, used by every tool in the repository.
 
 ### DD-003 Consequences
 
-- GEDT-FR-00046 applies to `tui_editor` through the shared core.
-- GEDT-AR-00030 keeps the `sad2md` and `tui_editor` suites passing after each change.
+- CORE-FR-00046 applies to `tui_editor` through the shared core.
+- ALL-AR-00030 keeps the `sad2md` and `tui_editor` suites passing after each change.
 
 ## DD-004: Cross-project references by address
 
@@ -449,11 +449,11 @@ No separate product owner answer on this decision is recorded.
 
 ### DD-004 Context
 
-A viewpacket or relation in one project can reference a component of another loaded project, GEDT-STORY-00017.
+A viewpacket or relation in one project can reference a component of another loaded project, UI-STORY-00017.
 
 ### DD-004 Drivers
 
-- GEDT-FR-00011, GEDT-FR-00036, GEDT-FR-00037, GEDT-FR-00038.
+- CORE-FR-00011, CORE-FR-00036, CORE-FR-00037, UI-FR-00038.
 
 ### DD-004 Options
 
@@ -488,7 +488,7 @@ A crash or kill during save must not leave a truncated project file.
 
 ### DD-005 Drivers
 
-- GEDT-AR-00007, GEDT-AR-00008, GEDT-AR-00009.
+- CORE-AR-00007, CORE-AR-00008, CORE-AR-00009.
 
 ### DD-005 Options
 
@@ -508,7 +508,7 @@ Rename is atomic on Linux file systems, and the temporary file stays on the same
 
 ### DD-005 Consequences
 
-- The temporary file takes permission mode bits no wider than the project file, GEDT-AR-00009.
+- The temporary file takes permission mode bits no wider than the project file, CORE-AR-00009.
 
 ## DD-006: DTD rule check in Rust
 
@@ -523,7 +523,7 @@ The editor checks the DTD rules before each save, and the tests need an independ
 
 ### DD-006 Drivers
 
-- GEDT-AR-00010, GEDT-AR-00011, GEDT-FR-00006, Compatibility quality attribute.
+- CORE-AR-00010, CORE-AR-00011, UI-FR-00006, Compatibility quality attribute.
 
 ### DD-006 Options
 
@@ -556,13 +556,13 @@ The `sad_xml_sql` reader drops the items in [Known save limitations](REQUIREMENT
 
 ### DD-007 Drivers
 
-- GEDT-FR-00001, GEDT-FR-00005.
+- CORE-FR-00001, CORE-FR-00005.
 
 ### DD-007 Options
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| Accept the losses for the first release | First release on time. | The GEDT-STORY-00002 save criterion is not fully met. |
+| Accept the losses for the first release | First release on time. | The UI-STORY-00002 save criterion is not fully met. |
 | Fix the DTD-defined items first | No loss. | Reader, writer, and schema changes for each item; delays the first release. |
 
 ### DD-007 Decision
@@ -575,7 +575,7 @@ The fix needs reader, writer, and schema changes in `sad_xml_sql` for each dropp
 
 ### DD-007 Consequences
 
-- The GEDT-STORY-00002 save criterion is knowingly not fully met.
+- The UI-STORY-00002 save criterion is knowingly not fully met.
 
 ## DD-008: Editor-only reader option for included files
 
@@ -585,11 +585,11 @@ Accepted by the product owner in the answer to open question 5; date not recorde
 
 ### DD-008 Context
 
-The editor loads only Component and Team elements from an included file, GEDT-FR-00042, and `sad2md` output must not change.
+The editor loads only Component and Team elements from an included file, CORE-FR-00042, and `sad2md` output must not change.
 
 ### DD-008 Drivers
 
-- GEDT-AR-00030, GEDT-FR-00042.
+- ALL-AR-00030, CORE-FR-00042.
 
 ### DD-008 Options
 
@@ -623,7 +623,7 @@ The `sad_xml_sql` model does not hold Team `Member`.
 
 ### DD-009 Drivers
 
-- GEDT-FR-00043, GEDT-FR-00044, GEDT-FR-00045.
+- CORE-FR-00043, CORE-FR-00044, UI-FR-00045.
 
 ### DD-009 Options
 
@@ -643,7 +643,7 @@ A Team write-back loses `Member` data that the user did not edit.
 
 ### DD-009 Consequences
 
-- GEDT-FR-00045 warns the user about the unsaved Team edits.
+- UI-FR-00045 warns the user about the unsaved Team edits.
 
 ## DD-010: No editor encryption
 
@@ -658,7 +658,7 @@ Project files can hold sensitive infrastructure details.
 
 ### DD-010 Drivers
 
-- GEDT-AR-00001, GEDT-AR-00009, GEDT-AR-00015.
+- CORE-AR-00001, CORE-AR-00009, ALL-AR-00015.
 
 ### DD-010 Options
 
@@ -673,7 +673,7 @@ The editor adds no encryption; data at rest relies on OS disk encryption.
 
 ### DD-010 Rationale
 
-Data stays on the local machine, GEDT-AR-00009 and GEDT-AR-00015.
+Data stays on the local machine, CORE-AR-00009 and ALL-AR-00015.
 
 ### DD-010 Consequences
 
@@ -689,7 +689,7 @@ Decided on 2026-11-27 by the product owner: "Please record the design decission 
 
 ### DD-011 Context
 
-GEDT-AR-00034 requires a base built from the Docker Official Image for Rust, pinned by version tag and digest.
+ALL-AR-00034 requires a base built from the Docker Official Image for Rust, pinned by version tag and digest.
 The official Rust image comes in several variants that differ in the operating system, the C library, and the installed packages.
 The variant also sets the package archive that [DD-014](#dd-014-shellcheck-source) takes shellcheck from.
 
@@ -700,15 +700,15 @@ Current choice, in `devtools/scripts/Containerfile` and `devtools/scripts/tool_i
 
 ### DD-011 Drivers
 
-- GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00050, GEDT-AR-00055, GEDT-AR-00060.
+- ALL-AR-00034, ALL-AR-00039, ALL-AR-00041, ALL-AR-00050, ALL-AR-00055, ALL-AR-00060.
 
 ### DD-011 Options
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| Alpine, musl libc | Smallest image and fewest packages; Alpine package archive is signature-checked. | Build target changes from `x86_64-unknown-linux-gnu` to a musl target, so the checked dependency graph of GEDT-AR-00039 and GEDT-AR-00041 changes; the GUI crates load the host windowing and graphics libraries at run time, which a musl binary cannot load reliably from a glibc host; the host binary needs rework; shellcheck availability in the Alpine archive not checked. |
-| Debian trixie, full variant (chosen) | glibc, matching the checked target and the glibc-based Fedora host of GEDT-AR-00004; shellcheck in the Debian archive; works today. | Largest image and most packages of the three, so the largest attack surface; the host binary needs a host glibc at least as new as the glibc of the base release. |
-| Debian trixie, slim variant | glibc, same checked target; same Debian archive for shellcheck; smaller image with fewer packages. | Packages that the full variant holds and the build may need must be added, and each addition must fit GEDT-AR-00034; not tested with the GUI crates. |
+| Alpine, musl libc | Smallest image and fewest packages; Alpine package archive is signature-checked. | Build target changes from `x86_64-unknown-linux-gnu` to a musl target, so the checked dependency graph of ALL-AR-00039 and ALL-AR-00041 changes; the GUI crates load the host windowing and graphics libraries at run time, which a musl binary cannot load reliably from a glibc host; the host binary needs rework; shellcheck availability in the Alpine archive not checked. |
+| Debian trixie, full variant (chosen) | glibc, matching the checked target and the glibc-based Fedora host of GUI-AR-00004; shellcheck in the Debian archive; works today. | Largest image and most packages of the three, so the largest attack surface; the host binary needs a host glibc at least as new as the glibc of the base release. |
+| Debian trixie, slim variant | glibc, same checked target; same Debian archive for shellcheck; smaller image with fewer packages. | Packages that the full variant holds and the build may need must be added, and each addition must fit ALL-AR-00034; not tested with the GUI crates. |
 
 ### DD-011 Decision
 
@@ -717,7 +717,7 @@ Debian trixie, full variant.
 ### DD-011 Rationale
 
 - glibc, which the GUI crates of `gui_editor` and the host binary use; Alpine uses musl.
-- The checked build target `x86_64-unknown-linux-gnu` of GEDT-AR-00039 and GEDT-AR-00041 stays the same.
+- The checked build target `x86_64-unknown-linux-gnu` of ALL-AR-00039 and ALL-AR-00041 stays the same.
 - shellcheck comes from the signature-checked archive of the base itself, see [DD-014](#dd-014-shellcheck-source).
 - Alpine rejected: musl changes the checked target and needs rework of the GUI crates and the host binary.
 - Slim rejected: packages the build needs must be added one by one, and the variant is untested with the GUI crates.
@@ -735,11 +735,11 @@ Accepted on 2026-11-25; the product owner approved the Task-1 definition of done
 
 ### DD-012 Context
 
-GEDT-AR-00025 needs a locked dependency resolve, an advisory check, and a policy check; GEDT-AR-00039 and GEDT-AR-00041 need the duplicate and licence checks.
+ALL-AR-00025 needs a locked dependency resolve, an advisory check, and a policy check; ALL-AR-00039 and ALL-AR-00041 need the duplicate and licence checks.
 
 ### DD-012 Drivers
 
-- GEDT-AR-00025, GEDT-AR-00034, GEDT-AR-00039, GEDT-AR-00041, GEDT-AR-00059.
+- ALL-AR-00025, ALL-AR-00034, ALL-AR-00039, ALL-AR-00041, ALL-AR-00059.
 
 ### DD-012 Options
 
@@ -773,11 +773,11 @@ Accepted on 2026-11-25, in the `PLAN.md` Task-2 follow-up row on rustfmt.
 
 ### DD-013 Context
 
-GEDT-AR-00037 and GEDT-AR-00038 name the official Rust linter and formatter of the GEDT-AR-00034 toolchain; those are `clippy` and `rustfmt`.
+ALL-AR-00037 and ALL-AR-00038 name the official Rust linter and formatter of the ALL-AR-00034 toolchain; those are `clippy` and `rustfmt`.
 
 ### DD-013 Drivers
 
-- GEDT-AR-00034, GEDT-AR-00037, GEDT-AR-00038.
+- ALL-AR-00034, ALL-AR-00037, ALL-AR-00038.
 
 ### DD-013 Options
 
@@ -806,12 +806,12 @@ Accepted on 2026-11-27 by the product owner, answers to open questions 28 and 29
 
 ### DD-014 Context
 
-GEDT-AR-00055 runs shellcheck in the tool image.
-Shellcheck is not a cargo crate, so `cargo install --locked` does not apply, and the GEDT-AR-00025 checks do not cover the tool.
+ALL-AR-00055 runs shellcheck in the tool image.
+Shellcheck is not a cargo crate, so `cargo install --locked` does not apply, and the ALL-AR-00025 checks do not cover the tool.
 
 ### DD-014 Drivers
 
-- GEDT-AR-00034, GEDT-AR-00043, GEDT-AR-00055.
+- ALL-AR-00034, ALL-AR-00043, ALL-AR-00055.
 
 ### DD-014 Options
 
@@ -851,7 +851,7 @@ Code in the build container could rewrite host scripts, security defect D-T54-04
 
 ### DD-015 Drivers
 
-- GEDT-AR-00043.
+- ALL-AR-00043.
 
 ### DD-015 Options
 
@@ -888,7 +888,7 @@ Advisory databases in the writable `.cargo-home` could be edited by a test and r
 
 ### DD-016 Drivers
 
-- GEDT-AR-00025, GEDT-AR-00059.
+- ALL-AR-00025, ALL-AR-00059.
 
 ### DD-016 Options
 
@@ -914,15 +914,15 @@ Finding R-T54-01, `PLAN.md` row "Advisory databases, Task-54 follow-up".
 ### DD-017 Status
 
 Accepted by the architect; date not recorded.
-The choice stood in the former wording of GEDT-AR-00029 and moved here when GEDT-AR-00029 was reduced to the need.
+The choice stood in the former wording of UI-AR-00029 and moved here when UI-AR-00029 was reduced to the need.
 
 ### DD-017 Context
 
-GEDT-AR-00029 keeps each UI frame under 100 ms during a load or a save.
+UI-AR-00029 keeps each UI frame under 100 ms during a load or a save.
 
 ### DD-017 Drivers
 
-- GEDT-AR-00027, GEDT-AR-00029.
+- CORE-AR-00027, UI-AR-00029.
 
 ### DD-017 Options
 
@@ -948,7 +948,7 @@ No reason beyond the 100 ms frame target is recorded, and no measurement of the 
 ### DD-018 Status
 
 Accepted by the architect; date not recorded.
-The choice stood in the former wording of GEDT-FR-00018 and moved here when GEDT-FR-00018 was reduced to the need.
+The choice stood in the former wording of UI-FR-00018 and moved here when UI-FR-00018 was reduced to the need.
 
 ### DD-018 Context
 
@@ -956,7 +956,7 @@ The SAD DTD declares ViewType and ViewStyle as CDATA, so the DTD gives no value 
 
 ### DD-018 Drivers
 
-- GEDT-FR-00018.
+- UI-FR-00018.
 
 ### DD-018 Options
 

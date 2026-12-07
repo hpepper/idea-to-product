@@ -27,7 +27,7 @@ A reader must see what an ID refers to without guessing.
 | Voice entry | `Voice-<Voice>-` | `Voice-Customer-1` |
 
 - Use the plain prefix of the table, for example `Defect-4`, not `Command-line-defect-1`; say the area in the text instead.
-- In project documents, criteria and voice entries carry their owner's prefix in front, for example `GEDT-STORY-00002-Criterion-1` and `GEDT-Voice-Customer-7`; the bare `Criterion-` and `Voice-` forms are for examples and test data.
+- In project documents, criteria and voice entries carry their owner's prefix in front, for example `AREA-STORY-00002-Criterion-1` and `AREA-Voice-Customer-7`; the bare `Criterion-` and `Voice-` forms are for examples and test data.
 - Review and test labels such as `Blocker-1`, `Defect-1`, and `Change-request-1` are used as they are, in reports and running notes.
 - Number each kind once across a project, in the order found, so a label is never reused.
 

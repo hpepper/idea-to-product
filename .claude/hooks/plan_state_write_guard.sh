@@ -38,8 +38,7 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 # realpath -m resolves '.', '..', repeated slashes,
-# and the symbolic links of existing parts, also for a path that does not exist yet.
-# It is GNU coreutils; the tool targets Linux, GEDT-AR-00049.
+# and the symbolic links of existing parts, also for a path that does not exist yet..
 resolve() {
     realpath -m -- "$1" 2>/dev/null
 }

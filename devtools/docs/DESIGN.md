@@ -44,7 +44,7 @@ The decisions exclude the state machine rules, which the [state machine draft](p
 
 | ID | Driver | Source |
 | --- | --- | --- |
-| GEDT-AR-00032 | Committed program code in Rust only | [gui_editor REQUIREMENTS.md](../../gui_editor/docs/REQUIREMENTS.md) |
+| ALL-AR-00032 | Committed program code in Rust only | [editor REQUIREMENTS.md](../../editor/docs/REQUIREMENTS.md) |
 | WFST-AR-00001 | One command per invocation | [Command interface](REQUIREMENTS.md#command-interface) |
 | WFST-AR-00010 | Complete state in one file per application | [Persistence](REQUIREMENTS.md#persistence) |
 | WFST-AR-00011 | Line-based diff shows each changed item | [Persistence](REQUIREMENTS.md#persistence) |
@@ -108,7 +108,7 @@ The product owner reviews and commits the state file by hand, so a diff must be 
 
 ### DD-001 Drivers
 
-- GEDT-AR-00032
+- ALL-AR-00032
 - WFST-AR-00010
 - WFST-AR-00011
 - WFST-AR-00028
@@ -403,7 +403,7 @@ Two commands that each load, change, and write the state file would lose one cha
 
 ### DD-008 Drivers
 
-- GEDT-AR-00032
+- ALL-AR-00032
 - WFST-AR-00012
 - WFST-AR-00026
 - WFST-AR-00027
@@ -478,7 +478,7 @@ Refusing every link is simpler to test than judging link targets, and the second
 - `open_checked` in `src/files.rs` opens every file for reading, the import file included, with `O_NONBLOCK` through `OpenOptionsExt::custom_flags`.
   - A FIFO swapped in between the regular-file check and the open opens at once, and the device and inode check then refuses it, so a hung open cannot keep the lock of DD-008 held.
   - The flag value, 0o4000 on x86_64 Linux, is hard-coded, because the standard library names no constant and DD-001 allows no dependency.
-  - The hard-coded value is valid because Linux is the only supported platform, GEDT-AR-00049.
+  - The hard-coded value is valid because Linux is the only supported platform, ALL-AR-00049.
 
 ## DD-010: HTTP-Style Status Mapping
 
@@ -644,8 +644,8 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
 
 ### DD-013 Drivers
 
-- GEDT-AR-00032
-- GEDT-AR-00033
+- ALL-AR-00032
+- ALL-AR-00033
 - WFST-AR-00119 to WFST-AR-00122
 - WFST-AR-00124 to WFST-AR-00126
 - WFST-AR-00128 to WFST-AR-00133
@@ -686,7 +686,7 @@ The tool cannot tell which agent runs it, so `--by` alone is a self-declared lab
     - A request whose `agent_type` is `architect`, `business-analyst`, `developer`, `planner`, `reviewer`, or `tester` passes this check; the planner and the architect still run the guard with their own role from their own frontmatter.
     - A subagent request with any other or no `agent_type` is blocked, and a hook input without `agent_id` is checked as the orchestrator's, so a missing field fails closed.
 - `.claude/hooks/plan_state_write_guard.sh` runs as a PreToolUse hook on Write, Edit, and NotebookEdit for every agent with those tools, and checks `file_path` and `notebook_path`, WFST-AR-00126, WFST-AR-00130, and WFST-AR-00131.
-  - The guard resolves each path and the project directory with `realpath -m`, Linux per GEDT-AR-00049, to an absolute path without `.`, `..`, or repeated slashes, following the symbolic links of existing parts, so `devtools/./target`, `devtools//target`, and `devtools/src/../target` resolve before the match.
+  - The guard resolves each path and the project directory with `realpath -m`, Linux per ALL-AR-00049, to an absolute path without `.`, `..`, or repeated slashes, following the symbolic links of existing parts, so `devtools/./target`, `devtools//target`, and `devtools/src/../target` resolve before the match.
   - The guard blocks a path outside the project directory, such as `~/.zshenv`, which zsh sources before every Bash command.
   - Inside the project, the guard blocks a path with a component `.claude`, `.git`, `.idea`, or `.vscode`, a path under `devtools/target/`, and a file named `PLAN_STATE.txt`, `PLAN_STATUS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `.mcp.json`, or `.envrc`, with names compared without case.
   - The guard fails closed on a missing `jq`, unparsable input, no path, a path that is not a string, not absolute, or holds a line feed or NUL, a path that cannot be resolved, an argument other than `docs-only`, and an unset or relative `CLAUDE_PROJECT_DIR`, WFST-AR-00131.
@@ -711,7 +711,7 @@ An allow-list refuses everything the shell could expand, so a new shell feature 
   - Only the developer and the tester can create a link, and their Bash is already unrestricted, so a link gives no agent more access than it has.
   - The step is accepted because the archive is signed, zsh runs only the test cases of the guard and never repository code, and a failed download fails the step instead of skipping the comparison.
 - Known limit: Claude Code skips frontmatter hooks while the agent still runs in four cases: in an untrusted folder, under the policy `strictPluginOnlyCustomization` for hooks, for subagents with a Bash auto-mode classifier setting of "ask", and with `disableAllHooks`.
-- Known limit: on a case-insensitive file system with Unicode folding, such as macOS APFS, a look-alike name such as `PLAN_ſTATE.txt` might open the state file; the tool targets Linux, GEDT-AR-00049.
+- Known limit: on a case-insensitive file system with Unicode folding, such as macOS APFS, a look-alike name such as `PLAN_ſTATE.txt` might open the state file; the tool targets Linux, ALL-AR-00049.
 
 ## DD-014: Requirement Status Change Check Order
 
@@ -769,7 +769,7 @@ Another local user who created such a path first could control the directory tha
 ### DD-015 Drivers
 
 - WFST-TR-00153 to WFST-TR-00156
-- GEDT-AR-00032: test code in Rust only
+- ALL-AR-00032: test code in Rust only
 
 ### DD-015 Options
 
@@ -858,7 +858,7 @@ A Rust test cannot ask the test harness for the names of the tests in other test
 
 - WFST-TR-00144
 - WFST-STORY-00007-Criterion-1, WFST-STORY-00007-Criterion-4
-- GEDT-AR-00032: test code in Rust only
+- ALL-AR-00032: test code in Rust only
 
 ### DD-020 Options
 

@@ -69,7 +69,7 @@ identifier!(
     "task ID"
 );
 identifier!(
-    /// Story identifier, for example `GEDT-STORY-00004`.
+    /// Story identifier, for example `AREA-STORY-00004`.
     StoryId,
     "story ID"
 );
@@ -79,7 +79,7 @@ identifier!(
     "increment ID"
 );
 identifier!(
-    /// Requirement identifier, for example `GEDT-FR-00012`.
+    /// Requirement identifier, for example `AREA-FR-00012`.
     RequirementId,
     "requirement ID"
 );

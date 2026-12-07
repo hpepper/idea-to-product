@@ -20,7 +20,7 @@ use crate::db_retrieval::{
 const SAD_DOCTYPE: &str =
     "<!DOCTYPE SoftwareArchitectureDocumentation SYSTEM \"software_architecture_documentation.dtd\">\n";
 
-/// A failed save of the project file, naming the file and the cause (GEDT-FR-00046).
+/// A failed save of the project file, naming the file and the cause (CORE-FR-00046).
 /// The message holds only the file path and the cause,
 /// so a caller can show it to the user.
 #[derive(Debug)]
@@ -75,7 +75,7 @@ impl std::error::Error for SaveError {
 /// Items loaded from included files stay in those files,
 /// which this function never writes.
 /// Edits to items from included files are therefore not saved yet.
-/// Include paths come from file content and are not validated yet (GEDT-AR-00014, T-07),
+/// Include paths come from file content and are not validated yet (CORE-AR-00014, T-07),
 /// so writing to them could let a crafted file overwrite any file the user can write.
 ///
 /// The whole document is built in memory before `output_file` is opened,
@@ -86,7 +86,7 @@ impl std::error::Error for SaveError {
 ///
 /// Returns a `SaveError` naming `output_file` when the database has no `document` row,
 /// when a table cannot be read,
-/// or when the file cannot be created or written (GEDT-FR-00046).
+/// or when the file cannot be created or written (CORE-FR-00046).
 pub fn dump_db_to_xml(db_conn: &Connection, output_file: &str) -> Result<(), SaveError> {
     let xml_root = build_xml_root(db_conn).map_err(|cause| SaveError {
         output_file: output_file.to_string(),
@@ -102,7 +102,7 @@ pub fn dump_db_to_xml(db_conn: &Connection, output_file: &str) -> Result<(), Sav
 
 fn build_xml_root(db_conn: &Connection) -> Result<XMLElement, rusqlite::Error> {
     let mut xml_root = XMLElement::new("SoftwareArchitectureDocumentation");
-    // The DTD requires the attribute name `Version`, see GEDT-AR-00001.
+    // The DTD requires the attribute name `Version`, see CORE-AR-00001.
     xml_root.add_attribute("Version", "0.1.1");
 
     let main_file_id = dump_document_to_xml(&mut xml_root, db_conn)?;
